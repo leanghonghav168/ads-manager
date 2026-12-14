@@ -7,18 +7,27 @@
           Unit Types
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Manage product unit types, items per unit, and active status.
+          Configure dynamic items per packaging unit (e.g. 1 box = 12 bottle or 24 can).
         </p>
       </div>
 
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 self-start rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-600/25 sm:self-auto"
-        @click="openCreateModal"
-      >
-        <Plus class="h-4 w-4" />
-        <span>Add Unit Type</span>
-      </button>
+      <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+        <NuxtLink
+          to="/product/unit_name"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
+        >
+          <span>Manage Unit Names</span>
+        </NuxtLink>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-600/25"
+          @click="openCreateModal"
+        >
+          <Plus class="h-4 w-4" />
+          <span>Add Unit Type</span>
+        </button>
+      </div>
     </div>
 
     <!-- Unit Type Table Card -->
@@ -63,13 +72,13 @@
 
       <!-- Table -->
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[600px] border-collapse text-left text-sm">
+        <table class="w-full min-w-[640px] border-collapse text-left text-sm">
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <th class="w-20 px-5 py-3.5">ID</th>
               <th class="px-4 py-3.5">Unit Name</th>
               <th class="px-4 py-3.5">Item Name</th>
-              <th class="w-40 px-4 py-3.5">Items / Unit</th>
+              <th class="w-52 px-4 py-3.5">Conversion</th>
               <th class="w-36 px-4 py-3.5 whitespace-nowrap">Active</th>
               <th class="w-32 px-5 py-3.5 text-right">Actions</th>
             </tr>
@@ -97,7 +106,7 @@
 
               <td class="px-4 py-3.5">
                 <span class="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700 tabular-nums">
-                  {{ unit.item }} {{ unit.item_name || (unit.item === 1 ? 'item' : 'items') }}
+                  1 {{ unit.name }} = {{ unit.item }} {{ unit.item_name || (unit.item === 1 ? 'item' : 'items') }}
                 </span>
               </td>
 
@@ -195,31 +204,62 @@
 
         <form class="mt-4 space-y-4" @submit.prevent="saveUnitType">
           <div>
-            <label for="unit-name" class="block text-sm font-semibold text-slate-700">
-              Unit Name
-            </label>
-            <input
-              id="unit-name"
-              v-model.trim="form.name"
-              type="text"
+            <div class="flex items-center justify-between">
+              <label for="unit-name-select" class="block text-sm font-semibold text-slate-700">
+                Unit Name
+              </label>
+              <NuxtLink
+                to="/product/unit_name"
+                class="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
+              >
+                + Manage unit names
+              </NuxtLink>
+            </div>
+            <select
+              id="unit-name-select"
+              v-model="form.unit_name_id"
               required
-              placeholder="e.g. battle box, can box"
-              class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+              class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+              @change="onUnitNameSelectChange"
             >
+              <option :value="undefined" disabled>Select a unit name...</option>
+              <option
+                v-if="form.legacy_name"
+                :value="LEGACY_UNIT_OPTION"
+              >
+                {{ form.legacy_name }} (Custom)
+              </option>
+              <option v-for="u in unitOptionsForContainer" :key="u.id" :value="u.id">
+                {{ u.name }}{{ u.active ? '' : ' — Inactive' }}
+              </option>
+            </select>
           </div>
 
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label for="unit-item-name" class="block text-sm font-semibold text-slate-700">
+              <label for="unit-item-name-select" class="block text-sm font-semibold text-slate-700">
                 Item Name
               </label>
-              <input
-                id="unit-item-name"
-                v-model.trim="form.item_name"
-                type="text"
-                placeholder="e.g. battle, can, piece"
-                class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+              <select
+                id="unit-item-name-select"
+                v-model="form.item_unit_id"
+                :required="form.item > 1"
+                class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+                @change="formError = ''"
               >
+                <option :value="undefined">
+                  {{ form.item > 1 ? 'Select item unit...' : 'None (single unit)' }}
+                </option>
+                <option
+                  v-if="form.legacy_item_name"
+                  :value="LEGACY_UNIT_OPTION"
+                >
+                  {{ form.legacy_item_name }} (Custom)
+                </option>
+                <option v-for="u in unitOptionsForItem" :key="u.id" :value="u.id">
+                  {{ u.name }}{{ u.active ? '' : ' — Inactive' }}
+                </option>
+              </select>
             </div>
 
             <div>
@@ -233,22 +273,39 @@
                 min="1"
                 step="1"
                 required
-                placeholder="e.g. 12"
+                placeholder="e.g. 12, 24"
                 class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+                @input="formError = ''"
               >
             </div>
           </div>
 
-          <p
-            v-if="form.name || form.item_name"
-            class="rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-xs text-indigo-700"
+          <div
+            v-if="previewContainerName || previewItemName"
+            class="space-y-1 rounded-lg border border-indigo-100 bg-indigo-50/60 px-3 py-2 text-xs text-indigo-700"
           >
-            Preview:
-            <span class="font-semibold">1 {{ form.name || 'unit' }}</span>
-            =
-            <span class="font-semibold tabular-nums">
-              {{ form.item || 0 }} {{ form.item_name || (form.item === 1 ? 'item' : 'items') }}
-            </span>
+            <p>
+              Conversion:
+              <span class="font-semibold">1 {{ previewContainerName || 'unit' }}</span>
+              =
+              <span class="font-semibold tabular-nums">
+                {{ previewItemCount }} {{ previewItemName || (previewItemCount === 1 ? 'item' : 'items') }}
+              </span>
+            </p>
+            <p v-if="previewItemCount > 1" class="text-[11px] text-indigo-600/90 tabular-nums">
+              Stock example:
+              <span class="font-semibold">
+                5 {{ previewContainerName || 'unit' }} + 6 {{ previewItemName || 'item' }}
+              </span>
+              =
+              <span class="font-semibold">
+                {{ toBaseUnits(5, 6, previewItemCount) }} {{ previewItemName || 'items' }}
+              </span>
+            </p>
+          </div>
+
+          <p v-if="formError" class="text-xs font-medium text-red-600">
+            {{ formError }}
           </p>
 
           <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
@@ -295,7 +352,7 @@
     <ConfirmModal
       :open="Boolean(pendingDelete)"
       title="Delete Unit Type"
-      :message="`Are you sure you want to delete &quot;${pendingDelete?.name ?? ''}&quot;?`"
+      :message="`Are you sure you want to delete &quot;${pendingDelete ? `${pendingDelete.name} (${pendingDelete.item} ${pendingDelete.item_name || 'items'})` : ''}&quot;?`"
       confirm-text="Delete"
       cancel-text="Cancel"
       variant="danger"
@@ -317,7 +374,10 @@ useHead({
   title: 'Unit Types | Ads Management',
 })
 
+const LEGACY_UNIT_OPTION = -1
+
 const { unitTypes } = useUnitTypes()
+const { activeUnitNames, findUnitNameById, findUnitNameByName } = useUnitNames()
 
 const searchQuery = ref('')
 const statusFilter = ref<'all' | 'active' | 'inactive'>('all')
@@ -362,34 +422,82 @@ function toggleActive(id: number) {
 
 const isModalOpen = ref(false)
 const editingId = ref<number | null>(null)
+const formError = ref('')
 
 const form = reactive<{
-  name: string
-  item_name: string
+  unit_name_id?: number
+  item_unit_id?: number
+  legacy_name: string
+  legacy_item_name: string
   item: number
   active: boolean
 }>({
-  name: '',
-  item_name: '',
-  item: 1,
+  unit_name_id: undefined,
+  item_unit_id: undefined,
+  legacy_name: '',
+  legacy_item_name: '',
+  item: 12,
   active: true,
 })
 
+function buildUnitNameOptions(selectedId?: number): UnitName[] {
+  const active = activeUnitNames.value
+  if (selectedId === undefined || selectedId === LEGACY_UNIT_OPTION) return active
+  if (active.some((u) => u.id === selectedId)) return active
+  const current = findUnitNameById(selectedId)
+  return current ? [current, ...active] : active
+}
+
+const unitOptionsForContainer = computed(() => buildUnitNameOptions(form.unit_name_id))
+const unitOptionsForItem = computed(() => buildUnitNameOptions(form.item_unit_id))
+
+const previewContainerName = computed(() => {
+  if (form.unit_name_id === LEGACY_UNIT_OPTION) return form.legacy_name
+  return findUnitNameById(form.unit_name_id)?.name ?? ''
+})
+
+const previewItemName = computed(() => {
+  if (form.item_unit_id === LEGACY_UNIT_OPTION) return form.legacy_item_name
+  return findUnitNameById(form.item_unit_id)?.name ?? ''
+})
+
+const previewItemCount = computed(() => {
+  const count = Number(form.item)
+  return Number.isFinite(count) && count >= 1 ? Math.floor(count) : 0
+})
+
+function onUnitNameSelectChange() {
+  formError.value = ''
+}
+
 function openCreateModal() {
   editingId.value = null
-  form.name = ''
-  form.item_name = ''
-  form.item = 1
+  const active = activeUnitNames.value
+  form.unit_name_id = active[0]?.id
+  form.item_unit_id = active[1]?.id
+  form.legacy_name = ''
+  form.legacy_item_name = ''
+  form.item = 12
   form.active = true
+  formError.value = ''
   isModalOpen.value = true
 }
 
 function openEditModal(unit: UnitType) {
   editingId.value = unit.id
-  form.name = unit.name
-  form.item_name = unit.item_name ?? ''
+  const matchedContainer =
+    findUnitNameById(unit.unit_name_id) ?? findUnitNameByName(unit.name)
+  const matchedItem =
+    findUnitNameById(unit.item_unit_id) ??
+    (unit.item_name ? findUnitNameByName(unit.item_name) : undefined)
+
+  form.legacy_name = matchedContainer ? '' : unit.name
+  form.legacy_item_name = matchedItem ? '' : (unit.item_name ?? '')
+  form.unit_name_id = matchedContainer?.id ?? (unit.name ? LEGACY_UNIT_OPTION : undefined)
+  form.item_unit_id = matchedItem?.id ?? (unit.item_name ? LEGACY_UNIT_OPTION : undefined)
   form.item = unit.item
   form.active = unit.active
+  formError.value = ''
   isModalOpen.value = true
 }
 
@@ -398,26 +506,67 @@ function closeModal() {
 }
 
 function saveUnitType() {
-  const name = form.name.trim()
-  const itemName = form.item_name.trim()
-  const itemCount = Number(form.item)
-  if (!name || !Number.isFinite(itemCount) || itemCount < 1) return
+  formError.value = ''
+  const itemCount = Math.floor(Number(form.item))
+  const containerName = previewContainerName.value.trim()
+  const itemName = previewItemName.value.trim()
+
+  if (!containerName) {
+    formError.value = 'Please select a unit name.'
+    return
+  }
+
+  if (!Number.isFinite(itemCount) || itemCount < 1) {
+    formError.value = 'Items per unit must be at least 1.'
+    return
+  }
+
+  if (itemCount > 1 && !itemName) {
+    formError.value = 'Please select an item unit name when items per unit is greater than 1.'
+    return
+  }
+
+  if (itemCount > 1 && containerName.toLowerCase() === itemName.toLowerCase()) {
+    formError.value = 'Unit name and item unit name must be different.'
+    return
+  }
+
+  const duplicate = unitTypes.value.find(
+    (unit) =>
+      unit.id !== editingId.value &&
+      unit.name.trim().toLowerCase() === containerName.toLowerCase() &&
+      (unit.item_name?.trim().toLowerCase() ?? '') === itemName.toLowerCase() &&
+      unit.item === itemCount,
+  )
+  if (duplicate) {
+    formError.value = `1 ${containerName} = ${itemCount} ${itemName || 'items'} already exists.`
+    return
+  }
+
+  const resolvedUnitNameId =
+    form.unit_name_id && form.unit_name_id !== LEGACY_UNIT_OPTION ? form.unit_name_id : undefined
+  const resolvedItemUnitId =
+    form.item_unit_id && form.item_unit_id !== LEGACY_UNIT_OPTION ? form.item_unit_id : undefined
 
   if (editingId.value !== null) {
     const target = unitTypes.value.find((unit) => unit.id === editingId.value)
     if (target) {
-      target.name = name
+      target.unit_name_id = resolvedUnitNameId
+      target.name = containerName
+      target.item_unit_id = resolvedItemUnitId
       target.item_name = itemName || undefined
-      target.item = Math.floor(itemCount)
+      target.item = itemCount
       target.active = form.active
     }
   } else {
     const nextId = unitTypes.value.reduce((max, unit) => Math.max(max, unit.id), 0) + 1
     unitTypes.value.unshift({
       id: nextId,
-      name,
+      unit_name_id: resolvedUnitNameId,
+      name: containerName,
+      item_unit_id: resolvedItemUnitId,
       item_name: itemName || undefined,
-      item: Math.floor(itemCount),
+      item: itemCount,
       active: form.active,
     })
   }

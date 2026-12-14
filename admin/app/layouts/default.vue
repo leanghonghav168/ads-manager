@@ -274,8 +274,9 @@ const navItems: NavItem[] = [
     icon: Megaphone,
     children: [
       { label: 'Category', to: '/product/category' },
-      { label: 'Product', to: '/product/' },
+      { label: 'Product', to: '/product' },
       { label: 'Option', to: '/product/option' },
+      { label: 'Unit Name', to: '/product/unit_name' },
       { label: 'Unit Type', to: '/product/unit_type' },
     ],
   },
