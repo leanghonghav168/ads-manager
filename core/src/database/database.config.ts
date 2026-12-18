@@ -7,6 +7,8 @@ import { ProductVariant } from '../product/product-variant.entity.js';
 import { Product } from '../product/product.entity.js';
 import { OrderItem } from '../order/order-item.entity.js';
 import { Order } from '../order/order.entity.js';
+import { TelegramPost } from '../telegram/telegram-post.entity.js';
+import { TelegramSetting } from '../telegram/telegram-setting.entity.js';
 import { UnitName } from '../unit/unit-name.entity.js';
 import { UnitType } from '../unit/unit-type.entity.js';
 import { User } from '../user/user.entity.js';
@@ -31,6 +33,8 @@ export function getDatabaseOptions(overrides: Partial<DataSourceOptions> = {}): 
       UnitType,
       Order,
       OrderItem,
+      TelegramSetting,
+      TelegramPost,
     ],
     synchronize: process.env.DB_SYNCHRONIZE !== 'false',
     ...overrides,

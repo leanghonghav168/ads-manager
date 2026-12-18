@@ -336,6 +336,13 @@ const navItems: NavItem[] = [
     ],
   },
   {
+    label: 'Post',
+    icon: Image,
+    children: [
+      { label: 'Telegram Post', to: '/post/telegram' },
+    ],
+  },
+  {
     label: 'Sell',
     icon: ShoppingCart,
     children: [
@@ -354,6 +361,7 @@ const navItems: NavItem[] = [
     label: 'Settings',
     icon: Settings,
     children: [
+      { label: 'Telegram Bot', to: '/settings/telegram' },
       { label: 'General', to: null },
       { label: 'Team & Roles', to: null },
       { label: 'Billing', to: null },

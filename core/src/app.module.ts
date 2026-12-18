@@ -10,6 +10,7 @@ import { getDatabaseOptions } from './database/database.config.js';
 import { OptionModule } from './option/option.module.js';
 import { OrderModule } from './order/order.module.js';
 import { ProductModule } from './product/product.module.js';
+import { TelegramModule } from './telegram/telegram.module.js';
 import { UnitModule } from './unit/unit.module.js';
 import { UserModule } from './user/user.module.js';
 
@@ -41,6 +42,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     ProductModule,
     UnitModule,
     OrderModule,
+    TelegramModule,
   ],
   controllers: [AppController],
   providers: [AppService],
