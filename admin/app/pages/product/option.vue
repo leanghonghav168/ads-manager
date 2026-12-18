@@ -11,14 +11,35 @@
         </p>
       </div>
 
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 self-start rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-600/25 sm:self-auto"
-        @click="openCreateModal"
-      >
-        <Plus class="h-4 w-4" />
-        <span>Add Option</span>
-      </button>
+      <div class="flex items-center gap-2.5 self-start sm:self-auto">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
+          :disabled="isLoading"
+          @click="loadOptions"
+        >
+          <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isLoading }" />
+          <span>Refresh</span>
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-600/25"
+          @click="openCreateModal"
+        >
+          <Plus class="h-4 w-4" />
+          <span>Add Option</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- API Error Banner -->
+    <div
+      v-if="pageError"
+      class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+      role="alert"
+    >
+      {{ pageError }}
     </div>
 
     <!-- Option Table Card -->
@@ -54,8 +75,15 @@
           </thead>
 
           <tbody class="divide-y divide-slate-100">
+            <tr v-if="isLoading && optionsList.length === 0">
+              <td colspan="5" class="px-5 py-12 text-center text-sm text-slate-500">
+                Loading options...
+              </td>
+            </tr>
+
             <tr
               v-for="opt in paginatedOptions"
+              v-else
               :key="opt.id"
               class="transition hover:bg-slate-50/80"
             >
@@ -110,7 +138,7 @@
               </td>
             </tr>
 
-            <tr v-if="filteredOptions.length === 0">
+            <tr v-if="!isLoading && filteredOptions.length === 0">
               <td colspan="5" class="px-5 py-12 text-center">
                 <p class="text-sm font-medium text-slate-600">No options found</p>
                 <p class="mt-1 text-xs text-slate-400">
@@ -154,6 +182,14 @@
         </div>
 
         <form class="flex-1 space-y-4 overflow-y-auto px-6 py-5" @submit.prevent="saveOption">
+          <div
+            v-if="modalError"
+            class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+            role="alert"
+          >
+            {{ modalError }}
+          </div>
+
           <div>
             <label for="option-name" class="block text-sm font-semibold text-slate-700">
               Option Name
@@ -165,6 +201,7 @@
               required
               placeholder="e.g. Size, Color, Material"
               class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+              @input="modalError = ''"
             >
           </div>
 
@@ -200,6 +237,7 @@
                 placeholder="Variant name (e.g. Small, Medium, Red)"
                 aria-label="Variant name"
                 class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+                @input="modalError = ''"
               >
               <button
                 type="button"
@@ -217,15 +255,17 @@
             <button
               type="button"
               class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              :disabled="isSaving"
               @click="closeModal"
             >
               Cancel
             </button>
             <button
               type="submit"
-              class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-70"
+              :disabled="isSaving"
             >
-              {{ editingId !== null ? 'Save Changes' : 'Create Option' }}
+              {{ isSaving ? 'Saving...' : editingId !== null ? 'Save Changes' : 'Create Option' }}
             </button>
           </div>
         </form>
@@ -247,10 +287,12 @@
 </template>
 
 <script setup lang="ts">
-import { Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
+import { Pencil, Plus, RefreshCw, Search, Trash2, X } from '@lucide/vue'
+import type { MasterOption, MasterOptionItem } from '~/composables/useProductOptions'
 
 definePageMeta({
   layout: 'default',
+  middleware: 'auth',
   title: 'Option',
 })
 
@@ -261,9 +303,39 @@ useHead({
 type ProductOptionItem = MasterOptionItem
 type ProductOption = MasterOption
 
-const { optionsList } = useProductOptions()
+const {
+  optionsList,
+  isLoading,
+  fetchOptions,
+  createOption,
+  updateOption,
+  deleteOption,
+} = useProductOptions()
 
 const searchQuery = ref('')
+const pageError = ref('')
+
+function extractApiError(err: unknown, fallback: string): string {
+  const fetchErr = err as {
+    data?: { message?: string | string[]; statusMessage?: string }
+    statusMessage?: string
+  }
+  const msg = fetchErr?.data?.message
+  if (Array.isArray(msg) && msg.length > 0) return msg[0] || fallback
+  if (typeof msg === 'string' && msg) return msg
+  return fetchErr?.data?.statusMessage || fetchErr?.statusMessage || fallback
+}
+
+async function loadOptions() {
+  pageError.value = ''
+  try {
+    await fetchOptions()
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Unable to load options from the backend API.')
+  }
+}
+
+onMounted(loadOptions)
 
 const filteredOptions = computed(() => {
   const query = searchQuery.value.toLowerCase()
@@ -288,6 +360,8 @@ watch(searchQuery, resetPage)
 
 const isModalOpen = ref(false)
 const editingId = ref<number | null>(null)
+const isSaving = ref(false)
+const modalError = ref('')
 let tempIdSeed = Date.now()
 
 function nextTempId(): number {
@@ -307,6 +381,7 @@ function openCreateModal() {
   editingId.value = null
   form.name = ''
   form.product_items = [{ id: nextTempId(), name: '', option_id: 0 }]
+  modalError.value = ''
   isModalOpen.value = true
 }
 
@@ -314,6 +389,7 @@ function openEditModal(opt: ProductOption) {
   editingId.value = opt.id
   form.name = opt.name
   form.product_items = opt.product_items.map((item) => ({ ...item }))
+  modalError.value = ''
   isModalOpen.value = true
 }
 
@@ -333,36 +409,37 @@ function removeItem(index: number) {
   form.product_items.splice(index, 1)
 }
 
-function normalizeItems(optionId: number): ProductOptionItem[] {
+function normalizeItemsPayload() {
   return form.product_items
     .filter((item) => item.name.trim().length > 0)
     .map((item) => ({
-      id: item.id,
       name: item.name.trim(),
-      option_id: optionId,
     }))
 }
 
-function saveOption() {
+async function saveOption() {
   if (!form.name) return
 
-  if (editingId.value !== null) {
-    const target = optionsList.value.find((opt) => opt.id === editingId.value)
-    if (target) {
-      target.name = form.name
-      target.product_items = normalizeItems(target.id)
-    }
-  } else {
-    const nextId =
-      optionsList.value.reduce((max, opt) => Math.max(max, opt.id), 100) + 1
-    optionsList.value.unshift({
-      id: nextId,
+  modalError.value = ''
+  isSaving.value = true
+  try {
+    const payload = {
       name: form.name,
-      product_items: normalizeItems(nextId),
-    })
-  }
+      product_items: normalizeItemsPayload(),
+    }
 
-  closeModal()
+    if (editingId.value !== null) {
+      await updateOption(editingId.value, payload)
+    } else {
+      await createOption(payload)
+    }
+
+    closeModal()
+  } catch (err: unknown) {
+    modalError.value = extractApiError(err, 'Failed to save option.')
+  } finally {
+    isSaving.value = false
+  }
 }
 
 const pendingDelete = ref<ProductOption | null>(null)
@@ -375,10 +452,17 @@ function cancelDelete() {
   pendingDelete.value = null
 }
 
-function confirmDelete() {
+async function confirmDelete() {
   if (!pendingDelete.value) return
   const targetId = pendingDelete.value.id
-  optionsList.value = optionsList.value.filter((opt) => opt.id !== targetId)
-  pendingDelete.value = null
+  pageError.value = ''
+
+  try {
+    await deleteOption(targetId)
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Failed to delete option.')
+  } finally {
+    pendingDelete.value = null
+  }
 }
 </script>

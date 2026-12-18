@@ -1,0 +1,594 @@
+<template>
+  <div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Order History</h1>
+        <p class="mt-1 text-sm text-slate-500">
+          Review completed and cancelled orders, inspect itemized receipts, or cancel orders to restore stock.
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2.5 self-start sm:self-auto">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
+          :disabled="isLoading"
+          @click="loadOrders"
+        >
+          <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isLoading }" />
+          <span>Refresh</span>
+        </button>
+
+        <NuxtLink
+          to="/sell"
+          class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
+        >
+          <ShoppingCart class="h-4 w-4" />
+          <span>Open POS / Sell</span>
+        </NuxtLink>
+      </div>
+    </div>
+
+    <!-- Summary KPI Cards -->
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Total Orders</p>
+        <p class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">{{ orders.length }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Completed</p>
+        <p class="mt-2 text-2xl font-bold text-emerald-600 tabular-nums">{{ completedCount }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Cancelled</p>
+        <p class="mt-2 text-2xl font-bold text-rose-600 tabular-nums">{{ cancelledCount }}</p>
+      </div>
+      <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Completed Revenue</p>
+        <p class="mt-2 text-2xl font-bold text-indigo-600 tabular-nums">
+          {{ formatCurrency(completedRevenue) }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Banners -->
+    <div
+      v-if="pageSuccess"
+      class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-700"
+    >
+      <span>{{ pageSuccess }}</span>
+      <button type="button" class="text-xs font-semibold underline" @click="pageSuccess = ''">
+        Dismiss
+      </button>
+    </div>
+
+    <div
+      v-if="pageError"
+      class="flex items-center justify-between rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+      role="alert"
+    >
+      <span>{{ pageError }}</span>
+      <button type="button" class="text-xs font-semibold underline" @click="pageError = ''">
+        Dismiss
+      </button>
+    </div>
+
+    <!-- Orders Table Card -->
+    <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      <!-- Filter Toolbar -->
+      <div class="flex flex-col gap-3 border-b border-slate-200 p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
+          <div class="relative w-full sm:w-64">
+            <Search class="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+            <input
+              v-model.trim="searchQuery"
+              type="search"
+              placeholder="Search order #, customer, product..."
+              aria-label="Search orders"
+              class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+            >
+          </div>
+
+          <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-medium">
+            <button
+              v-for="tab in statusTabs"
+              :key="tab.value"
+              type="button"
+              class="rounded-md px-2.5 py-1.5 transition"
+              :class="
+                statusFilter === tab.value
+                  ? 'bg-white text-slate-900 shadow-xs'
+                  : 'text-slate-500 hover:text-slate-800'
+              "
+              @click="statusFilter = tab.value"
+            >
+              {{ tab.label }}
+            </button>
+          </div>
+
+          <select
+            v-model="paymentFilter"
+            aria-label="Filter by payment method"
+            class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+          >
+            <option value="all">All Payment Methods</option>
+            <option value="Cash">Cash</option>
+            <option value="Card">Card</option>
+            <option value="QR / Bank">QR / Bank</option>
+          </select>
+        </div>
+
+        <p class="text-xs font-medium text-slate-500">
+          Showing <span class="font-semibold text-slate-700">{{ filteredOrders.length }}</span> of
+          <span class="font-semibold text-slate-700">{{ orders.length }}</span> orders
+        </p>
+      </div>
+
+      <!-- Table -->
+      <div class="overflow-x-auto">
+        <table class="w-full min-w-[920px] border-collapse text-left text-sm">
+          <thead>
+            <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+              <th class="px-5 py-3.5">Order #</th>
+              <th class="px-4 py-3.5">Customer</th>
+              <th class="px-4 py-3.5">Items</th>
+              <th class="px-4 py-3.5">Payment</th>
+              <th class="px-4 py-3.5">Total</th>
+              <th class="px-4 py-3.5">Status</th>
+              <th class="px-4 py-3.5">Date</th>
+              <th class="px-5 py-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+
+          <tbody class="divide-y divide-slate-100">
+            <tr v-if="isLoading && orders.length === 0">
+              <td colspan="8" class="px-5 py-12 text-center text-sm text-slate-500">
+                Loading order history...
+              </td>
+            </tr>
+
+            <template v-for="order in paginatedOrders" v-else :key="order.id">
+              <tr class="transition hover:bg-slate-50/80">
+                <td class="px-5 py-3.5 whitespace-nowrap">
+                  <span class="font-mono text-xs font-bold text-slate-900">
+                    {{ order.order_number }}
+                  </span>
+                </td>
+
+                <td class="px-4 py-3.5">
+                  <p class="font-semibold text-slate-900">{{ order.customer_name }}</p>
+                  <p v-if="order.note" class="truncate text-xs text-slate-400">
+                    {{ order.note }}
+                  </p>
+                </td>
+
+                <td class="px-4 py-3.5">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                    @click="toggleExpand(order.id)"
+                  >
+                    <span class="font-semibold tabular-nums">
+                      {{ orderItemUnits(order) }} item{{ orderItemUnits(order) === 1 ? '' : 's' }}
+                    </span>
+                    <ChevronDown
+                      class="h-3.5 w-3.5 text-slate-400 transition-transform duration-150"
+                      :class="{ 'rotate-180': expandedRows[order.id] }"
+                    />
+                  </button>
+                </td>
+
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  <span class="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                    {{ order.payment_method }}
+                  </span>
+                </td>
+
+                <td class="px-4 py-3.5 whitespace-nowrap tabular-nums">
+                  <p class="font-bold text-slate-900">{{ formatCurrency(order.total) }}</p>
+                  <p v-if="order.discount > 0" class="text-[11px] text-rose-600">
+                    Disc: -{{ formatCurrency(order.discount) }}
+                  </p>
+                </td>
+
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  <span
+                    class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize"
+                    :class="
+                      order.status === 'cancelled'
+                        ? 'bg-rose-50 text-rose-700'
+                        : 'bg-emerald-50 text-emerald-700'
+                    "
+                  >
+                    {{ order.status }}
+                  </span>
+                </td>
+
+                <td class="px-4 py-3.5 text-xs text-slate-500 whitespace-nowrap tabular-nums">
+                  {{ formatDateTime(order.created_at) }}
+                </td>
+
+                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                  <div class="inline-flex items-center justify-end gap-1.5">
+                    <button
+                      type="button"
+                      class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+                      @click="activeOrder = order"
+                    >
+                      <ReceiptText class="h-3.5 w-3.5" />
+                      <span>Receipt</span>
+                    </button>
+
+                    <button
+                      v-if="order.status === 'completed'"
+                      type="button"
+                      class="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100 disabled:opacity-50"
+                      :disabled="cancellingOrderId === order.id"
+                      @click="pendingCancelOrder = order"
+                    >
+                      <RotateCcw class="h-3.5 w-3.5" />
+                      <span>{{ cancellingOrderId === order.id ? 'Cancelling...' : 'Cancel' }}</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Expanded Order Items Breakdown -->
+              <tr v-if="expandedRows[order.id]" class="bg-slate-50/70">
+                <td colspan="8" class="px-5 py-4">
+                  <div class="overflow-hidden rounded-xl border border-slate-200 bg-white">
+                    <table class="w-full border-collapse text-left text-xs">
+                      <thead class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <tr>
+                          <th class="px-4 py-2.5">Product</th>
+                          <th class="px-4 py-2.5">Option Combination</th>
+                          <th class="px-4 py-2.5">SKU</th>
+                          <th class="px-4 py-2.5">Unit Price</th>
+                          <th class="px-4 py-2.5">Qty</th>
+                          <th class="px-4 py-2.5 text-right">Line Total</th>
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">
+                        <tr v-for="item in order.items" :key="item.id">
+                          <td class="px-4 py-2.5 font-semibold text-slate-900">
+                            {{ item.product_name }}
+                          </td>
+                          <td class="px-4 py-2.5 text-slate-600">
+                            {{ item.option_label }}
+                          </td>
+                          <td class="px-4 py-2.5 font-mono text-[11px] text-slate-500">
+                            {{ item.sku || '—' }}
+                          </td>
+                          <td class="px-4 py-2.5 tabular-nums text-slate-700">
+                            {{ formatCurrency(item.unit_price) }}
+                          </td>
+                          <td class="px-4 py-2.5 font-semibold tabular-nums text-slate-900">
+                            {{ formatOrderItemQty(item) }}
+                          </td>
+                          <td class="px-4 py-2.5 text-right font-semibold tabular-nums text-slate-900">
+                            {{ formatCurrency(item.line_total) }}
+                          </td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </td>
+              </tr>
+            </template>
+
+            <tr v-if="!isLoading && filteredOrders.length === 0">
+              <td colspan="8" class="px-5 py-12 text-center">
+                <p class="text-sm font-medium text-slate-600">No orders found</p>
+                <p class="mt-1 text-xs text-slate-400">
+                  Complete a sale in POS / Sell or adjust your filters.
+                </p>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <TablePagination
+        v-model:page="currentPage"
+        v-model:page-size="pageSize"
+        :total-items="totalItems"
+      />
+    </section>
+
+    <!-- Order Receipt Modal -->
+    <div
+      v-if="activeOrder"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      @click.self="activeOrder = null"
+    >
+      <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+        <div class="flex items-start justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900">
+              Receipt · {{ activeOrder.order_number }}
+            </h3>
+            <p class="text-xs text-slate-500">
+              {{ formatDateTime(activeOrder.created_at) }}
+            </p>
+          </div>
+
+          <button
+            type="button"
+            class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Close receipt"
+            @click="activeOrder = null"
+          >
+            <X class="h-5 w-5" />
+          </button>
+        </div>
+
+        <div class="mt-4 space-y-2 border-y border-slate-200 py-3 text-xs">
+          <div class="flex justify-between text-slate-500">
+            <span>Customer</span>
+            <span class="font-semibold text-slate-800">{{ activeOrder.customer_name }}</span>
+          </div>
+          <div class="flex justify-between text-slate-500">
+            <span>Payment</span>
+            <span class="font-semibold text-slate-800">{{ activeOrder.payment_method }}</span>
+          </div>
+          <div class="flex justify-between text-slate-500">
+            <span>Status</span>
+            <span
+              class="rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize"
+              :class="
+                activeOrder.status === 'cancelled'
+                  ? 'bg-rose-50 text-rose-700'
+                  : 'bg-emerald-50 text-emerald-700'
+              "
+            >
+              {{ activeOrder.status }}
+            </span>
+          </div>
+        </div>
+
+        <div class="max-h-56 divide-y divide-slate-100 overflow-y-auto py-2 text-xs">
+          <div
+            v-for="item in activeOrder.items"
+            :key="item.id"
+            class="flex items-center justify-between gap-2 py-2"
+          >
+            <div>
+              <p class="font-semibold text-slate-900">
+                {{ item.product_name }}
+                <span class="text-slate-500">× {{ formatOrderItemQty(item) }}</span>
+              </p>
+              <p class="text-[11px] text-slate-500">{{ item.option_label }}</p>
+            </div>
+            <span class="font-semibold text-slate-900 tabular-nums">
+              {{ formatCurrency(item.line_total) }}
+            </span>
+          </div>
+        </div>
+
+        <div class="space-y-1 border-t border-slate-200 pt-3 text-xs">
+          <div class="flex justify-between text-slate-500">
+            <span>Subtotal</span>
+            <span class="tabular-nums">{{ formatCurrency(activeOrder.subtotal) }}</span>
+          </div>
+          <div v-if="activeOrder.discount > 0" class="flex justify-between text-rose-600">
+            <span>Discount</span>
+            <span class="tabular-nums">-{{ formatCurrency(activeOrder.discount) }}</span>
+          </div>
+          <div class="flex justify-between pt-1 text-sm font-bold text-slate-900">
+            <span>Total</span>
+            <span class="text-indigo-600 tabular-nums">{{ formatCurrency(activeOrder.total) }}</span>
+          </div>
+        </div>
+
+        <div class="mt-5 flex justify-end gap-2">
+          <button
+            v-if="activeOrder.status === 'completed'"
+            type="button"
+            class="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
+            @click="promptCancelFromReceipt(activeOrder)"
+          >
+            Cancel & Restore Stock
+          </button>
+          <button
+            type="button"
+            class="flex-1 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-indigo-700"
+            @click="activeOrder = null"
+          >
+            Close
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cancel Order Confirmation Modal -->
+    <ConfirmModal
+      :open="Boolean(pendingCancelOrder)"
+      title="Cancel Order"
+      :message="cancelModalMessage"
+      confirm-text="Cancel Order"
+      cancel-text="Keep Order"
+      variant="danger"
+      @confirm="confirmCancelOrder"
+      @cancel="pendingCancelOrder = null"
+    />
+  </div>
+</template>
+
+<script setup lang="ts">
+import {
+  ChevronDown,
+  ReceiptText,
+  RefreshCw,
+  RotateCcw,
+  Search,
+  ShoppingCart,
+  X,
+} from '@lucide/vue'
+import type { OrderDTO, OrderItemDTO } from '~/composables/useOrders'
+
+definePageMeta({
+  layout: 'default',
+  middleware: 'auth',
+  title: 'Order History',
+})
+
+useHead({
+  title: 'Order History | Ads Management',
+})
+
+const { orders, isLoading, fetchOrders, cancelOrder } = useOrders()
+
+const pageError = ref('')
+const pageSuccess = ref('')
+const cancellingOrderId = ref<number | null>(null)
+const expandedRows = reactive<Record<number, boolean>>({})
+const activeOrder = ref<OrderDTO | null>(null)
+const pendingCancelOrder = ref<OrderDTO | null>(null)
+
+function extractApiError(err: unknown, fallback: string): string {
+  const fetchErr = err as {
+    data?: { message?: string | string[]; statusMessage?: string }
+    statusMessage?: string
+    message?: string
+  }
+  const msg = fetchErr?.data?.message
+  if (Array.isArray(msg) && msg.length > 0) return msg[0] || fallback
+  if (typeof msg === 'string' && msg) return msg
+  return fetchErr?.data?.statusMessage || fetchErr?.statusMessage || fetchErr?.message || fallback
+}
+
+async function loadOrders() {
+  pageError.value = ''
+  try {
+    await fetchOrders()
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Failed to load order history.')
+  }
+}
+
+onMounted(loadOrders)
+
+// KPIs
+const completedCount = computed(
+  () => orders.value.filter((order) => order.status === 'completed').length,
+)
+const cancelledCount = computed(
+  () => orders.value.filter((order) => order.status === 'cancelled').length,
+)
+const completedRevenue = computed(() =>
+  orders.value
+    .filter((order) => order.status === 'completed')
+    .reduce((sum, order) => sum + (Number(order.total) || 0), 0),
+)
+
+// Filters & Pagination
+const searchQuery = ref('')
+const statusFilter = ref<'all' | 'completed' | 'cancelled'>('all')
+const statusTabs: Array<{ label: string; value: 'all' | 'completed' | 'cancelled' }> = [
+  { label: 'All', value: 'all' },
+  { label: 'Completed', value: 'completed' },
+  { label: 'Cancelled', value: 'cancelled' },
+]
+const paymentFilter = ref<'all' | 'Cash' | 'Card' | 'QR / Bank'>('all')
+
+const filteredOrders = computed(() => {
+  const query = searchQuery.value.toLowerCase()
+  return orders.value.filter((order) => {
+    const matchesStatus =
+      statusFilter.value === 'all' || order.status === statusFilter.value
+
+    const matchesPayment =
+      paymentFilter.value === 'all' || order.payment_method === paymentFilter.value
+
+    const matchesQuery =
+      !query ||
+      order.order_number.toLowerCase().includes(query) ||
+      order.customer_name.toLowerCase().includes(query) ||
+      (order.note ?? '').toLowerCase().includes(query) ||
+      order.items.some(
+        (item) =>
+          item.product_name.toLowerCase().includes(query) ||
+          item.option_label.toLowerCase().includes(query) ||
+          (item.sku ?? '').toLowerCase().includes(query),
+      )
+
+    return matchesStatus && matchesPayment && matchesQuery
+  })
+})
+
+const {
+  currentPage,
+  pageSize,
+  totalItems,
+  paginatedItems: paginatedOrders,
+  resetPage,
+} = usePagination(filteredOrders)
+
+watch([searchQuery, statusFilter, paymentFilter], resetPage)
+
+function toggleExpand(orderId: number) {
+  expandedRows[orderId] = !expandedRows[orderId]
+}
+
+function orderItemUnits(order: OrderDTO): number {
+  return order.items.reduce((sum, item) => sum + (Number(item.qty) || 0), 0)
+}
+
+function formatOrderItemQty(item: OrderItemDTO): string {
+  if (item.items_per_unit > 1) {
+    const parts: string[] = []
+    if (item.unit_qty > 0) parts.push(`${item.unit_qty} ${item.unit_name || 'box'}`)
+    if (item.item_qty > 0) parts.push(`${item.item_qty} ${item.item_unit_name || 'piece'}`)
+    const breakdown = parts.join(' + ')
+    return breakdown ? `${item.qty} (${breakdown})` : String(item.qty)
+  }
+  return String(item.qty)
+}
+
+function formatCurrency(value: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    maximumFractionDigits: value % 1 === 0 ? 0 : 2,
+  }).format(value)
+}
+
+function formatDateTime(iso: string): string {
+  const parsed = new Date(iso)
+  if (Number.isNaN(parsed.getTime())) return iso
+  return parsed.toLocaleString([], {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
+
+const cancelModalMessage = computed(() => {
+  if (!pendingCancelOrder.value) return ''
+  return `Cancel order ${pendingCancelOrder.value.order_number}? This will mark the order as cancelled and restore its item quantities back to stock.`
+})
+
+function promptCancelFromReceipt(order: OrderDTO) {
+  activeOrder.value = null
+  pendingCancelOrder.value = order
+}
+
+async function confirmCancelOrder() {
+  if (!pendingCancelOrder.value) return
+  const target = pendingCancelOrder.value
+  pendingCancelOrder.value = null
+  cancellingOrderId.value = target.id
+  pageError.value = ''
+  try {
+    const updated = await cancelOrder(target.id)
+    pageSuccess.value = `Order ${updated.order_number} cancelled and stock restored.`
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Failed to cancel order.')
+  } finally {
+    cancellingOrderId.value = null
+  }
+}
+</script>

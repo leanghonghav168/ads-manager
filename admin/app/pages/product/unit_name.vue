@@ -21,6 +21,15 @@
       </button>
     </div>
 
+    <!-- API Error Banner -->
+    <div
+      v-if="pageError"
+      class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+      role="alert"
+    >
+      {{ pageError }}
+    </div>
+
     <!-- Unit Name Table Card -->
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
       <!-- Toolbar -->
@@ -75,8 +84,15 @@
           </thead>
 
           <tbody class="divide-y divide-slate-100">
+            <tr v-if="isLoading && unitNames.length === 0">
+              <td colspan="5" class="px-5 py-12 text-center text-sm text-slate-500">
+                Loading unit names...
+              </td>
+            </tr>
+
             <tr
               v-for="unit in paginatedUnitNames"
+              v-else
               :key="unit.id"
               class="transition hover:bg-slate-50/80"
             >
@@ -147,7 +163,7 @@
               </td>
             </tr>
 
-            <tr v-if="filteredUnitNames.length === 0">
+            <tr v-if="!isLoading && filteredUnitNames.length === 0">
               <td colspan="5" class="px-5 py-12 text-center">
                 <p class="text-sm font-medium text-slate-600">No unit names found</p>
                 <p class="mt-1 text-xs text-slate-400">
@@ -234,15 +250,17 @@
             <button
               type="button"
               class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              :disabled="isSaving"
               @click="closeModal"
             >
               Cancel
             </button>
             <button
               type="submit"
-              class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-70"
+              :disabled="isSaving"
             >
-              {{ editingId !== null ? 'Save Changes' : 'Create Unit Name' }}
+              {{ isSaving ? 'Saving...' : editingId !== null ? 'Save Changes' : 'Create Unit Name' }}
             </button>
           </div>
         </form>
@@ -268,6 +286,7 @@ import { Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
 
 definePageMeta({
   layout: 'default',
+  middleware: 'auth',
   title: 'Unit Name',
 })
 
@@ -275,8 +294,43 @@ useHead({
   title: 'Unit Names | Ads Management',
 })
 
-const { unitNames } = useUnitNames()
-const { countUnitNameUsage, syncUnitNameLabels, detachUnitName } = useUnitTypes()
+const {
+  unitNames,
+  isLoading,
+  fetchUnitNames,
+  createUnitName,
+  updateUnitName,
+  toggleUnitNameActive,
+  deleteUnitName,
+} = useUnitNames()
+const {
+  fetchUnitTypes,
+  countUnitNameUsage,
+  syncUnitNameLabels,
+  detachUnitName,
+} = useUnitTypes()
+
+const pageError = ref('')
+
+function extractApiError(err: unknown, fallback: string): string {
+  const fetchErr = err as {
+    data?: { message?: string | string[]; statusMessage?: string }
+    statusMessage?: string
+  }
+  const msg = fetchErr?.data?.message
+  if (Array.isArray(msg) && msg.length > 0) return msg[0] || fallback
+  if (typeof msg === 'string' && msg) return msg
+  return fetchErr?.data?.statusMessage || fetchErr?.statusMessage || fallback
+}
+
+onMounted(async () => {
+  pageError.value = ''
+  try {
+    await Promise.all([fetchUnitNames(), fetchUnitTypes()])
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Unable to load unit names.')
+  }
+})
 
 const searchQuery = ref('')
 const statusFilter = ref<'all' | 'active' | 'inactive'>('all')
@@ -307,15 +361,18 @@ const {
 
 watch([searchQuery, statusFilter], resetPage)
 
-function toggleActive(id: number) {
-  const target = unitNames.value.find((unit) => unit.id === id)
-  if (target) {
-    target.active = !target.active
+async function toggleActive(id: number) {
+  pageError.value = ''
+  try {
+    await toggleUnitNameActive(id)
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Failed to update unit name status.')
   }
 }
 
 const isModalOpen = ref(false)
 const editingId = ref<number | null>(null)
+const isSaving = ref(false)
 const formError = ref('')
 
 const form = reactive<{
@@ -346,7 +403,7 @@ function closeModal() {
   isModalOpen.value = false
 }
 
-function saveUnitName() {
+async function saveUnitName() {
   const name = form.name.trim()
   if (!name) {
     formError.value = 'Unit name is required.'
@@ -361,23 +418,28 @@ function saveUnitName() {
     return
   }
 
-  if (editingId.value !== null) {
-    const target = unitNames.value.find((unit) => unit.id === editingId.value)
-    if (target) {
-      target.name = name
-      target.active = form.active
-      syncUnitNameLabels(target.id, name)
+  isSaving.value = true
+  formError.value = ''
+  try {
+    if (editingId.value !== null) {
+      const updated = await updateUnitName(editingId.value, {
+        name,
+        active: form.active,
+      })
+      syncUnitNameLabels(updated.id, updated.name)
+    } else {
+      await createUnitName({
+        name,
+        active: form.active,
+      })
     }
-  } else {
-    const nextId = unitNames.value.reduce((max, unit) => Math.max(max, unit.id), 0) + 1
-    unitNames.value.unshift({
-      id: nextId,
-      name,
-      active: form.active,
-    })
-  }
 
-  closeModal()
+    closeModal()
+  } catch (err: unknown) {
+    formError.value = extractApiError(err, 'Failed to save unit name.')
+  } finally {
+    isSaving.value = false
+  }
 }
 
 const pendingDelete = ref<UnitName | null>(null)
@@ -399,11 +461,18 @@ function cancelDelete() {
   pendingDelete.value = null
 }
 
-function confirmDelete() {
+async function confirmDelete() {
   if (!pendingDelete.value) return
   const targetId = pendingDelete.value.id
-  detachUnitName(targetId)
-  unitNames.value = unitNames.value.filter((unit) => unit.id !== targetId)
-  pendingDelete.value = null
+  pageError.value = ''
+
+  try {
+    await deleteUnitName(targetId)
+    detachUnitName(targetId)
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Failed to delete unit name.')
+  } finally {
+    pendingDelete.value = null
+  }
 }
 </script>

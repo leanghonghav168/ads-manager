@@ -1,8 +1,14 @@
+export type UserRole = 'developer' | 'admin' | 'client'
+export type UserPositionCode = 1 | 2 | 3
+
 export interface AuthUser {
-  id: string
+  id: number
   name: string
   username: string
-  role: string
+  email: string
+  image: string | null
+  role: UserRole
+  position: UserPositionCode
 }
 
 export interface LoginCredentials {
@@ -11,43 +17,77 @@ export interface LoginCredentials {
   rememberMe?: boolean
 }
 
-export function useAuth() {
-  const user = useState<AuthUser | null>('auth_user', () => null)
-  const isAuthenticated = computed(() => Boolean(user.value))
+interface LoginResponse {
+  access_token: string
+  token_type: 'Bearer'
+  expires_in: string
+  user: AuthUser
+}
 
-  async function fetchUser() {
+export function useAuth() {
+  const config = useRuntimeConfig()
+  const apiBaseUrl = config.public.apiBaseUrl.replace(/\/+$/, '')
+
+  const token = useCookie<string | null>('auth_token', {
+    default: () => null,
+    sameSite: 'lax',
+    path: '/',
+  })
+  const user = useState<AuthUser | null>('auth_user', () => null)
+  const isAuthenticated = computed(() => Boolean(user.value && token.value))
+
+  async function fetchUser(): Promise<AuthUser | null> {
+    if (!token.value) {
+      user.value = null
+      return null
+    }
+
     try {
-      const headers = import.meta.server ? useRequestHeaders(['cookie']) : undefined
-      const res = await $fetch<{ user: AuthUser | null }>('/api/auth/me', {
-        headers,
+      const res = await $fetch<{ user: AuthUser }>(`${apiBaseUrl}/auth/me`, {
+        headers: {
+          Authorization: `Bearer ${token.value}`,
+        },
       })
       user.value = res.user
       return res.user
     } catch {
+      token.value = null
       user.value = null
       return null
     }
   }
 
-  async function login(credentials: LoginCredentials) {
-    const res = await $fetch<{ user: AuthUser }>('/api/auth/login', {
+  async function login(credentials: LoginCredentials): Promise<AuthUser> {
+    const res = await $fetch<LoginResponse>(`${apiBaseUrl}/auth/login`, {
       method: 'POST',
-      body: credentials,
+      body: {
+        username: credentials.username,
+        password: credentials.password,
+        rememberMe: Boolean(credentials.rememberMe),
+      },
     })
+
+    const maxAge = credentials.rememberMe ? 60 * 60 * 24 * 30 : 60 * 60 * 24
+    const sessionCookie = useCookie<string | null>('auth_token', {
+      maxAge,
+      sameSite: 'lax',
+      path: '/',
+    })
+    sessionCookie.value = res.access_token
+    token.value = res.access_token
     user.value = res.user
+
     return res.user
   }
 
-  async function logout() {
-    try {
-      await $fetch('/api/auth/logout', { method: 'POST' })
-    } finally {
-      user.value = null
-      await navigateTo('/login')
-    }
+  async function logout(): Promise<void> {
+    token.value = null
+    user.value = null
+    await navigateTo('/login')
   }
 
   return {
+    token,
     user,
     isAuthenticated,
     fetchUser,

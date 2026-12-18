@@ -162,7 +162,16 @@ useHead({
 })
 
 const route = useRoute()
-const { login } = useAuth()
+const { token, user, fetchUser, login } = useAuth()
+
+onMounted(async () => {
+  if (token.value) {
+    const profile = user.value ?? (await fetchUser())
+    if (profile) {
+      await navigateTo(getSafeRedirectPath(), { replace: true })
+    }
+  }
+})
 
 const form = reactive({
   username: '',
@@ -222,14 +231,24 @@ async function handleSubmit() {
 
   isSubmitting.value = true
   try {
-    console.log("Login Data", form)
+    await login({
+      username: form.username,
+      password: form.password,
+      rememberMe: form.rememberMe,
+    })
 
     await navigateTo(getSafeRedirectPath(), { replace: true })
   } catch (err: unknown) {
-    const fetchErr = err as { data?: { statusMessage?: string; message?: string }; statusMessage?: string }
+    const fetchErr = err as {
+      data?: { statusMessage?: string; message?: string | string[] }
+      statusMessage?: string
+    }
+    const apiMessage = Array.isArray(fetchErr?.data?.message)
+      ? fetchErr.data.message[0]
+      : fetchErr?.data?.message
     formError.value =
+      apiMessage ||
       fetchErr?.data?.statusMessage ||
-      fetchErr?.data?.message ||
       fetchErr?.statusMessage ||
       'Unable to sign in. Please check your credentials and try again.'
   } finally {

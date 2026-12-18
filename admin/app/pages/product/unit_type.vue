@@ -30,6 +30,15 @@
       </div>
     </div>
 
+    <!-- API Error Banner -->
+    <div
+      v-if="pageError"
+      class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+      role="alert"
+    >
+      {{ pageError }}
+    </div>
+
     <!-- Unit Type Table Card -->
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
       <!-- Toolbar -->
@@ -85,8 +94,15 @@
           </thead>
 
           <tbody class="divide-y divide-slate-100">
+            <tr v-if="isLoading && unitTypes.length === 0">
+              <td colspan="6" class="px-5 py-12 text-center text-sm text-slate-500">
+                Loading unit types...
+              </td>
+            </tr>
+
             <tr
               v-for="unit in paginatedUnitTypes"
+              v-else
               :key="unit.id"
               class="transition hover:bg-slate-50/80"
             >
@@ -159,7 +175,7 @@
               </td>
             </tr>
 
-            <tr v-if="filteredUnitTypes.length === 0">
+            <tr v-if="!isLoading && filteredUnitTypes.length === 0">
               <td colspan="6" class="px-5 py-12 text-center">
                 <p class="text-sm font-medium text-slate-600">No unit types found</p>
                 <p class="mt-1 text-xs text-slate-400">
@@ -333,15 +349,17 @@
             <button
               type="button"
               class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              :disabled="isSaving"
               @click="closeModal"
             >
               Cancel
             </button>
             <button
               type="submit"
-              class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-70"
+              :disabled="isSaving"
             >
-              {{ editingId !== null ? 'Save Changes' : 'Create Unit Type' }}
+              {{ isSaving ? 'Saving...' : editingId !== null ? 'Save Changes' : 'Create Unit Type' }}
             </button>
           </div>
         </form>
@@ -367,6 +385,7 @@ import { Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
 
 definePageMeta({
   layout: 'default',
+  middleware: 'auth',
   title: 'Unit Type',
 })
 
@@ -376,8 +395,43 @@ useHead({
 
 const LEGACY_UNIT_OPTION = -1
 
-const { unitTypes } = useUnitTypes()
-const { activeUnitNames, findUnitNameById, findUnitNameByName } = useUnitNames()
+const {
+  unitTypes,
+  isLoading,
+  fetchUnitTypes,
+  createUnitType,
+  updateUnitType,
+  toggleUnitTypeActive,
+  deleteUnitType,
+} = useUnitTypes()
+const {
+  activeUnitNames,
+  fetchUnitNames,
+  findUnitNameById,
+  findUnitNameByName,
+} = useUnitNames()
+
+const pageError = ref('')
+
+function extractApiError(err: unknown, fallback: string): string {
+  const fetchErr = err as {
+    data?: { message?: string | string[]; statusMessage?: string }
+    statusMessage?: string
+  }
+  const msg = fetchErr?.data?.message
+  if (Array.isArray(msg) && msg.length > 0) return msg[0] || fallback
+  if (typeof msg === 'string' && msg) return msg
+  return fetchErr?.data?.statusMessage || fetchErr?.statusMessage || fallback
+}
+
+onMounted(async () => {
+  pageError.value = ''
+  try {
+    await Promise.all([fetchUnitTypes(), fetchUnitNames()])
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Unable to load unit types.')
+  }
+})
 
 const searchQuery = ref('')
 const statusFilter = ref<'all' | 'active' | 'inactive'>('all')
@@ -413,15 +467,18 @@ const {
 
 watch([searchQuery, statusFilter], resetPage)
 
-function toggleActive(id: number) {
-  const target = unitTypes.value.find((unit) => unit.id === id)
-  if (target) {
-    target.active = !target.active
+async function toggleActive(id: number) {
+  pageError.value = ''
+  try {
+    await toggleUnitTypeActive(id)
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Failed to update unit type status.')
   }
 }
 
 const isModalOpen = ref(false)
 const editingId = ref<number | null>(null)
+const isSaving = ref(false)
 const formError = ref('')
 
 const form = reactive<{
@@ -505,7 +562,7 @@ function closeModal() {
   isModalOpen.value = false
 }
 
-function saveUnitType() {
+async function saveUnitType() {
   formError.value = ''
   const itemCount = Math.floor(Number(form.item))
   const containerName = previewContainerName.value.trim()
@@ -544,34 +601,33 @@ function saveUnitType() {
   }
 
   const resolvedUnitNameId =
-    form.unit_name_id && form.unit_name_id !== LEGACY_UNIT_OPTION ? form.unit_name_id : undefined
+    form.unit_name_id && form.unit_name_id !== LEGACY_UNIT_OPTION ? form.unit_name_id : null
   const resolvedItemUnitId =
-    form.item_unit_id && form.item_unit_id !== LEGACY_UNIT_OPTION ? form.item_unit_id : undefined
+    form.item_unit_id && form.item_unit_id !== LEGACY_UNIT_OPTION ? form.item_unit_id : null
 
-  if (editingId.value !== null) {
-    const target = unitTypes.value.find((unit) => unit.id === editingId.value)
-    if (target) {
-      target.unit_name_id = resolvedUnitNameId
-      target.name = containerName
-      target.item_unit_id = resolvedItemUnitId
-      target.item_name = itemName || undefined
-      target.item = itemCount
-      target.active = form.active
-    }
-  } else {
-    const nextId = unitTypes.value.reduce((max, unit) => Math.max(max, unit.id), 0) + 1
-    unitTypes.value.unshift({
-      id: nextId,
+  isSaving.value = true
+  try {
+    const payload = {
       unit_name_id: resolvedUnitNameId,
       name: containerName,
       item_unit_id: resolvedItemUnitId,
-      item_name: itemName || undefined,
+      item_name: itemName || null,
       item: itemCount,
       active: form.active,
-    })
-  }
+    }
 
-  closeModal()
+    if (editingId.value !== null) {
+      await updateUnitType(editingId.value, payload)
+    } else {
+      await createUnitType(payload)
+    }
+
+    closeModal()
+  } catch (err: unknown) {
+    formError.value = extractApiError(err, 'Failed to save unit type.')
+  } finally {
+    isSaving.value = false
+  }
 }
 
 const pendingDelete = ref<UnitType | null>(null)
@@ -584,10 +640,17 @@ function cancelDelete() {
   pendingDelete.value = null
 }
 
-function confirmDelete() {
+async function confirmDelete() {
   if (!pendingDelete.value) return
   const targetId = pendingDelete.value.id
-  unitTypes.value = unitTypes.value.filter((unit) => unit.id !== targetId)
-  pendingDelete.value = null
+  pageError.value = ''
+
+  try {
+    await deleteUnitType(targetId)
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Failed to delete unit type.')
+  } finally {
+    pendingDelete.value = null
+  }
 }
 </script>

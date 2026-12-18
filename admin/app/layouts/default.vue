@@ -2,7 +2,7 @@
   <div class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
     <!-- Mobile backdrop -->
     <div
-      v-if="isSidebarOpen"
+      v-if="isSidebarOpen && !isSidebarHidden"
       class="fixed inset-0 z-30 bg-slate-900/40 backdrop-blur-[1px] lg:hidden"
       aria-hidden="true"
       @click="isSidebarOpen = false"
@@ -10,6 +10,7 @@
 
     <!-- Sidebar -->
     <aside
+      v-if="!isSidebarHidden"
       class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 ease-out lg:static lg:translate-x-0"
       :class="isSidebarOpen ? 'translate-x-0' : '-translate-x-full'"
       aria-label="Sidebar navigation"
@@ -155,7 +156,14 @@
       <!-- User Footer -->
       <div class="border-t border-slate-200 p-3">
         <div class="flex items-center gap-3 rounded-xl bg-slate-50 p-2.5">
+          <img
+            v-if="user?.image"
+            :src="user.image"
+            :alt="user.name"
+            class="h-9 w-9 shrink-0 rounded-full border border-slate-200 object-cover"
+          >
           <div
+            v-else
             class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-xs font-bold uppercase text-indigo-700"
           >
             {{ userInitials }}
@@ -187,6 +195,7 @@
       <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
         <div class="flex items-center gap-3">
           <button
+            v-if="!isSidebarHidden"
             type="button"
             class="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
             aria-label="Open navigation"
@@ -194,6 +203,15 @@
           >
             <Menu class="h-5 w-5" />
           </button>
+
+          <NuxtLink
+            v-else
+            to="/"
+            class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            <ArrowLeft class="h-3.5 w-3.5" />
+            <span>Back to Admin</span>
+          </NuxtLink>
 
           <div class="flex items-center gap-2 text-sm">
             <span class="font-medium text-slate-400">Admin</span>
@@ -209,6 +227,27 @@
           </span>
 
           <button
+            v-if="isSellPage"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shadow-xs transition"
+            :class="
+              isSellCartOpen
+                ? 'border border-indigo-200 bg-indigo-50 text-indigo-700 hover:bg-indigo-100'
+                : 'bg-indigo-600 text-white hover:bg-indigo-700'
+            "
+            @click="isSellCartOpen = !isSellCartOpen"
+          >
+            <ShoppingCart class="h-3.5 w-3.5" />
+            <span>{{ isSellCartOpen ? 'Hide Cart' : 'Open Cart' }}</span>
+            <span
+              class="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
+              :class="isSellCartOpen ? 'bg-indigo-600 text-white' : 'bg-white/20 text-white'"
+            >
+              {{ sellCartCount }}
+            </span>
+          </button>
+
+          <button
             type="button"
             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             @click="handleLogout"
@@ -220,7 +259,7 @@
 
       <!-- Page Content -->
       <main class="flex-1 p-4 sm:p-6 lg:p-8">
-        <div class="mx-auto max-w-7xl">
+        <div :class="isSidebarHidden ? 'mx-auto w-full max-w-[1600px]' : 'mx-auto max-w-7xl'">
           <slot />
         </div>
       </main>
@@ -231,6 +270,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue'
 import {
+  ArrowLeft,
   ChevronDown,
   Image,
   LayoutDashboard,
@@ -238,7 +278,8 @@ import {
   Megaphone,
   Menu,
   Settings,
-  Users,
+  ShoppingCart,
+  UserCog,
   X,
 } from '@lucide/vue'
 
@@ -259,6 +300,12 @@ const route = useRoute()
 const { user, logout } = useAuth()
 
 const isSidebarOpen = ref(false)
+const isSellPage = computed(() => route.path === '/sell' || route.path === '/sell/')
+const isSidebarHidden = computed(
+  () => isSellPage.value || route.meta.hideSidebar === true,
+)
+const isSellCartOpen = useState<boolean>('sell_cart_open', () => false)
+const sellCartCount = useState<number>('sell_cart_count', () => 0)
 const openMenus = reactive<Record<string, boolean>>({
   Campaigns: true,
 })
@@ -284,14 +331,24 @@ const navItems: NavItem[] = [
     label: 'Stock',
     icon: Image,
     children: [
-      { label: 'Media Library', to: null },
-      { label: 'Ad Templates', to: null },
+      { label: 'Stock In', to: '/stock/in_stock' },
+      { label: 'Transtfer Stock', to: null },
     ],
   },
   {
     label: 'Sell',
-    to: null,
-    icon: Users,
+    icon: ShoppingCart,
+    children: [
+      { label: 'POS / Sell', to: '/sell' },
+      { label: 'Order History', to: '/sell/history' },
+    ],
+  },
+  {
+    label: 'User',
+    icon: UserCog,
+    children: [
+      { label: 'User List', to: '/user' },
+    ],
   },
   {
     label: 'Settings',

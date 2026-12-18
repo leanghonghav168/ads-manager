@@ -79,7 +79,7 @@ import { Boxes, Package, ShoppingBag, Users } from '@lucide/vue'
 
 definePageMeta({
   layout: 'default',
-//   middleware: 'auth',
+  middleware: 'auth',
   title: 'Dashboard',
 })
 

@@ -11,14 +11,35 @@
         </p>
       </div>
 
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 self-start rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-600/25 sm:self-auto"
-        @click="openCreateModal"
-      >
-        <Plus class="h-4 w-4" />
-        <span>Add Category</span>
-      </button>
+      <div class="flex items-center gap-2.5 self-start sm:self-auto">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
+          :disabled="isLoading"
+          @click="loadCategories"
+        >
+          <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isLoading }" />
+          <span>Refresh</span>
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-600/25"
+          @click="openCreateModal"
+        >
+          <Plus class="h-4 w-4" />
+          <span>Add Category</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- API Error Banner -->
+    <div
+      v-if="pageError"
+      class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+      role="alert"
+    >
+      {{ pageError }}
     </div>
 
     <!-- Category Table Card -->
@@ -38,7 +59,7 @@
 
         <p class="text-xs font-medium text-slate-500">
           Showing <span class="font-semibold text-slate-700">{{ filteredList.length }}</span> of
-          <span class="font-semibold text-slate-700">{{ dataTableList.length }}</span> categories
+          <span class="font-semibold text-slate-700">{{ categories.length }}</span> categories
         </p>
       </div>
 
@@ -55,8 +76,15 @@
           </thead>
 
           <tbody class="divide-y divide-slate-100">
+            <tr v-if="isLoading && categories.length === 0">
+              <td colspan="4" class="px-5 py-12 text-center text-sm text-slate-500">
+                Loading categories...
+              </td>
+            </tr>
+
             <tr
               v-for="item in paginatedCategories"
+              v-else
               :key="item.id"
               class="transition hover:bg-slate-50/80"
             >
@@ -97,7 +125,7 @@
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
                     title="Delete category"
                     aria-label="Delete category"
-                    @click="deleteCategory(item.id)"
+                    @click="requestDelete(item)"
                   >
                     <Trash2 class="h-4 w-4" />
                   </button>
@@ -105,7 +133,7 @@
               </td>
             </tr>
 
-            <tr v-if="filteredList.length === 0">
+            <tr v-if="!isLoading && filteredList.length === 0">
               <td colspan="4" class="px-5 py-12 text-center">
                 <p class="text-sm font-medium text-slate-600">No categories found</p>
                 <p class="mt-1 text-xs text-slate-400">
@@ -136,7 +164,7 @@
       <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
         <div class="flex items-center justify-between">
           <h2 id="category-modal-title" class="text-lg font-bold text-slate-900">
-            {{ editingId ? 'Edit Category' : 'Add Category' }}
+            {{ editingId !== null ? 'Edit Category' : 'Add Category' }}
           </h2>
           <button
             type="button"
@@ -149,6 +177,14 @@
         </div>
 
         <form class="mt-4 space-y-4" @submit.prevent="saveCategory">
+          <div
+            v-if="modalError"
+            class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+            role="alert"
+          >
+            {{ modalError }}
+          </div>
+
           <div>
             <label for="category-name" class="block text-sm font-semibold text-slate-700">
               Category Name
@@ -160,6 +196,7 @@
               required
               placeholder="e.g. Electronics"
               class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+              @input="modalError = ''"
             >
           </div>
 
@@ -175,28 +212,44 @@
             <button
               type="button"
               class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              :disabled="isSaving"
               @click="closeModal"
             >
               Cancel
             </button>
             <button
               type="submit"
-              class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-70"
+              :disabled="isSaving"
             >
-              {{ editingId ? 'Save Changes' : 'Create Category' }}
+              {{ isSaving ? 'Saving...' : editingId !== null ? 'Save Changes' : 'Create Category' }}
             </button>
           </div>
         </form>
       </div>
     </div>
+
+    <!-- Delete Confirmation Modal -->
+    <ConfirmModal
+      :open="Boolean(pendingDelete)"
+      title="Delete Category"
+      :message="`Are you sure you want to delete &quot;${pendingDelete?.name ?? ''}&quot;? This action cannot be undone.`"
+      confirm-text="Delete"
+      cancel-text="Cancel"
+      variant="danger"
+      @confirm="confirmDelete"
+      @cancel="cancelDelete"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ImageOff, Pencil, Plus, Search, Trash2, X } from '@lucide/vue'
+import { ImageOff, Pencil, Plus, RefreshCw, Search, Trash2, X } from '@lucide/vue'
+import type { Category } from '~/composables/useCategories'
 
 definePageMeta({
   layout: 'default',
+  middleware: 'auth',
   title: 'Category',
 })
 
@@ -204,41 +257,46 @@ useHead({
   title: 'Categories | Ads Management',
 })
 
-interface CategoryDTO {
-  id: string
-  name: string
-  image: string
-}
-
-const dataTableList = ref<CategoryDTO[]>([
-  {
-    id: '1',
-    name: 'Category 1',
-    image:
-      'https://images.unsplash.com/photo-1621894358564-42a2926e970a?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=687&q=80',
-  },
-  {
-    id: '2',
-    name: 'Category 2',
-    image:
-      'https://images.unsplash.com/photo-1621894358564-42a2926e970a?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=687&q=80',
-  },
-  {
-    id: '3',
-    name: 'Category 3',
-    image:
-      'https://images.unsplash.com/photo-1621894358564-42a2926e970a?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=687&q=80',
-  },
-])
+const {
+  categories,
+  isLoading,
+  fetchCategories,
+  createCategory,
+  updateCategory,
+  deleteCategory,
+} = useCategories()
 
 const searchQuery = ref('')
-const brokenImages = reactive<Record<string, boolean>>({})
+const pageError = ref('')
+const brokenImages = reactive<Record<number, boolean>>({})
+
+function extractApiError(err: unknown, fallback: string): string {
+  const fetchErr = err as {
+    data?: { message?: string | string[]; statusMessage?: string }
+    statusMessage?: string
+  }
+  const msg = fetchErr?.data?.message
+  if (Array.isArray(msg) && msg.length > 0) return msg[0] || fallback
+  if (typeof msg === 'string' && msg) return msg
+  return fetchErr?.data?.statusMessage || fetchErr?.statusMessage || fallback
+}
+
+async function loadCategories() {
+  pageError.value = ''
+  try {
+    await fetchCategories()
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Unable to load categories from the backend API.')
+  }
+}
+
+onMounted(loadCategories)
 
 const filteredList = computed(() => {
   const query = searchQuery.value.toLowerCase()
-  if (!query) return dataTableList.value
-  return dataTableList.value.filter(
-    (item) => item.name.toLowerCase().includes(query) || item.id.toLowerCase().includes(query),
+  if (!query) return categories.value
+  return categories.value.filter(
+    (item) => item.name.toLowerCase().includes(query) || String(item.id).includes(query),
   )
 })
 
@@ -253,7 +311,9 @@ const {
 watch(searchQuery, resetPage)
 
 const isModalOpen = ref(false)
-const editingId = ref<string | null>(null)
+const editingId = ref<number | null>(null)
+const isSaving = ref(false)
+const modalError = ref('')
 const imageError = ref('')
 const form = reactive({
   name: '',
@@ -264,14 +324,16 @@ function openCreateModal() {
   editingId.value = null
   form.name = ''
   form.image = ''
+  modalError.value = ''
   imageError.value = ''
   isModalOpen.value = true
 }
 
-function openEditModal(item: CategoryDTO) {
+function openEditModal(item: Category) {
   editingId.value = item.id
   form.name = item.name
-  form.image = item.image
+  form.image = item.image ?? ''
+  modalError.value = ''
   imageError.value = ''
   isModalOpen.value = true
 }
@@ -280,35 +342,58 @@ function closeModal() {
   isModalOpen.value = false
 }
 
-function saveCategory() {
+async function saveCategory() {
   if (!form.name) return
   if (!form.image) {
     imageError.value = 'Please upload a category image.'
     return
   }
 
-  if (editingId.value) {
-    const target = dataTableList.value.find((item) => item.id === editingId.value)
-    if (target) {
-      target.name = form.name
-      target.image = form.image
-      brokenImages[target.id] = false
+  modalError.value = ''
+  isSaving.value = true
+  try {
+    if (editingId.value !== null) {
+      const updated = await updateCategory(editingId.value, {
+        name: form.name,
+        image: form.image,
+      })
+      brokenImages[updated.id] = false
+    } else {
+      await createCategory({
+        name: form.name,
+        image: form.image,
+      })
     }
-  } else {
-    const nextId = String(
-      dataTableList.value.reduce((max, item) => Math.max(max, Number(item.id) || 0), 0) + 1,
-    )
-    dataTableList.value.push({
-      id: nextId,
-      name: form.name,
-      image: form.image,
-    })
-  }
 
-  closeModal()
+    closeModal()
+  } catch (err: unknown) {
+    modalError.value = extractApiError(err, 'Failed to save category.')
+  } finally {
+    isSaving.value = false
+  }
 }
 
-function deleteCategory(id: string) {
-  dataTableList.value = dataTableList.value.filter((item) => item.id !== id)
+const pendingDelete = ref<Category | null>(null)
+
+function requestDelete(item: Category) {
+  pendingDelete.value = item
+}
+
+function cancelDelete() {
+  pendingDelete.value = null
+}
+
+async function confirmDelete() {
+  if (!pendingDelete.value) return
+  const targetId = pendingDelete.value.id
+  pageError.value = ''
+
+  try {
+    await deleteCategory(targetId)
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Failed to delete category.')
+  } finally {
+    pendingDelete.value = null
+  }
 }
 </script>

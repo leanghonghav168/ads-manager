@@ -1,9 +1,18 @@
 export interface UnitType {
   id: number
-  unit_name_id?: number
+  unit_name_id?: number | null
   name: string
-  item_unit_id?: number
-  item_name?: string
+  item_unit_id?: number | null
+  item_name?: string | null
+  item: number
+  active: boolean
+}
+
+export interface UnitTypePayload {
+  unit_name_id?: number | null
+  name?: string
+  item_unit_id?: number | null
+  item_name?: string | null
   item: number
   active: boolean
 }
@@ -64,31 +73,80 @@ export function formatStockByUnit(
 }
 
 export function useUnitTypes() {
-  const unitTypes = useState<UnitType[]>('product_unit_types_catalog', () => [
-    {
-      id: 1,
-      unit_name_id: 1,
-      name: 'box',
-      item_unit_id: 2,
-      item_name: 'bottle',
-      item: 12,
-      active: true,
-    },
-    {
-      id: 2,
-      unit_name_id: 1,
-      name: 'box',
-      item_unit_id: 3,
-      item_name: 'can',
-      item: 24,
-      active: true,
-    },
-  ])
+  const config = useRuntimeConfig()
+  const apiBaseUrl = config.public.apiBaseUrl.replace(/\/+$/, '')
+  const { token } = useAuth()
+
+  const unitTypes = useState<UnitType[]>('product_unit_types_catalog', () => [])
+  const isLoading = useState<boolean>('product_unit_types_loading', () => false)
 
   const activeUnitTypes = computed(() => unitTypes.value.filter((unit) => unit.active))
 
-  function findUnitTypeById(id?: number): UnitType | undefined {
-    if (id === undefined) return undefined
+  function authHeaders() {
+    return {
+      Authorization: `Bearer ${token.value ?? ''}`,
+    }
+  }
+
+  async function fetchUnitTypes(): Promise<UnitType[]> {
+    if (!token.value) return unitTypes.value
+    isLoading.value = true
+    try {
+      const res = await $fetch<{ unit_types: UnitType[] }>(`${apiBaseUrl}/unit-types`, {
+        headers: authHeaders(),
+      })
+      unitTypes.value = res.unit_types
+      return res.unit_types
+    } finally {
+      isLoading.value = false
+    }
+  }
+
+  async function createUnitType(payload: UnitTypePayload): Promise<UnitType> {
+    const res = await $fetch<{ unit_type: UnitType }>(`${apiBaseUrl}/unit-types`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: payload,
+    })
+    unitTypes.value.push(res.unit_type)
+    return res.unit_type
+  }
+
+  async function updateUnitType(id: number, payload: Partial<UnitTypePayload>): Promise<UnitType> {
+    const res = await $fetch<{ unit_type: UnitType }>(`${apiBaseUrl}/unit-types/${id}`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+      body: payload,
+    })
+    const index = unitTypes.value.findIndex((unit) => unit.id === id)
+    if (index !== -1) {
+      unitTypes.value[index] = res.unit_type
+    }
+    return res.unit_type
+  }
+
+  async function toggleUnitTypeActive(id: number): Promise<UnitType> {
+    const res = await $fetch<{ unit_type: UnitType }>(`${apiBaseUrl}/unit-types/${id}/toggle`, {
+      method: 'PATCH',
+      headers: authHeaders(),
+    })
+    const index = unitTypes.value.findIndex((unit) => unit.id === id)
+    if (index !== -1) {
+      unitTypes.value[index] = res.unit_type
+    }
+    return res.unit_type
+  }
+
+  async function deleteUnitType(id: number): Promise<void> {
+    await $fetch(`${apiBaseUrl}/unit-types/${id}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    })
+    unitTypes.value = unitTypes.value.filter((unit) => unit.id !== id)
+  }
+
+  function findUnitTypeById(id?: number | null): UnitType | undefined {
+    if (id === undefined || id === null) return undefined
     return unitTypes.value.find((unit) => unit.id === id)
   }
 
@@ -112,10 +170,10 @@ export function useUnitTypes() {
   function detachUnitName(unitNameId: number) {
     for (const unit of unitTypes.value) {
       if (unit.unit_name_id === unitNameId) {
-        unit.unit_name_id = undefined
+        unit.unit_name_id = null
       }
       if (unit.item_unit_id === unitNameId) {
-        unit.item_unit_id = undefined
+        unit.item_unit_id = null
       }
     }
   }
@@ -123,6 +181,12 @@ export function useUnitTypes() {
   return {
     unitTypes,
     activeUnitTypes,
+    isLoading,
+    fetchUnitTypes,
+    createUnitType,
+    updateUnitType,
+    toggleUnitTypeActive,
+    deleteUnitType,
     findUnitTypeById,
     countUnitNameUsage,
     syncUnitNameLabels,

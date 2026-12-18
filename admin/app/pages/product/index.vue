@@ -7,25 +7,46 @@
           Products
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Manage product catalog, pricing, discounts, options, and variant stock.
+          Manage product catalog, pricing, discounts, options, and max option combinations.
         </p>
       </div>
 
-      <button
-        type="button"
-        class="inline-flex items-center gap-2 self-start rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-600/25 sm:self-auto"
-        @click="openCreateModal"
-      >
-        <Plus class="h-4 w-4" />
-        <span>Add Product</span>
-      </button>
+      <div class="flex items-center gap-2.5 self-start sm:self-auto">
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
+          :disabled="isLoading"
+          @click="loadAllData"
+        >
+          <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isLoading }" />
+          <span>Refresh</span>
+        </button>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 focus:outline-none focus:ring-3 focus:ring-indigo-600/25"
+          @click="openCreateModal"
+        >
+          <Plus class="h-4 w-4" />
+          <span>Add Product</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- API Error Banner -->
+    <div
+      v-if="pageError"
+      class="rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+      role="alert"
+    >
+      {{ pageError }}
     </div>
 
     <!-- Product Table Card -->
     <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
       <!-- Toolbar -->
       <div class="flex flex-col gap-3 border-b border-slate-200 p-5 lg:flex-row lg:items-center lg:justify-between">
-        <div class="flex flex-col gap-3 sm:flex-row sm:items-center">
+        <div class="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
           <div class="relative w-full sm:w-64">
             <Search class="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
             <input
@@ -43,7 +64,7 @@
             class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
           >
             <option value="all">All Categories</option>
-            <option v-for="cat in categoryOptions" :key="cat.id" :value="cat.id">
+            <option v-for="cat in categories" :key="cat.id" :value="cat.id">
               {{ cat.name }}
             </option>
           </select>
@@ -80,7 +101,7 @@
 
         <p class="text-xs font-medium text-slate-500">
           Showing <span class="font-semibold text-slate-700">{{ filteredProducts.length }}</span> of
-          <span class="font-semibold text-slate-700">{{ dataTableList.length }}</span> products
+          <span class="font-semibold text-slate-700">{{ products.length }}</span> products
         </p>
       </div>
 
@@ -94,14 +115,20 @@
               <th class="px-4 py-3.5">Category</th>
               <th class="px-4 py-3.5">Unit Type</th>
               <th class="px-4 py-3.5">Price & Discount</th>
-              <th class="px-4 py-3.5">Options & Stock</th>
+              <th class="px-4 py-3.5">Max Options</th>
               <th class="px-4 py-3.5 whitespace-nowrap">On Sell</th>
               <th class="w-36 px-5 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-slate-100">
-            <template v-for="item in paginatedProducts" :key="item.id">
+            <tr v-if="isLoading && products.length === 0">
+              <td colspan="8" class="px-5 py-12 text-center text-sm text-slate-500">
+                Loading products...
+              </td>
+            </tr>
+
+            <template v-for="item in paginatedProducts" v-else :key="item.id">
               <tr class="transition hover:bg-slate-50/80">
                 <td class="px-5 py-3.5 font-mono text-xs font-semibold text-slate-500 tabular-nums">
                   #{{ item.id }}
@@ -131,7 +158,7 @@
 
                 <td class="px-4 py-3.5">
                   <span class="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
-                    {{ item.cateogry_name }}
+                    {{ item.category_name }}
                   </span>
                 </td>
 
@@ -168,13 +195,14 @@
                 <td class="px-4 py-3.5">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition"
+                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
                     @click="toggleExpand(item.id)"
                   >
-                    <!-- <Layers class="h-3.5 w-3.5 text-indigo-600" /> -->
-                    <span class="tabular-nums text-base font-semibold">{{ totalStock(item) }}</span>
+                    <span class="tabular-nums font-semibold">
+                      {{ (item.max_options ?? []).length }} combination{{ (item.max_options ?? []).length === 1 ? '' : 's' }}
+                    </span>
                     <ChevronDown
-                      class="h-3.5 w-3.5 text-slate-400 transition-transform duration-150 mt-2"
+                      class="mt-0.5 h-3.5 w-3.5 text-slate-400 transition-transform duration-150"
                       :class="{ 'rotate-180': expandedRows[item.id] }"
                     />
                   </button>
@@ -229,71 +257,114 @@
                 </td>
               </tr>
 
-              <!-- Expanded Options & Product Items Row -->
+              <!-- Expanded Product Max Options Row -->
               <tr v-if="expandedRows[item.id]" class="bg-slate-50/70">
                 <td colspan="8" class="px-5 py-4">
-                  <div v-if="item.option.length" class="grid grid-cols-1 gap-3 md:grid-cols-2">
-                    <div
-                      v-for="opt in item.option"
-                      :key="opt.id"
-                      class="rounded-xl border border-slate-200 bg-white p-3.5"
+                  <div class="mb-2.5 flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-2">
+                      <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-700">
+                        Product Max Options
+                      </h3>
+                      <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 tabular-nums">
+                        {{ (item.max_options ?? []).length }}
+                      </span>
+                    </div>
+                    <NuxtLink
+                      to="/stock/in_stock"
+                      class="text-xs font-semibold text-indigo-600 transition hover:text-indigo-700 hover:underline"
                     >
-                      <div class="mb-2 flex items-center justify-between">
-                        <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-700">
-                          Option: {{ opt.name }}
-                        </h3>
-                        <span class="text-[11px] text-slate-400">
-                          {{ opt.product_items.length }} item{{ opt.product_items.length === 1 ? '' : 's' }}
-                        </span>
-                      </div>
+                      Manage Stock In →
+                    </NuxtLink>
+                  </div>
 
-                      <div class="divide-y divide-slate-100">
-                        <div
-                          v-for="sub in opt.product_items"
-                          :key="sub.id"
-                          class="flex items-center justify-between gap-3 py-1.5 text-xs"
+                  <div
+                    v-if="(item.max_options ?? []).length > 0"
+                    class="overflow-hidden rounded-xl border border-slate-200 bg-white"
+                  >
+                    <table class="w-full border-collapse text-left text-xs">
+                      <thead class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                        <tr>
+                          <th class="px-4 py-2.5">Option Combination</th>
+                          <th class="px-4 py-2.5">SKU</th>
+                          <th class="px-4 py-2.5">Total Price</th>
+                          <!-- <th class="px-4 py-2.5 text-right">Stock</th> -->
+                        </tr>
+                      </thead>
+                      <tbody class="divide-y divide-slate-100">
+                        <tr
+                          v-for="maxOpt in item.max_options"
+                          :key="maxOpt.id"
+                          class="hover:bg-slate-50/60"
                         >
-                          <div class="flex min-w-0 items-center gap-2.5">
-                            <div class="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
-                              <img
-                                v-if="sub.image && !brokenVariantImages[sub.id]"
-                                :src="sub.image"
-                                :alt="sub.name"
-                                class="h-full w-full object-cover"
-                                @error="brokenVariantImages[sub.id] = true"
+                          <td class="px-4 py-2.5">
+                            <div v-if="maxOpt.selected_options.length > 0" class="flex flex-wrap gap-1.5">
+                              <span
+                                v-for="(sel, idx) in maxOpt.selected_options"
+                                :key="`${maxOpt.id}-${sel.option_name}-${idx}`"
+                                class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700"
                               >
-                              <ImageOff v-else class="h-3.5 w-3.5 text-slate-400" />
+                                <span class="text-slate-500">{{ sel.option_name }}:</span>
+                                <span class="font-semibold text-slate-900">{{ sel.variant_name }}</span>
+                              </span>
                             </div>
-                            <span class="truncate font-medium text-slate-700">{{ sub.name }}</span>
-                          </div>
-                          <div class="flex shrink-0 items-center gap-3">
-                            <span class="font-semibold text-slate-800 tabular-nums">
-                              {{ formatCurrency(sub.price) }}
-                            </span>
                             <span
-                              class="rounded-full px-2 py-0.5 font-semibold tabular-nums"
+                              v-else
+                              class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700"
+                            >
+                              {{ maxOpt.label || 'Default' }}
+                            </span>
+                          </td>
+                          <td class="px-4 py-2.5 whitespace-nowrap">
+                            <span
+                              v-if="maxOpt.sku"
+                              class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-700"
+                            >
+                              {{ maxOpt.sku }}
+                            </span>
+                            <span v-else class="text-slate-400">—</span>
+                          </td>
+                          <td class="px-4 py-2.5 whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1.5">
+                              <span class="font-semibold text-slate-900 tabular-nums">
+                                {{ formatCurrency(maxOpt.total_price) }}
+                              </span>
+                              <span
+                                class="rounded-full px-1.5 py-0.5 text-[10px] font-semibold"
+                                :class="
+                                  maxOpt.is_custom_price
+                                    ? 'bg-amber-50 text-amber-700'
+                                    : 'bg-indigo-50 text-indigo-700'
+                                "
+                              >
+                                {{ maxOpt.is_custom_price ? 'Custom' : 'Auto' }}
+                              </span>
+                            </div>
+                          </td>
+                          <!-- <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                            <span
+                              class="inline-flex rounded-full px-2.5 py-0.5 font-semibold tabular-nums"
                               :class="
-                                sub.stock > 0
+                                maxOpt.stock > 0
                                   ? 'bg-emerald-50 text-emerald-700'
                                   : 'bg-rose-50 text-rose-700'
                               "
                             >
-                              Stock: {{ sub.stock }}
+                              {{ maxOpt.stock }}
                             </span>
-                          </div>
-                        </div>
-                      </div>
-                    </div>
+                          </td> -->
+                        </tr>
+                      </tbody>
+                    </table>
                   </div>
 
-                  <p v-else class="text-xs text-slate-500">
-                    No options configured for this product.
+                  <p v-else class="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
+                    No product max options generated yet.
                   </p>
                 </td>
               </tr>
             </template>
 
-            <tr v-if="filteredProducts.length === 0">
+            <tr v-if="!isLoading && filteredProducts.length === 0">
               <td colspan="8" class="px-5 py-12 text-center">
                 <p class="text-sm font-medium text-slate-600">No products found</p>
                 <p class="mt-1 text-xs text-slate-400">
@@ -337,6 +408,14 @@
         </div>
 
         <form class="flex-1 space-y-5 overflow-y-auto px-6 py-5" @submit.prevent="saveProduct">
+          <div
+            v-if="modalError"
+            class="rounded-lg border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs font-medium text-red-700"
+            role="alert"
+          >
+            {{ modalError }}
+          </div>
+
           <!-- Basic Info -->
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div class="sm:col-span-2">
@@ -359,11 +438,11 @@
               </label>
               <select
                 id="product-category"
-                v-model.number="form.category_id"
-                required
+                v-model="form.category_id"
                 class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
-                <option v-for="cat in categoryOptions" :key="cat.id" :value="cat.id">
+                <option :value="null">No category</option>
+                <option v-for="cat in categories" :key="cat.id" :value="cat.id">
                   {{ cat.name }}
                 </option>
               </select>
@@ -378,7 +457,7 @@
                 v-model="form.unittype_id"
                 class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
-                <option :value="undefined">No unit type</option>
+                <option :value="null">No unit type</option>
                 <option v-for="unit in availableUnitTypesForForm" :key="unit.id" :value="unit.id">
                   {{ unit.name }} ({{ unit.item }} {{ unit.item_name || (unit.item === 1 ? 'item' : 'items') }}){{ unit.active ? '' : ' — Inactive' }}
                 </option>
@@ -434,11 +513,6 @@
                   {{ formatCurrency(discountedPrice(form.price || 0, form.discount || 0)) }}
                 </span>
               </div>
-              <div class="h-3.5 w-px bg-slate-200" />
-              <div>
-                <span class="text-slate-500">Total Variant Stock: </span>
-                <span class="font-bold text-slate-900 tabular-nums">{{ formTotalStock }}</span>
-              </div>
             </div>
 
             <div class="inline-flex items-center gap-2.5">
@@ -467,7 +541,7 @@
             <div class="flex items-center justify-between">
               <div>
                 <h3 class="text-sm font-semibold text-slate-900">Product Options</h3>
-                <p class="text-xs text-slate-500">Add option groups and variant stock/prices.</p>
+                <p class="text-xs text-slate-500">Add option groups and variant prices.</p>
               </div>
               <button
                 type="button"
@@ -490,6 +564,7 @@
             >
               <div class="flex items-center gap-2">
                 <select
+                  v-if="optionsList.length > 0"
                   v-model="opt.name"
                   required
                   aria-label="Option name"
@@ -507,7 +582,17 @@
                     {{ opt.name }} (Custom)
                   </option>
                 </select>
+                <input
+                  v-else
+                  v-model.trim="opt.name"
+                  type="text"
+                  required
+                  placeholder="Option name (e.g. Size, Color)"
+                  aria-label="Option name"
+                  class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+                >
                 <button
+                  v-if="optionsList.length > 0"
                   type="button"
                   class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50"
                   title="Fetch all variants for this option"
@@ -587,7 +672,7 @@
                       </div>
                     </div>
 
-                    <div class="col-span-12 sm:col-span-4">
+                    <div class="col-span-12 sm:col-span-5">
                       <label class="mb-1 block text-[11px] font-medium text-slate-500">Variant Name</label>
                       <select
                         v-if="getVariantChoices(opt.name, sub.name).length > 0"
@@ -614,25 +699,13 @@
                       >
                     </div>
 
-                    <div class="col-span-5 sm:col-span-2">
+                    <div class="col-span-10 sm:col-span-3">
                       <label class="mb-1 block text-[11px] font-medium text-slate-500">Price ($)</label>
                       <input
                         v-model.number="sub.price"
                         type="number"
                         min="0"
                         step="0.01"
-                        required
-                        class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
-                      >
-                    </div>
-
-                    <div class="col-span-5 sm:col-span-2">
-                      <label class="mb-1 block text-[11px] font-medium text-slate-500">Stock</label>
-                      <input
-                        v-model.number="sub.stock"
-                        type="number"
-                        min="0"
-                        step="1"
                         required
                         class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
                       >
@@ -663,15 +736,17 @@
             <button
               type="button"
               class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
+              :disabled="isSaving"
               @click="closeModal"
             >
               Cancel
             </button>
             <button
               type="submit"
-              class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700"
+              class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-70"
+              :disabled="isSaving"
             >
-              {{ editingId !== null ? 'Save Changes' : 'Create Product' }}
+              {{ isSaving ? 'Saving...' : editingId !== null ? 'Save Changes' : 'Create Product' }}
             </button>
           </div>
         </form>
@@ -704,12 +779,11 @@ import {
   Upload,
   X,
 } from '@lucide/vue'
-
-const { optionsList, findOptionByName, fetchOptionVariants } = useProductOptions()
-const { unitTypes, activeUnitTypes, findUnitTypeById } = useUnitTypes()
+import type { ProductDTO, ProductOption } from '~/composables/useProducts'
 
 definePageMeta({
   layout: 'default',
+  middleware: 'auth',
   title: 'Product',
 })
 
@@ -717,134 +791,42 @@ useHead({
   title: 'Products | Ads Management',
 })
 
-interface ProductDTO {
-  id: number
-  name: string
-  image: string
-  price: number
-  discount: number
-  on_sell: boolean
-  category_id: number
-  cateogry_name: string
-  option: ProductOption[]
-  unittype_id?: number
+const {
+  products,
+  isLoading,
+  fetchProducts,
+  createProduct,
+  updateProduct,
+  toggleProductSell,
+  deleteProduct,
+} = useProducts()
+const { optionsList, findOptionByName, fetchOptionVariants, fetchOptions } = useProductOptions()
+const { categories, fetchCategories } = useCategories()
+const { unitTypes, activeUnitTypes, findUnitTypeById, fetchUnitTypes } = useUnitTypes()
+
+const pageError = ref('')
+
+function extractApiError(err: unknown, fallback: string): string {
+  const fetchErr = err as {
+    data?: { message?: string | string[]; statusMessage?: string }
+    statusMessage?: string
+  }
+  const msg = fetchErr?.data?.message
+  if (Array.isArray(msg) && msg.length > 0) return msg[0] || fallback
+  if (typeof msg === 'string' && msg) return msg
+  return fetchErr?.data?.statusMessage || fetchErr?.statusMessage || fallback
 }
 
-interface ProductOption {
-  id: number
-  name: string
-  product_items: ProductOptionItem[]
+async function loadAllData() {
+  pageError.value = ''
+  try {
+    await Promise.all([fetchProducts(), fetchCategories(), fetchUnitTypes(), fetchOptions()])
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Unable to load products from the backend API.')
+  }
 }
 
-interface ProductOptionItem {
-  id: number
-  name: string
-  image: string;
-  stock: number;
-  option_id: number
-  price: number
-}
-
-const categoryOptions = [
-  { id: 1, name: 'Electronics' },
-  { id: 2, name: 'Fashion' },
-  { id: 3, name: 'Home & Living' },
-]
-
-const dataTableList = ref<ProductDTO[]>([
-  {
-    id: 1,
-    name: 'Wireless Noise-Canceling Headphones',
-    image:
-      'https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80',
-    price: 199,
-    discount: 15,
-    on_sell: true,
-    category_id: 1,
-    cateogry_name: 'Electronics',
-    unittype_id: 1,
-    option: [
-      {
-        id: 101,
-        name: 'Color',
-        product_items: [
-          { id: 1001, name: 'Matte Black', image: '', stock: 42, option_id: 101, price: 199 },
-          { id: 1002, name: 'Silver Frost', image: '', stock: 18, option_id: 101, price: 209 },
-        ],
-      },
-      {
-        id: 102,
-        name: 'Edition',
-        product_items: [
-          { id: 1003, name: 'Standard', image: '', stock: 12, option_id: 102, price: 199 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 2,
-    name: 'Minimalist Running Sneakers',
-    image:
-      'https://images.unsplash.com/photo-1542291026-7eec264c27ff?auto=format&fit=crop&w=600&q=80',
-    price: 120,
-    discount: 10,
-    on_sell: true,
-    category_id: 2,
-    cateogry_name: 'Fashion',
-    unittype_id: 2,
-    option: [
-      {
-        id: 201,
-        name: 'Size',
-        product_items: [
-          { id: 2001, name: 'EU 41', image: '', stock: 26, option_id: 201, price: 120 },
-          { id: 2002, name: 'EU 42', image: '', stock: 0, option_id: 201, price: 120 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 3,
-    name: 'Smart Desk Lamp Pro',
-    image:
-      'https://images.unsplash.com/photo-1507473885765-e6ed057f782c?auto=format&fit=crop&w=600&q=80',
-    price: 85,
-    discount: 0,
-    on_sell: false,
-    category_id: 3,
-    cateogry_name: 'Home & Living',
-    unittype_id: 1,
-    option: [
-      {
-        id: 301,
-        name: 'Color',
-        product_items: [
-          { id: 3001, name: 'Warm White', image: '', stock: 35, option_id: 301, price: 85 },
-        ],
-      },
-    ],
-  },
-  {
-    id: 4,
-    name: 'Mechanical Keyboard 75%',
-    image:
-      'https://images.unsplash.com/photo-1587829741301-dc798b83add3?auto=format&fit=crop&w=600&q=80',
-    price: 149,
-    discount: 20,
-    on_sell: true,
-    category_id: 1,
-    cateogry_name: 'Electronics',
-    option: [
-      {
-        id: 401,
-        name: 'Switch',
-        product_items: [
-          { id: 4001, name: 'Tactile Brown', image: '', stock: 15, option_id: 401, price: 149 },
-        ],
-      },
-    ],
-  },
-])
+onMounted(loadAllData)
 
 const searchQuery = ref('')
 const selectedCategoryFilter = ref<'all' | number>('all')
@@ -857,18 +839,17 @@ const sellTabs: Array<{ label: string; value: 'all' | 'on' | 'off' }> = [
 ]
 
 const brokenImages = reactive<Record<number, boolean>>({})
-const brokenVariantImages = reactive<Record<number, boolean>>({})
 const expandedRows = reactive<Record<number, boolean>>({})
 
 const filteredProducts = computed(() => {
   const query = searchQuery.value.toLowerCase()
-  return dataTableList.value.filter((item) => {
+  return products.value.filter((item) => {
     const matchesCategory =
       selectedCategoryFilter.value === 'all' || item.category_id === selectedCategoryFilter.value
     const matchesUnitType =
       selectedUnitTypeFilter.value === 'all' ||
       (selectedUnitTypeFilter.value === 'none'
-        ? item.unittype_id === undefined
+        ? item.unittype_id === undefined || item.unittype_id === null
         : item.unittype_id === selectedUnitTypeFilter.value)
     const matchesSell =
       sellFilter.value === 'all' ||
@@ -878,7 +859,7 @@ const filteredProducts = computed(() => {
     const matchesQuery =
       !query ||
       item.name.toLowerCase().includes(query) ||
-      item.cateogry_name.toLowerCase().includes(query) ||
+      item.category_name.toLowerCase().includes(query) ||
       unitTypeName.includes(query) ||
       String(item.id).includes(query) ||
       item.option.some(
@@ -905,13 +886,6 @@ function totalOptionItems(product: ProductDTO): number {
   return product.option.reduce((sum, opt) => sum + opt.product_items.length, 0)
 }
 
-function totalStock(product: ProductDTO): number {
-  return product.option.reduce(
-    (sum, opt) => sum + opt.product_items.reduce((itemSum, sub) => itemSum + sub.stock, 0),
-    0,
-  )
-}
-
 function discountedPrice(price: number, discount: number): number {
   if (!discount || discount <= 0) return price
   return Math.max(0, price * (1 - discount / 100))
@@ -929,10 +903,12 @@ function toggleExpand(id: number) {
   expandedRows[id] = !expandedRows[id]
 }
 
-function toggleOnSell(id: number) {
-  const target = dataTableList.value.find((item) => item.id === id)
-  if (target) {
-    target.on_sell = !target.on_sell
+async function toggleOnSell(id: number) {
+  pageError.value = ''
+  try {
+    await toggleProductSell(id)
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Failed to update product sell status.')
   }
 }
 
@@ -976,12 +952,17 @@ function cancelDelete() {
   pendingDelete.value = null
 }
 
-function confirmDelete() {
+async function confirmDelete() {
   if (!pendingDelete.value) return
 
   if (pendingDelete.value.type === 'product') {
     const targetId = pendingDelete.value.id
-    dataTableList.value = dataTableList.value.filter((item) => item.id !== targetId)
+    pageError.value = ''
+    try {
+      await deleteProduct(targetId)
+    } catch (err: unknown) {
+      pageError.value = extractApiError(err, 'Failed to delete product.')
+    }
   } else {
     form.option.splice(pendingDelete.value.index, 1)
   }
@@ -992,6 +973,8 @@ function confirmDelete() {
 // Modal Form State
 const isModalOpen = ref(false)
 const editingId = ref<number | null>(null)
+const isSaving = ref(false)
+const modalError = ref('')
 let tempIdSeed = Date.now()
 
 function nextTempId(): number {
@@ -1005,8 +988,8 @@ const form = reactive<{
   price: number
   discount: number
   on_sell: boolean
-  category_id: number
-  unittype_id?: number
+  category_id: number | null
+  unittype_id: number | null
   option: ProductOption[]
 }>({
   name: '',
@@ -1014,26 +997,18 @@ const form = reactive<{
   price: 0,
   discount: 0,
   on_sell: true,
-  category_id: 1,
-  unittype_id: undefined,
+  category_id: null,
+  unittype_id: null,
   option: [],
 })
 
 const availableUnitTypesForForm = computed(() => {
   const active = activeUnitTypes.value
-  if (form.unittype_id === undefined) return active
+  if (form.unittype_id === null) return active
   if (active.some((unit) => unit.id === form.unittype_id)) return active
   const current = findUnitTypeById(form.unittype_id)
   return current ? [current, ...active] : active
 })
-
-const formTotalStock = computed(() =>
-  form.option.reduce(
-    (sum, opt) =>
-      sum + opt.product_items.reduce((itemSum, sub) => itemSum + (Number(sub.stock) || 0), 0),
-    0,
-  ),
-)
 
 const variantImageErrors = reactive<Record<number, string>>({})
 
@@ -1106,6 +1081,7 @@ function handleOptionChange(optionIndex: number) {
     image: '',
     stock: 0,
     option_id: masterOpt.id,
+    option_item_id: variant.id,
     price: form.price || 0,
   }))
 }
@@ -1131,6 +1107,7 @@ function fetchVariantsIntoOption(optionIndex: number) {
       image: prev?.image ?? '',
       stock: prev?.stock ?? 0,
       option_id: optionId,
+      option_item_id: variant.id,
       price: prev?.price ?? (form.price || 0),
     }
   })
@@ -1146,15 +1123,17 @@ function clearVariantErrors() {
 
 function openCreateModal() {
   editingId.value = null
+  modalError.value = ''
   form.name = ''
   form.image = ''
   imageError.value = ''
   clearVariantErrors()
-  form.price = 100
+  form.price = 0
   form.discount = 0
   form.on_sell = true
-  form.category_id = categoryOptions[0]?.id ?? 1
-  form.unittype_id = activeUnitTypes.value[0]?.id
+  form.category_id = categories.value[0]?.id ?? null
+  form.unittype_id = activeUnitTypes.value[0]?.id ?? null
+
   const defaultOpt = optionsList.value[0]
   if (defaultOpt) {
     form.option = [
@@ -1165,8 +1144,9 @@ function openCreateModal() {
           id: variant.id,
           name: variant.name,
           image: '',
-          stock: 10,
+          stock: 0,
           option_id: defaultOpt.id,
+          option_item_id: variant.id,
           price: form.price,
         })),
       },
@@ -1179,6 +1159,7 @@ function openCreateModal() {
 
 function openEditModal(item: ProductDTO) {
   editingId.value = item.id
+  modalError.value = ''
   form.name = item.name
   form.image = item.image
   imageError.value = ''
@@ -1186,8 +1167,8 @@ function openEditModal(item: ProductDTO) {
   form.price = item.price
   form.discount = item.discount
   form.on_sell = item.on_sell
-  form.category_id = item.category_id
-  form.unittype_id = item.unittype_id
+  form.category_id = item.category_id ?? null
+  form.unittype_id = item.unittype_id ?? null
   form.option = cloneOptions(item.option)
   isModalOpen.value = true
 }
@@ -1212,6 +1193,7 @@ function addOption() {
         image: '',
         stock: 0,
         option_id: nextMaster.id,
+        option_item_id: variant.id,
         price: form.price || 0,
       })),
     })
@@ -1248,6 +1230,7 @@ function addOptionItem(optionIndex: number) {
     image: '',
     stock: 0,
     option_id: opt.id,
+    option_item_id: nextVariant?.id ?? null,
     price: form.price || 0,
   })
 }
@@ -1262,54 +1245,49 @@ function removeOptionItem(optionIndex: number, itemIndex: number) {
   opt.product_items.splice(itemIndex, 1)
 }
 
-function saveProduct() {
+async function saveProduct() {
   if (!form.name) return
   if (!form.image) {
     imageError.value = 'Please upload a product image.'
     return
   }
 
-  const category = categoryOptions.find((cat) => cat.id === form.category_id)
-  const categoryName = category?.name ?? 'Uncategorized'
-  const clonedOptions = cloneOptions(form.option)
+  modalError.value = ''
+  isSaving.value = true
 
-  for (const opt of clonedOptions) {
-    for (const sub of opt.product_items) {
-      brokenVariantImages[sub.id] = false
-    }
-  }
-
-  if (editingId.value !== null) {
-    const target = dataTableList.value.find((item) => item.id === editingId.value)
-    if (target) {
-      target.name = form.name
-      target.image = form.image
-      target.price = Number(form.price) || 0
-      target.discount = Number(form.discount) || 0
-      target.on_sell = form.on_sell
-      target.category_id = form.category_id
-      target.cateogry_name = categoryName
-      target.unittype_id = form.unittype_id
-      target.option = clonedOptions
-      brokenImages[target.id] = false
-    }
-  } else {
-    const nextId =
-      dataTableList.value.reduce((max, item) => Math.max(max, item.id), 0) + 1
-    dataTableList.value.unshift({
-      id: nextId,
+  try {
+    const payload = {
       name: form.name,
       image: form.image,
       price: Number(form.price) || 0,
       discount: Number(form.discount) || 0,
       on_sell: form.on_sell,
       category_id: form.category_id,
-      cateogry_name: categoryName,
       unittype_id: form.unittype_id,
-      option: clonedOptions,
-    })
-  }
+      option: form.option.map((opt) => ({
+        name: opt.name.trim(),
+        product_items: opt.product_items
+          .filter((sub) => sub.name.trim().length > 0)
+          .map((sub) => ({
+            name: sub.name.trim(),
+            image: sub.image ? sub.image : null,
+            price: Math.max(0, Number(sub.price) || 0),
+          })),
+      })),
+    }
 
-  closeModal()
+    if (editingId.value !== null) {
+      const updated = await updateProduct(editingId.value, payload)
+      brokenImages[updated.id] = false
+    } else {
+      await createProduct(payload)
+    }
+
+    closeModal()
+  } catch (err: unknown) {
+    modalError.value = extractApiError(err, 'Failed to save product.')
+  } finally {
+    isSaving.value = false
+  }
 }
 </script>
