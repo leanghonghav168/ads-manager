@@ -11,6 +11,7 @@ import { OptionModule } from './option/option.module.js';
 import { OrderModule } from './order/order.module.js';
 import { ProductModule } from './product/product.module.js';
 import { TelegramModule } from './telegram/telegram.module.js';
+import { FacebookModule } from './facebook/facebook.module.js';
 import { UnitModule } from './unit/unit.module.js';
 import { UserModule } from './user/user.module.js';
 
@@ -43,6 +44,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     UnitModule,
     OrderModule,
     TelegramModule,
+    FacebookModule,
   ],
   controllers: [AppController],
   providers: [AppService],

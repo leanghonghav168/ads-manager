@@ -300,7 +300,6 @@ export class TelegramService {
           body: JSON.stringify({
             chat_id: existing.channel_id,
             text,
-            parse_mode: existing.parse_mode,
           }),
         },
       );

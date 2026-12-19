@@ -240,4 +240,52 @@ describe('TelegramService', () => {
     expect(stored.last_test_status).toBe('failed');
     expect(stored.last_test_error).toBe('Unauthorized');
   });
+
+  it('sends plain-text test messages without MarkdownV2 parse_mode so numeric -100 channel IDs succeed', async () => {
+    const stored: TelegramSetting = {
+      id: 3,
+      name: 'MarkdownV2 Channel',
+      bot_token_encrypted: encryptSecret('123456789:ABCdefGHIjklMNOpqrsTUVwxyz12345'),
+      channel_id: '-1001234567890',
+      channel_title: null,
+      bot_username: '@store_bot',
+      parse_mode: 'MarkdownV2',
+      default_footer: null,
+      is_active: true,
+      is_default: false,
+      last_tested_at: null,
+      last_test_status: null,
+      last_test_error: null,
+      created_at: new Date(),
+      updated_at: new Date(),
+    };
+
+    const repo = {
+      findOne: vi.fn().mockResolvedValue(stored),
+      save: vi.fn(async (entity: TelegramSetting) => entity),
+    } as unknown as Repository<TelegramSetting>;
+
+    const fetchMock = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      json: async () => ({
+        ok: true,
+        result: { message_id: 99 },
+      }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const service = new TelegramService(repo);
+    const result = await service.sendTestMessage(3);
+
+    expect(result.ok).toBe(true);
+    expect(result.message_id).toBe(99);
+    expect(stored.last_test_status).toBe('connected');
+
+    const requestInit = fetchMock.mock.calls[0]?.[1] as { body?: string };
+    const sentPayload = JSON.parse(requestInit?.body ?? '{}') as Record<string, unknown>;
+    expect(sentPayload.chat_id).toBe('-1001234567890');
+    expect(sentPayload.parse_mode).toBeUndefined();
+    expect(sentPayload.text).toBe('✅ Ads Manager connected to -1001234567890.');
+  });
 });

@@ -340,6 +340,7 @@ const navItems: NavItem[] = [
     icon: Image,
     children: [
       { label: 'Telegram Post', to: '/post/telegram' },
+      { label: 'Facebook Post', to: '/post/facebook' },
     ],
   },
   {
@@ -362,6 +363,7 @@ const navItems: NavItem[] = [
     icon: Settings,
     children: [
       { label: 'Telegram Bot', to: '/settings/telegram' },
+      { label: 'Facebook Page', to: '/settings/facebook' },
       { label: 'General', to: null },
       { label: 'Team & Roles', to: null },
       { label: 'Billing', to: null },

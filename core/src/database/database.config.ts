@@ -9,6 +9,8 @@ import { OrderItem } from '../order/order-item.entity.js';
 import { Order } from '../order/order.entity.js';
 import { TelegramPost } from '../telegram/telegram-post.entity.js';
 import { TelegramSetting } from '../telegram/telegram-setting.entity.js';
+import { FacebookPost } from '../facebook/facebook-post.entity.js';
+import { FacebookSetting } from '../facebook/facebook-setting.entity.js';
 import { UnitName } from '../unit/unit-name.entity.js';
 import { UnitType } from '../unit/unit-type.entity.js';
 import { User } from '../user/user.entity.js';
@@ -35,6 +37,8 @@ export function getDatabaseOptions(overrides: Partial<DataSourceOptions> = {}): 
       OrderItem,
       TelegramSetting,
       TelegramPost,
+      FacebookSetting,
+      FacebookPost,
     ],
     synchronize: process.env.DB_SYNCHRONIZE !== 'false',
     ...overrides,
