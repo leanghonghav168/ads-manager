@@ -5,12 +5,11 @@
       aria-labelledby="login-heading"
     >
       <header class="mb-6 text-center">
-        <div
-          class="mx-auto mb-3.5 flex h-11 w-11 items-center justify-center rounded-xl bg-indigo-600 text-base font-bold tracking-wider text-white"
-          aria-hidden="true"
-        >
-          AM
-        </div>
+        <img
+          src="/favicon.svg"
+          alt="Ads Manager logo"
+          class="mx-auto mb-3.5 h-12 w-12"
+        />
         <h1 id="login-heading" class="text-2xl font-bold tracking-tight text-slate-900">
           Sign in to Admin
         </h1>
@@ -216,10 +215,14 @@ function validateForm(): boolean {
 
 function getSafeRedirectPath(): string {
   const redirect = route.query.redirect
-  if (typeof redirect === 'string' && redirect.startsWith('/') && !redirect.startsWith('//')) {
+  if (
+    typeof redirect === 'string' &&
+    redirect.startsWith('/dashboard') &&
+    !redirect.startsWith('//')
+  ) {
     return redirect
   }
-  return '/'
+  return '/dashboard'
 }
 
 async function handleSubmit() {

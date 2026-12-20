@@ -7,6 +7,7 @@ import type {
   ProductMaxOptionSelectionInputDto,
   StockInDto,
   UpdateProductMaxOptionDto,
+  UpdateStockBatchDto,
 } from './product-max-option.dto.js';
 import {
   ProductMaxOption,
@@ -300,6 +301,82 @@ export class ProductMaxOptionService {
 
       maxOption.stock = Math.max(0, (Number(maxOption.stock) || 0) - remaining);
       batch.qty_remaining = 0;
+
+      await batchRepo.save(batch);
+      await maxOptionRepo.save(maxOption);
+      return maxOption.id;
+    };
+
+    let maxOptionId: number;
+    if (this.dataSource) {
+      maxOptionId = await this.dataSource.transaction((manager) =>
+        runWork(manager.getRepository(ProductMaxOption), manager.getRepository(StockBatch)),
+      );
+    } else if (this.stockBatchRepository) {
+      maxOptionId = await runWork(this.maxOptionRepository, this.stockBatchRepository);
+    } else {
+      throw new BadRequestException('Stock batch repository is not configured.');
+    }
+
+    const refreshed = await this.findById(maxOptionId);
+    if (!refreshed) {
+      throw new NotFoundException(`Product max option #${maxOptionId} not found.`);
+    }
+    return refreshed;
+  }
+
+  async updateBatch(
+    batchId: number,
+    dto: UpdateStockBatchDto,
+  ): Promise<ProductMaxOptionResponse> {
+    const runWork = async (
+      maxOptionRepo: Repository<ProductMaxOption>,
+      batchRepo: Repository<StockBatch>,
+    ): Promise<number> => {
+      const batch = await batchRepo.findOne({ where: { id: batchId } });
+      if (!batch) {
+        throw new NotFoundException(`Stock batch #${batchId} not found.`);
+      }
+
+      const maxOption = await maxOptionRepo.findOne({
+        where: { id: batch.product_max_option_id },
+        ...(this.dataSource ? { lock: { mode: 'pessimistic_write' as const } } : {}),
+      });
+      if (!maxOption) {
+        throw new NotFoundException(
+          `Product max option #${batch.product_max_option_id} not found.`,
+        );
+      }
+
+      const nextStockInDate =
+        dto.stock_in_date !== undefined
+          ? (normalizeDateOnly(dto.stock_in_date) ?? getTodayDateString())
+          : (normalizeDateOnly(batch.stock_in_date) ?? getTodayDateString());
+      const nextExpiredDate =
+        dto.expired_date !== undefined
+          ? normalizeDateOnly(dto.expired_date)
+          : normalizeDateOnly(batch.expired_date);
+
+      if (nextExpiredDate && nextExpiredDate < nextStockInDate) {
+        throw new BadRequestException('Expired date cannot be earlier than Stock In date.');
+      }
+
+      if (dto.qty_remaining !== undefined) {
+        const oldRemaining = Math.max(0, Number(batch.qty_remaining) || 0);
+        const nextRemaining = Math.max(0, Math.floor(Number(dto.qty_remaining) || 0));
+        const delta = nextRemaining - oldRemaining;
+        maxOption.stock = Math.max(0, (Number(maxOption.stock) || 0) + delta);
+        batch.qty_remaining = nextRemaining;
+        if (nextRemaining > (Number(batch.qty_in) || 0)) {
+          batch.qty_in = nextRemaining;
+        }
+      }
+
+      batch.stock_in_date = nextStockInDate;
+      batch.expired_date = nextExpiredDate;
+      if (dto.note !== undefined) {
+        batch.note = dto.note;
+      }
 
       await batchRepo.save(batch);
       await maxOptionRepo.save(maxOption);

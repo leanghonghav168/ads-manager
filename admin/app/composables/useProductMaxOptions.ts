@@ -64,6 +64,13 @@ export interface StockInResult {
   max_options: ProductMaxOptionDTO[]
 }
 
+export interface UpdateStockBatchPayload {
+  qty_remaining?: number
+  stock_in_date?: string
+  expired_date?: string | null
+  note?: string | null
+}
+
 export interface CreateProductMaxOptionPayload {
   product_id: number
   sku?: string | null
@@ -226,6 +233,25 @@ export function useProductMaxOptions() {
     return res.max_option
   }
 
+  async function updateStockBatch(
+    batchId: number,
+    payload: UpdateStockBatchPayload,
+  ): Promise<ProductMaxOptionDTO> {
+    const res = await $fetch<{ max_option: ProductMaxOptionDTO }>(
+      `${apiBaseUrl}/product-max-options/batches/${batchId}`,
+      {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: payload,
+      },
+    )
+    const index = maxOptions.value.findIndex((item) => item.id === res.max_option.id)
+    if (index !== -1) {
+      maxOptions.value[index] = res.max_option
+    }
+    return res.max_option
+  }
+
   return {
     maxOptions,
     isLoading,
@@ -236,6 +262,7 @@ export function useProductMaxOptions() {
     deleteMaxOption,
     stockIn,
     writeOffBatch,
+    updateStockBatch,
   }
 }
 

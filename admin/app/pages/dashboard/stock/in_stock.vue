@@ -144,37 +144,37 @@
 
       <!-- Product Table -->
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[1120px] border-collapse text-left text-sm">
+        <table class="w-full border-collapse text-left text-sm">
           <thead>
-            <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <th class="w-16 px-5 py-3.5">ID</th>
-              <th class="px-4 py-3.5">Product</th>
-              <th class="px-4 py-3.5">Category</th>
-              <th class="px-4 py-3.5">Unit Type</th>
-              <th class="px-4 py-3.5">Max Options</th>
-              <th class="px-4 py-3.5">Current Stock</th>
-              <th class="px-4 py-3.5">Stock In Date</th>
-              <th class="px-4 py-3.5">Expired Date</th>
-              <th class="w-36 px-5 py-3.5 text-right">Action</th>
+            <tr class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              <th class="w-12 px-3 py-3">ID</th>
+              <th class="px-3 py-3">Product</th>
+              <th class="px-3 py-3">Category</th>
+              <th class="px-3 py-3">Unit Type</th>
+              <th class="px-3 py-3">Max Options</th>
+              <th class="px-3 py-3">Current Stock</th>
+              <th class="px-3 py-3">Stock In Date</th>
+              <th class="px-3 py-3">Expired Date</th>
+              <th class="px-3 py-3 text-right">Action</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-slate-100">
             <tr v-if="isPageLoading && products.length === 0">
-              <td colspan="9" class="px-5 py-12 text-center text-sm text-slate-500">
+              <td colspan="9" class="px-4 py-12 text-center text-sm text-slate-500">
                 Loading products...
               </td>
             </tr>
 
             <template v-for="item in paginatedProducts" v-else :key="item.id">
               <tr class="transition hover:bg-slate-50/80">
-                <td class="px-5 py-3.5 font-mono text-xs font-semibold text-slate-500 tabular-nums">
+                <td class="px-3 py-3 font-mono text-xs font-semibold text-slate-500 tabular-nums">
                   #{{ item.id }}
                 </td>
 
-                <td class="px-4 py-3.5">
-                  <div class="flex items-center gap-3">
-                    <div class="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+                <td class="px-3 py-3">
+                  <div class="flex items-center gap-2.5">
+                    <div class="flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-100">
                       <img
                         v-if="item.image && !brokenImages[item.id]"
                         :src="item.image"
@@ -182,7 +182,7 @@
                         class="h-full w-full object-cover"
                         @error="brokenImages[item.id] = true"
                       >
-                      <ImageOff v-else class="h-5 w-5 text-slate-400" />
+                      <ImageOff v-else class="h-4 w-4 text-slate-400" />
                     </div>
                     <div class="min-w-0">
                       <p class="truncate font-semibold text-slate-900">{{ item.name }}</p>
@@ -194,16 +194,16 @@
                   </div>
                 </td>
 
-                <td class="px-4 py-3.5">
-                  <span class="inline-flex items-center rounded-md bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-700">
+                <td class="px-3 py-3">
+                  <span class="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
                     {{ item.category_name }}
                   </span>
                 </td>
 
-                <td class="px-4 py-3.5 whitespace-nowrap">
+                <td class="px-3 py-3 whitespace-nowrap">
                   <span
                     v-if="findUnitTypeById(item.unittype_id)"
-                    class="inline-flex items-center gap-1.5 rounded-md border border-indigo-100 bg-indigo-50/70 px-2.5 py-1 text-xs font-medium text-indigo-700"
+                    class="inline-flex items-center gap-1 rounded-md border border-indigo-100 bg-indigo-50/70 px-2 py-0.5 text-xs font-medium text-indigo-700"
                   >
                     <span>{{ findUnitTypeById(item.unittype_id)?.name }}</span>
                     <span class="text-indigo-500 tabular-nums">
@@ -213,10 +213,10 @@
                   <span v-else class="text-xs text-slate-400">—</span>
                 </td>
 
-                <td class="px-4 py-3.5">
+                <td class="px-3 py-3 whitespace-nowrap">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                    class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
                     @click="toggleExpand(item.id)"
                   >
                     <span class="font-semibold tabular-nums">
@@ -229,10 +229,10 @@
                   </button>
                 </td>
 
-                <td class="px-4 py-3.5 whitespace-nowrap">
+                <td class="px-3 py-3 whitespace-nowrap">
                   <div class="flex flex-col items-start gap-0.5">
                     <span
-                      class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold tabular-nums"
+                      class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold tabular-nums"
                       :class="
                         productSellableStock(item.id) === 0
                           ? 'bg-rose-50 text-rose-700'
@@ -247,7 +247,7 @@
                       v-if="(findUnitTypeById(item.unittype_id)?.item ?? 1) > 1"
                       class="pl-1 text-[11px] text-slate-500 tabular-nums"
                     >
-                      {{ formatStockByUnit(productSellableStock(item.id), findUnitTypeById(item.unittype_id)) }}
+                      {{ formatStockCompact(productSellableStock(item.id), findUnitTypeById(item.unittype_id)) }}
                     </span>
                     <span
                       v-if="productExpiredStock(item.id) > 0"
@@ -258,7 +258,7 @@
                   </div>
                 </td>
 
-                <td class="px-4 py-3.5 whitespace-nowrap">
+                <td class="px-3 py-3 whitespace-nowrap">
                   <div v-if="productLatestStockInDate(item.id)" class="flex flex-col gap-0.5">
                     <span class="text-xs font-medium text-slate-800 tabular-nums">
                       {{ formatDateShort(productLatestStockInDate(item.id)) }}
@@ -270,7 +270,7 @@
                   <span v-else class="text-xs text-slate-400">—</span>
                 </td>
 
-                <td class="px-4 py-3.5 whitespace-nowrap">
+                <td class="px-3 py-3 whitespace-nowrap">
                   <div v-if="productEarliestExpiry(item.id).date" class="flex flex-col items-start gap-1">
                     <span class="text-xs font-medium text-slate-800 tabular-nums">
                       {{ formatDateShort(productEarliestExpiry(item.id).date) }}
@@ -291,10 +291,10 @@
                   <span v-else class="text-xs text-slate-400">—</span>
                 </td>
 
-                <td class="px-5 py-3.5 text-right whitespace-nowrap">
+                <td class="px-3 py-3 text-right whitespace-nowrap">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600/25"
+                    class="inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-2.5 py-1.5 text-xs font-semibold text-white shadow-xs transition hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-600/25"
                     @click="openStockInModal(item)"
                   >
                     <PackagePlus class="h-3.5 w-3.5" />
@@ -303,37 +303,46 @@
                 </td>
               </tr>
 
-              <!-- Expanded Product Max Options Breakdown -->
+              <!-- Expanded Flat Stock & FEFO Batch Table -->
               <tr v-if="expandedRows[item.id]" class="bg-slate-50/70">
-                <td colspan="9" class="px-5 py-4">
+                <td colspan="9" class="px-4 py-3.5">
                   <div
                     v-if="productMaxOptions(item.id).length > 0"
-                    class="overflow-hidden rounded-xl border border-slate-200 bg-white"
+                    class="overflow-x-auto rounded-xl border border-slate-200 bg-white"
                   >
                     <table class="w-full border-collapse text-left text-xs">
-                      <thead class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                      <thead class="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                         <tr>
-                          <th class="px-4 py-2.5">Option Combination</th>
-                          <th class="px-4 py-2.5">SKU</th>
-                          <th class="px-4 py-2.5">Total Price</th>
-                          <th class="px-4 py-2.5">Current Stock</th>
-                          <th class="px-4 py-2.5">Stock In Date</th>
-                          <th class="px-4 py-2.5">Expired Date</th>
-                          <th class="px-4 py-2.5 text-right">Quick Stock In</th>
+                          <th class="px-3 py-2.5">Option Combination</th>
+                          <th class="px-3 py-2.5">Batch</th>
+                          <th class="px-3 py-2.5">SKU</th>
+                          <th class="px-3 py-2.5">Price</th>
+                          <th class="px-3 py-2.5">Stock</th>
+                          <th class="px-3 py-2.5">Stock In Date</th>
+                          <th class="px-3 py-2.5">Expired Date</th>
+                          <th class="px-3 py-2.5">Status</th>
+                          <th class="px-3 py-2.5 text-right">Action</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-slate-100">
-                        <template
-                          v-for="maxOpt in productMaxOptions(item.id)"
-                          :key="maxOpt.id"
+                        <tr
+                          v-for="row in flattenedStockRows(item.id)"
+                          :key="row.key"
+                          class="transition hover:bg-slate-50/70"
+                          :class="
+                            row.expiryStatus === 'expired'
+                              ? 'bg-rose-50/25'
+                              : row.expiryStatus === 'expiring_soon'
+                                ? 'bg-amber-50/25'
+                                : ''
+                          "
                         >
-                        <tr class="hover:bg-slate-50/60">
-                          <td class="px-4 py-2.5">
-                            <div v-if="maxOpt.selected_options.length > 0" class="flex flex-wrap gap-1.5">
+                          <td class="px-3 py-2.5">
+                            <div v-if="row.maxOpt.selected_options.length > 0" class="flex flex-wrap gap-1">
                               <span
-                                v-for="(sel, idx) in maxOpt.selected_options"
-                                :key="`${maxOpt.id}-${sel.option_name}-${idx}`"
-                                class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs text-slate-700"
+                                v-for="(sel, idx) in row.maxOpt.selected_options"
+                                :key="`${row.key}-${sel.option_name}-${idx}`"
+                                class="inline-flex items-center gap-1 rounded-md border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] text-slate-700"
                               >
                                 <span class="text-slate-500">{{ sel.option_name }}:</span>
                                 <span class="font-semibold text-slate-900">{{ sel.variant_name }}</span>
@@ -341,147 +350,143 @@
                             </div>
                             <span
                               v-else
-                              class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700"
+                              class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700"
                             >
-                              {{ maxOpt.label || 'Default' }}
+                              {{ row.maxOpt.label || 'Default' }}
                             </span>
                           </td>
-                          <td class="px-4 py-2.5 whitespace-nowrap">
+
+                          <td class="px-3 py-2.5 whitespace-nowrap">
+                            <div class="flex flex-col gap-0.5">
+                              <span
+                                class="inline-flex w-fit items-center rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold"
+                                :class="
+                                  row.batch
+                                    ? 'bg-indigo-50 text-indigo-700'
+                                    : 'bg-slate-100 text-slate-500'
+                                "
+                              >
+                                {{ row.batchLabel }}
+                              </span>
+                              <span
+                                v-if="row.batch?.note"
+                                class="max-w-[140px] truncate text-[10px] text-slate-400"
+                                :title="row.batch.note"
+                              >
+                                {{ row.batch.note }}
+                              </span>
+                            </div>
+                          </td>
+
+                          <td class="px-3 py-2.5 whitespace-nowrap">
                             <span
-                              v-if="maxOpt.sku"
-                              class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-700"
+                              v-if="row.maxOpt.sku"
+                              class="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-[11px] text-slate-700"
                             >
-                              {{ maxOpt.sku }}
+                              {{ row.maxOpt.sku }}
                             </span>
                             <span v-else class="text-slate-400">—</span>
                           </td>
-                          <td class="px-4 py-2.5 font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                            {{ formatCurrency(maxOpt.total_price) }}
+
+                          <td class="px-3 py-2.5 font-semibold text-slate-900 tabular-nums whitespace-nowrap">
+                            {{ formatCurrency(row.maxOpt.total_price) }}
                           </td>
-                          <td class="px-4 py-2.5 whitespace-nowrap">
+
+                          <td class="px-3 py-2.5 whitespace-nowrap">
                             <div class="flex flex-col items-start gap-0.5">
-                              <div class="flex items-center gap-2">
+                              <div class="flex items-center gap-1.5">
                                 <span
-                                  class="inline-flex rounded-full px-2.5 py-0.5 font-semibold tabular-nums"
+                                  class="inline-flex rounded-full px-2 py-0.5 text-[11px] font-semibold tabular-nums"
                                   :class="
-                                    maxOpt.sellable_stock > 0
-                                      ? 'bg-emerald-50 text-emerald-700'
-                                      : 'bg-rose-50 text-rose-700'
+                                    row.qtyRemaining === 0
+                                      ? 'bg-rose-50 text-rose-700'
+                                      : row.expiryStatus === 'expired'
+                                        ? 'bg-rose-50 text-rose-700'
+                                        : 'bg-emerald-50 text-emerald-700'
                                   "
                                 >
-                                  {{ maxOpt.sellable_stock }}
-                                </span>
-                                <span
-                                  v-if="(findUnitTypeById(item.unittype_id)?.item ?? 1) > 1"
-                                  class="text-[11px] text-slate-500 tabular-nums"
-                                >
-                                  {{ formatStockByUnit(maxOpt.sellable_stock, findUnitTypeById(item.unittype_id)) }}
+                                  {{ row.batch ? `${row.batch.qty_remaining} / ${row.batch.qty_in}` : row.qtyRemaining }}
                                 </span>
                               </div>
                               <span
-                                v-if="maxOpt.expired_stock > 0"
-                                class="text-[10px] font-semibold text-rose-600 tabular-nums"
+                                v-if="row.qtyRemaining > 0 && (findUnitTypeById(item.unittype_id)?.item ?? 1) > 1"
+                                class="text-[11px] text-slate-500 tabular-nums"
                               >
-                                +{{ maxOpt.expired_stock }} expired
+                                {{ formatStockCompact(row.qtyRemaining, findUnitTypeById(item.unittype_id)) }}
                               </span>
                             </div>
                           </td>
-                          <td class="px-4 py-2.5 whitespace-nowrap text-slate-700 tabular-nums">
-                            {{ formatDateShort(maxOpt.stock_in_date) }}
+
+                          <td class="px-3 py-2.5 text-slate-700 tabular-nums whitespace-nowrap">
+                            {{ formatDateShort(row.stockInDate) }}
                           </td>
-                          <td class="px-4 py-2.5 whitespace-nowrap">
-                            <div v-if="maxOpt.expired_date" class="flex items-center gap-1.5">
-                              <span class="text-slate-700 tabular-nums">
-                                {{ formatDateShort(maxOpt.expired_date) }}
-                              </span>
-                              <span
-                                class="inline-flex items-center rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums"
-                                :class="getExpiryBadgeInfo(maxOpt.expiry_status, maxOpt.days_until_expiry).badgeClass"
-                              >
-                                {{ getExpiryBadgeInfo(maxOpt.expiry_status, maxOpt.days_until_expiry).label }}
-                              </span>
-                            </div>
-                            <span v-else class="text-slate-400">
-                              {{ maxOpt.stock > 0 ? 'No Expiry' : '—' }}
+
+                          <td
+                            class="px-3 py-2.5 font-medium tabular-nums whitespace-nowrap"
+                            :class="
+                              row.expiryStatus === 'expired'
+                                ? 'text-rose-700'
+                                : row.expiryStatus === 'expiring_soon'
+                                  ? 'text-amber-700'
+                                  : 'text-slate-700'
+                            "
+                          >
+                            {{ row.expiredDate ? formatDateShort(row.expiredDate) : '—' }}
+                          </td>
+
+                          <td class="px-3 py-2.5 whitespace-nowrap">
+                            <span
+                              v-if="row.expiredDate"
+                              class="inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold tabular-nums"
+                              :class="getExpiryBadgeInfo(row.expiryStatus, row.daysUntilExpiry).badgeClass"
+                            >
+                              {{ getExpiryBadgeInfo(row.expiryStatus, row.daysUntilExpiry).label }}
+                            </span>
+                            <span
+                              v-else-if="row.qtyRemaining > 0"
+                              class="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500"
+                            >
+                              No Expiry
+                            </span>
+                            <span
+                              v-else
+                              class="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-medium text-rose-600"
+                            >
+                              Out of Stock
                             </span>
                           </td>
-                          <td class="px-4 py-2.5 text-right whitespace-nowrap">
-                            <button
-                              type="button"
-                              class="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100"
-                              @click="openStockInModal(item, maxOpt.id)"
-                            >
-                              <Plus class="h-3 w-3" />
-                              <span>Add Stock</span>
-                            </button>
-                          </td>
-                        </tr>
-                        <!-- Active FEFO Batches Row -->
-                        <tr
-                          v-if="activeBatchesForOption(maxOpt).length > 0"
-                          class="bg-slate-50/50"
-                        >
-                          <td colspan="7" class="px-4 py-2">
-                            <div class="flex flex-wrap items-center gap-2">
-                              <span class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">
-                                FEFO Batches:
-                              </span>
-                              <div
-                                v-for="(batch, batchIdx) in activeBatchesForOption(maxOpt)"
-                                :key="batch.id"
-                                class="inline-flex items-center gap-2 rounded-lg border bg-white px-2.5 py-1 text-[11px]"
-                                :class="
-                                  batch.expiry_status === 'expired'
-                                    ? 'border-rose-200 bg-rose-50/40'
-                                    : batch.expiry_status === 'expiring_soon'
-                                      ? 'border-amber-200 bg-amber-50/40'
-                                      : 'border-slate-200'
-                                "
+
+                          <td class="px-3 py-2.5 text-right whitespace-nowrap">
+                            <div class="inline-flex items-center justify-end gap-1.5">
+                              <button
+                                v-if="row.batch"
+                                type="button"
+                                class="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                                @click="openEditBatchModal(item, row.maxOpt, row.batch)"
                               >
-                                <span class="font-mono text-[10px] font-semibold text-slate-400">
-                                  #{{ batchIdx + 1 }}
-                                </span>
-                                <span class="font-semibold text-slate-800 tabular-nums">
-                                  {{ batch.qty_remaining }}/{{ batch.qty_in }} left
-                                </span>
-                                <span class="text-slate-400">·</span>
-                                <span class="text-slate-600 tabular-nums">
-                                  In: {{ formatDateShort(batch.stock_in_date) }}
-                                </span>
-                                <span class="text-slate-400">·</span>
-                                <span
-                                  class="font-medium tabular-nums"
-                                  :class="
-                                    batch.expiry_status === 'expired'
-                                      ? 'text-rose-700'
-                                      : batch.expiry_status === 'expiring_soon'
-                                        ? 'text-amber-700'
-                                        : 'text-slate-600'
-                                  "
-                                >
-                                  Exp: {{ batch.expired_date ? formatDateShort(batch.expired_date) : 'None' }}
-                                </span>
-                                <span
-                                  v-if="batch.expired_date"
-                                  class="rounded-full border px-1.5 py-0.5 text-[10px] font-semibold tabular-nums"
-                                  :class="getExpiryBadgeInfo(batch.expiry_status, batch.days_until_expiry).badgeClass"
-                                >
-                                  {{ getExpiryBadgeInfo(batch.expiry_status, batch.days_until_expiry).label }}
-                                </span>
-                                <button
-                                  v-if="batch.expiry_status === 'expired' && batch.qty_remaining > 0"
-                                  type="button"
-                                  :disabled="writingOffBatchId === batch.id"
-                                  class="ml-1 rounded border border-rose-300 bg-rose-600 px-1.5 py-0.5 text-[10px] font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
-                                  @click="handleWriteOffBatch(batch.id)"
-                                >
-                                  {{ writingOffBatchId === batch.id ? 'Writing off...' : 'Write Off' }}
-                                </button>
-                              </div>
+                                <Pencil class="h-3 w-3" />
+                                <span>Update</span>
+                              </button>
+                              <button
+                                v-if="row.batch && row.batch.expiry_status === 'expired' && row.batch.qty_remaining > 0"
+                                type="button"
+                                :disabled="writingOffBatchId === row.batch.id"
+                                class="inline-flex items-center rounded-md border border-rose-300 bg-rose-600 px-2 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
+                                @click="handleWriteOffBatch(row.batch.id)"
+                              >
+                                {{ writingOffBatchId === row.batch.id ? 'Writing off...' : 'Write Off' }}
+                              </button>
+                              <button
+                                type="button"
+                                class="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                                @click="openStockInModal(item, row.maxOpt.id)"
+                              >
+                                <Plus class="h-3 w-3" />
+                                <span>Add</span>
+                              </button>
                             </div>
                           </td>
                         </tr>
-                        </template>
                       </tbody>
                     </table>
                   </div>
@@ -952,6 +957,192 @@
         </form>
       </div>
     </div>
+    <!-- Update Stock Batch Modal -->
+    <div
+      v-if="isEditBatchModalOpen && editingBatch && editingBatchProduct && editingBatchOption"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      @click.self="closeEditBatchModal"
+    >
+      <div class="w-full max-w-lg overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <div>
+            <h2 class="text-base font-semibold text-slate-900">
+              Update Stock Batch #{{ editingBatch.id }}
+            </h2>
+            <p class="mt-0.5 text-xs text-slate-500">
+              {{ editingBatchProduct.name }} · {{ editingBatchOption.label || 'Default' }}
+            </p>
+          </div>
+          <button
+            type="button"
+            class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Close update batch modal"
+            @click="closeEditBatchModal"
+          >
+            <X class="h-5 w-5" />
+          </button>
+        </div>
+
+        <form class="space-y-4 px-6 py-5" @submit.prevent="submitEditBatch">
+          <div
+            v-if="editBatchError"
+            class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+            role="alert"
+          >
+            {{ editBatchError }}
+          </div>
+
+          <!-- Remaining Qty -->
+          <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-semibold text-slate-700">Remaining Stock Quantity</span>
+              <span class="text-slate-500 tabular-nums">
+                Current: <strong class="text-slate-800">{{ editingBatch.qty_remaining }}</strong>
+              </span>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div v-if="editBatchItemsPerUnit > 1">
+                <label
+                  for="edit-batch-units"
+                  class="mb-1 block text-[11px] font-medium capitalize text-slate-600"
+                >
+                  {{ editBatchContainerLabel }} ({{ editBatchItemsPerUnit }} {{ editBatchItemLabel }})
+                </label>
+                <input
+                  id="edit-batch-units"
+                  v-model.number="editBatchForm.units"
+                  type="number"
+                  min="0"
+                  step="1"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+                >
+              </div>
+
+              <div :class="editBatchItemsPerUnit > 1 ? '' : 'sm:col-span-2'">
+                <label
+                  for="edit-batch-items"
+                  class="mb-1 block text-[11px] font-medium capitalize text-slate-600"
+                >
+                  {{ editBatchItemLabel }}
+                </label>
+                <input
+                  id="edit-batch-items"
+                  v-model.number="editBatchForm.items"
+                  type="number"
+                  min="0"
+                  step="1"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+                >
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between border-t border-slate-200 pt-2 text-xs">
+              <span class="text-slate-500">
+                New Batch Remaining:
+                <strong class="text-indigo-700 tabular-nums">{{ editBatchTotalItems }} item(s)</strong>
+              </span>
+              <span
+                class="font-semibold tabular-nums"
+                :class="
+                  editBatchTotalItems - editingBatch.qty_remaining > 0
+                    ? 'text-emerald-600'
+                    : editBatchTotalItems - editingBatch.qty_remaining < 0
+                      ? 'text-amber-600'
+                      : 'text-slate-400'
+                "
+              >
+                {{
+                  editBatchTotalItems - editingBatch.qty_remaining >= 0
+                    ? `+${editBatchTotalItems - editingBatch.qty_remaining}`
+                    : editBatchTotalItems - editingBatch.qty_remaining
+                }}
+              </span>
+            </div>
+          </div>
+
+          <!-- Dates -->
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <label for="edit-batch-in-date" class="mb-1 block text-xs font-semibold text-slate-700">
+                Stock In Date
+              </label>
+              <input
+                id="edit-batch-in-date"
+                v-model="editBatchForm.stock_in_date"
+                type="date"
+                required
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+              >
+            </div>
+
+            <div>
+              <div class="mb-1 flex items-center justify-between">
+                <label for="edit-batch-exp-date" class="text-xs font-semibold text-slate-700">
+                  Expired Date
+                </label>
+                <button
+                  v-if="editBatchForm.expired_date"
+                  type="button"
+                  class="text-[11px] font-semibold text-slate-500 hover:text-slate-700"
+                  @click="editBatchForm.expired_date = ''"
+                >
+                  Clear
+                </button>
+              </div>
+              <input
+                id="edit-batch-exp-date"
+                v-model="editBatchForm.expired_date"
+                type="date"
+                :min="editBatchForm.stock_in_date || undefined"
+                class="w-full rounded-lg border px-3 py-2 text-xs text-slate-900 focus:outline-none focus:ring-2"
+                :class="
+                  isEditBatchDateInvalid
+                    ? 'border-rose-400 bg-rose-50 focus:border-rose-600 focus:ring-rose-600/15'
+                    : 'border-slate-300 bg-white focus:border-indigo-600 focus:ring-indigo-600/15'
+                "
+              >
+              <p v-if="isEditBatchDateInvalid" class="mt-1 text-[11px] font-medium text-rose-600">
+                Expired date must be on or after Stock In date.
+              </p>
+            </div>
+          </div>
+
+          <!-- Note -->
+          <div>
+            <label for="edit-batch-note" class="mb-1 block text-xs font-semibold text-slate-700">
+              Note <span class="font-normal text-slate-400">(Optional)</span>
+            </label>
+            <input
+              id="edit-batch-note"
+              v-model.trim="editBatchForm.note"
+              type="text"
+              maxlength="255"
+              placeholder="e.g. Supplier delivery, recount adjustment..."
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+            >
+          </div>
+
+          <div class="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
+            <button
+              type="button"
+              class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              @click="closeEditBatchModal"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              :disabled="isSavingBatch || isEditBatchDateInvalid"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Pencil class="h-3.5 w-3.5" />
+              <span>{{ isSavingBatch ? 'Updating...' : 'Save Batch Update' }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -960,6 +1151,7 @@ import {
   ChevronDown,
   ImageOff,
   PackagePlus,
+  Pencil,
   Plus,
   RefreshCw,
   Search,
@@ -974,7 +1166,7 @@ import {
   type StockBatchDTO,
 } from '~/composables/useProductMaxOptions'
 import type { ProductDTO } from '~/composables/useProducts'
-import { formatStockByUnit, toBaseUnits } from '~/composables/useUnitTypes'
+import { formatStockByUnit, splitBaseUnits, toBaseUnits } from '~/composables/useUnitTypes'
 
 definePageMeta({
   layout: 'default',
@@ -993,6 +1185,7 @@ const {
   fetchMaxOptions,
   stockIn,
   writeOffBatch,
+  updateStockBatch,
   generateMaxOptions,
 } = useProductMaxOptions()
 const { categories, fetchCategories } = useCategories()
@@ -1111,6 +1304,70 @@ function productEarliestExpiry(productId: number): {
 
 function activeBatchesForOption(opt: ProductMaxOptionDTO): StockBatchDTO[] {
   return (opt.batches ?? []).filter((b) => b.qty_remaining > 0)
+}
+
+function formatStockCompact(
+  totalItems: number,
+  unitType?: { name: string; item: number; item_name?: string | null } | null,
+): string {
+  const perUnit = Number(unitType?.item ?? 1)
+  if (!unitType || perUnit <= 1) return `${totalItems}`
+  const { units, items } = splitBaseUnits(totalItems, Math.floor(perUnit))
+  const itemLabel = unitType.item_name || 'item'
+  const parts: string[] = []
+  if (units > 0) parts.push(`${units} ${unitType.name}`)
+  if (items > 0) parts.push(`${items} ${itemLabel}`)
+  return parts.join(' ') || `0 ${itemLabel}`
+}
+
+interface FlattenedStockRow {
+  key: string
+  maxOpt: ProductMaxOptionDTO
+  batch: StockBatchDTO | null
+  batchLabel: string
+  qtyRemaining: number
+  stockInDate: string | null
+  expiredDate: string | null
+  expiryStatus: ExpiryStatus
+  daysUntilExpiry: number | null
+}
+
+function flattenedStockRows(productId: number): FlattenedStockRow[] {
+  const rows: FlattenedStockRow[] = []
+  for (const maxOpt of productMaxOptions(productId)) {
+    const batches = activeBatchesForOption(maxOpt)
+    const batchedTotal = batches.reduce((sum, b) => sum + b.qty_remaining, 0)
+    const unbatchedQty = Math.max(0, (Number(maxOpt.stock) || 0) - batchedTotal)
+
+    batches.forEach((batch, idx) => {
+      rows.push({
+        key: `opt-${maxOpt.id}-batch-${batch.id}`,
+        maxOpt,
+        batch,
+        batchLabel: `Batch #${idx + 1}`,
+        qtyRemaining: batch.qty_remaining,
+        stockInDate: batch.stock_in_date,
+        expiredDate: batch.expired_date,
+        expiryStatus: batch.expiry_status,
+        daysUntilExpiry: batch.days_until_expiry,
+      })
+    })
+
+    if (batches.length === 0 || unbatchedQty > 0) {
+      rows.push({
+        key: `opt-${maxOpt.id}-opening`,
+        maxOpt,
+        batch: null,
+        batchLabel: batches.length > 0 ? 'Opening' : unbatchedQty > 0 ? 'Opening' : '—',
+        qtyRemaining: unbatchedQty,
+        stockInDate: null,
+        expiredDate: null,
+        expiryStatus: 'none',
+        daysUntilExpiry: null,
+      })
+    }
+  }
+  return rows
 }
 
 // KPIs
@@ -1468,6 +1725,113 @@ async function submitStockIn() {
     modalError.value = extractApiError(err, 'Failed to record Stock In batch.')
   } finally {
     isSaving.value = false
+  }
+}
+
+// Update Stock Batch Modal State
+const isEditBatchModalOpen = ref(false)
+const editingBatch = ref<StockBatchDTO | null>(null)
+const editingBatchProduct = ref<ProductDTO | null>(null)
+const editingBatchOption = ref<ProductMaxOptionDTO | null>(null)
+const isSavingBatch = ref(false)
+const editBatchError = ref('')
+const editBatchForm = reactive({
+  units: 0,
+  items: 0,
+  stock_in_date: '',
+  expired_date: '',
+  note: '',
+})
+
+const editBatchUnitType = computed(() =>
+  editingBatchProduct.value ? findUnitTypeById(editingBatchProduct.value.unittype_id) : null,
+)
+const editBatchItemsPerUnit = computed(() => {
+  const perUnit = Number(editBatchUnitType.value?.item ?? 1)
+  return perUnit > 1 ? Math.floor(perUnit) : 1
+})
+const editBatchContainerLabel = computed(() => editBatchUnitType.value?.name || 'box')
+const editBatchItemLabel = computed(
+  () =>
+    editBatchUnitType.value?.item_name ||
+    (editBatchItemsPerUnit.value === 1 ? 'piece' : 'pieces'),
+)
+
+const editBatchTotalItems = computed(() =>
+  toBaseUnits(
+    editBatchItemsPerUnit.value > 1 ? nonNegativeInt(editBatchForm.units) : 0,
+    nonNegativeInt(editBatchForm.items),
+    editBatchItemsPerUnit.value,
+  ),
+)
+
+const isEditBatchDateInvalid = computed(() => {
+  if (!editBatchForm.expired_date || !editBatchForm.stock_in_date) return false
+  return editBatchForm.expired_date < editBatchForm.stock_in_date
+})
+
+function openEditBatchModal(
+  product: ProductDTO,
+  maxOpt: ProductMaxOptionDTO,
+  batch: StockBatchDTO,
+) {
+  editingBatchProduct.value = product
+  editingBatchOption.value = maxOpt
+  editingBatch.value = batch
+  editBatchError.value = ''
+
+  const perUnit = Number(findUnitTypeById(product.unittype_id)?.item ?? 1)
+  const itemsPerUnit = perUnit > 1 ? Math.floor(perUnit) : 1
+  if (itemsPerUnit > 1) {
+    const split = splitBaseUnits(batch.qty_remaining, itemsPerUnit)
+    editBatchForm.units = split.units
+    editBatchForm.items = split.items
+  } else {
+    editBatchForm.units = 0
+    editBatchForm.items = batch.qty_remaining
+  }
+
+  editBatchForm.stock_in_date = batch.stock_in_date
+  editBatchForm.expired_date = batch.expired_date ?? ''
+  editBatchForm.note = batch.note ?? ''
+  isEditBatchModalOpen.value = true
+}
+
+function closeEditBatchModal() {
+  isEditBatchModalOpen.value = false
+  editingBatch.value = null
+  editingBatchProduct.value = null
+  editingBatchOption.value = null
+}
+
+async function submitEditBatch() {
+  if (!editingBatch.value) return
+  if (!editBatchForm.stock_in_date) {
+    editBatchError.value = 'Stock In date is required.'
+    return
+  }
+  if (isEditBatchDateInvalid.value) {
+    editBatchError.value = 'Expired date cannot be earlier than Stock In date.'
+    return
+  }
+
+  editBatchError.value = ''
+  isSavingBatch.value = true
+  try {
+    await updateStockBatch(editingBatch.value.id, {
+      qty_remaining: editBatchTotalItems.value,
+      stock_in_date: editBatchForm.stock_in_date,
+      expired_date: editBatchForm.expired_date || null,
+      note: editBatchForm.note.trim() ? editBatchForm.note.trim() : null,
+    })
+    await fetchProducts()
+    const batchId = editingBatch.value.id
+    closeEditBatchModal()
+    pageSuccess.value = `Updated Stock Batch #${batchId}.`
+  } catch (err: unknown) {
+    editBatchError.value = extractApiError(err, 'Failed to update stock batch.')
+  } finally {
+    isSavingBatch.value = false
   }
 }
 </script>

@@ -1,0 +1,26 @@
+{
+  "name": "Ads Manager — Retail & Telegram Suite",
+  "short_name": "Ads Manager",
+  "description": "Inventory, FEFO Expiry Control, Barcode POS, and Telegram Channel Publishing.",
+  "icons": [
+    {
+      "src": "/android-chrome-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/android-chrome-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ],
+  "theme_color": "#4f46e5",
+  "background_color": "#f8fafc",
+  "display": "standalone",
+  "start_url": "/dashboard"
+}

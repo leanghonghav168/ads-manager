@@ -502,5 +502,33 @@ describe('ProductMaxOptionService', () => {
     expect(afterWriteOff.sellable_stock).toBe(12);
     expect(afterWriteOff.expired_date).toBe(futureDateStr);
     expect(afterWriteOff.expiry_status).toBe('fresh');
+
+    // Update the fresh batch qty, expired_date, and note
+    const freshBatch = afterWriteOff.batches.find((b) => b.qty_remaining > 0)!;
+    const soonDate = new Date();
+    soonDate.setDate(soonDate.getDate() + 3);
+    const soonDateStr = getTodayDateString(soonDate);
+
+    await expect(
+      service.updateBatch(freshBatch.id, {
+        stock_in_date: today,
+        expired_date: expiredDateStr,
+      }),
+    ).rejects.toThrow(BadRequestException);
+
+    const updated = await service.updateBatch(freshBatch.id, {
+      qty_remaining: 18,
+      expired_date: soonDateStr,
+      note: 'Updated count',
+    });
+    expect(updated.stock).toBe(18);
+    expect(updated.expired_date).toBe(soonDateStr);
+    expect(updated.expiry_status).toBe('expiring_soon');
+    expect(updated.batches.find((b) => b.id === freshBatch.id)).toMatchObject({
+      qty_in: 18,
+      qty_remaining: 18,
+      expired_date: soonDateStr,
+      note: 'Updated count',
+    });
   });
 });

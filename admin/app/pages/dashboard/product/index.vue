@@ -282,7 +282,7 @@
                       </span>
                     </div>
                     <NuxtLink
-                      to="/stock/in_stock"
+                      to="/dashboard/stock/in_stock"
                       class="text-xs font-semibold text-indigo-600 transition hover:text-indigo-700 hover:underline"
                     >
                       Manage Stock In →

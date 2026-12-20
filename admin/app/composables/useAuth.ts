@@ -83,7 +83,7 @@ export function useAuth() {
   async function logout(): Promise<void> {
     token.value = null
     user.value = null
-    await navigateTo('/login')
+    await navigateTo('/dashboard/login')
   }
 
   return {

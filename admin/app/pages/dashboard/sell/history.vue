@@ -21,7 +21,7 @@
         </button>
 
         <NuxtLink
-          to="/sell"
+          to="/dashboard/sell"
           class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700"
         >
           <ShoppingCart class="h-4 w-4" />

@@ -13,7 +13,7 @@
 
       <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
         <NuxtLink
-          to="/product/unit_name"
+          to="/dashboard/product/unit_name"
           class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
         >
           <span>Manage Unit Names</span>
@@ -225,7 +225,7 @@
                 Unit Name
               </label>
               <NuxtLink
-                to="/product/unit_name"
+                to="/dashboard/product/unit_name"
                 class="text-xs font-semibold text-indigo-600 hover:text-indigo-700"
               >
                 + Manage unit names

@@ -13,7 +13,7 @@
 
       <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
         <NuxtLink
-          to="/settings/telegram"
+          to="/dashboard/settings/telegram"
           class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
         >
           <Settings class="h-4 w-4" />
@@ -58,7 +58,7 @@
       </div>
 
       <NuxtLink
-        to="/settings/telegram"
+        to="/dashboard/settings/telegram"
         class="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-700 sm:self-auto"
       >
         <span>Configure Telegram Bot</span>

@@ -104,9 +104,38 @@ export const stockInSchema = z.object({
   items: z.array(stockInItemSchema).min(1, 'At least one stock-in item is required.'),
 });
 
+export const updateStockBatchSchema = z
+  .object({
+    qty_remaining: z.coerce
+      .number()
+      .int()
+      .min(0, 'Remaining quantity cannot be negative.')
+      .optional(),
+    stock_in_date: dateOnlySchema.optional(),
+    expired_date: optionalDateOnlySchema,
+    note: z
+      .string()
+      .trim()
+      .max(255, 'Note must be 255 characters or fewer.')
+      .transform((value) => (value === '' ? null : value))
+      .nullable()
+      .optional(),
+  })
+  .refine(
+    (data) => {
+      if (!data.expired_date || !data.stock_in_date) return true;
+      return data.expired_date >= data.stock_in_date;
+    },
+    {
+      message: 'Expired date cannot be earlier than Stock In date.',
+      path: ['expired_date'],
+    },
+  );
+
 export type ProductMaxOptionSelectionInputDto = z.infer<typeof selectionInputSchema>;
 export type CreateProductMaxOptionDto = z.infer<typeof createProductMaxOptionSchema>;
 export type UpdateProductMaxOptionDto = z.infer<typeof updateProductMaxOptionSchema>;
 export type GenerateProductMaxOptionsDto = z.infer<typeof generateProductMaxOptionsSchema>;
 export type StockInItemDto = z.infer<typeof stockInItemSchema>;
 export type StockInDto = z.infer<typeof stockInSchema>;
+export type UpdateStockBatchDto = z.infer<typeof updateStockBatchSchema>;
