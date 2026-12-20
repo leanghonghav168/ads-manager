@@ -10,6 +10,7 @@ import { ProductController } from './product.controller.js';
 import { ProductVariant } from './product-variant.entity.js';
 import { Product } from './product.entity.js';
 import { ProductService } from './product.service.js';
+import { StockBatch } from './stock-batch.entity.js';
 
 @Module({
   imports: [
@@ -17,6 +18,7 @@ import { ProductService } from './product.service.js';
       Product,
       ProductVariant,
       ProductMaxOption,
+      StockBatch,
       Category,
       UnitType,
       ProductOption,

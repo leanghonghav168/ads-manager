@@ -20,6 +20,9 @@ export class Product {
   @Column({ type: 'varchar', length: 180 })
   name!: string;
 
+  @Column({ type: 'varchar', length: 120, nullable: true })
+  barcode?: string | null;
+
   @Column({ type: 'text' })
   image!: string;
 

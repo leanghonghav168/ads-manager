@@ -129,7 +129,7 @@
               <th class="px-4 py-3.5">Products</th>
               <th class="px-4 py-3.5">Channel</th>
               <th class="px-4 py-3.5">Caption</th>
-              <th class="w-24 px-4 py-3.5">Photos</th>
+              <th class="w-24 px-4 py-3.5">Media</th>
               <th class="w-44 px-4 py-3.5">Status</th>
               <th class="w-36 px-5 py-3.5 text-right">Actions</th>
             </tr>
@@ -456,7 +456,7 @@
               </div>
             </div>
 
-            <!-- Image Picker across selected products + local uploads -->
+            <!-- Media Picker (Photos & Videos) across selected products + local uploads -->
             <div
               class="space-y-2 rounded-xl border border-dashed p-3 transition"
               :class="isDraggingImages ? 'border-indigo-500 bg-indigo-50/50' : 'border-slate-200 bg-slate-50/40'"
@@ -472,22 +472,38 @@
                 class="hidden"
                 @change="handleLocalImagesChange"
               >
+              <input
+                ref="localVideoInputRef"
+                type="file"
+                accept="video/mp4,video/quicktime,video/webm,video/x-m4v,video/*"
+                multiple
+                class="hidden"
+                @change="handleLocalImagesChange"
+              >
 
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-sm font-semibold text-slate-700">
-                  Photos to Send
+                  Media to Send
                   <span class="ml-1 text-xs font-normal text-slate-500">
                     ({{ selectedImages.length }} / 10 selected)
                   </span>
                 </span>
-                <div class="flex items-center gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
                   <button
                     type="button"
                     class="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 font-semibold text-indigo-700 transition hover:bg-indigo-100"
                     @click="triggerLocalImagePicker"
                   >
-                    <Upload class="h-3 w-3" />
-                    <span>Upload Image</span>
+                    <ImagePlus class="h-3 w-3" />
+                    <span>Upload Photo</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 py-1 font-semibold text-violet-700 transition hover:bg-violet-100"
+                    @click="triggerLocalVideoPicker"
+                  >
+                    <Video class="h-3 w-3" />
+                    <span>Upload Video</span>
                   </button>
                   <button
                     type="button"
@@ -524,7 +540,23 @@
                     :title="imgItem.label"
                     @click="toggleImageSelection(imgItem.url)"
                   >
+                    <template v-if="isVideoMedia(imgItem.url)">
+                      <video
+                        :src="imgItem.url"
+                        muted
+                        playsinline
+                        preload="metadata"
+                        class="h-full w-full bg-slate-900 object-cover"
+                      />
+                      <span class="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-900/30">
+                        <Play class="h-4 w-4 fill-white text-white drop-shadow" />
+                      </span>
+                      <span class="pointer-events-none absolute bottom-0.5 left-0.5 rounded bg-slate-900/80 px-1 text-[8px] font-bold text-white">
+                        VDO
+                      </span>
+                    </template>
                     <img
+                      v-else
                       :src="imgItem.url"
                       :alt="imgItem.label"
                       class="h-full w-full object-cover"
@@ -541,8 +573,8 @@
                     v-if="imgItem.isLocal"
                     type="button"
                     class="absolute -top-1.5 -left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-white shadow-xs transition hover:bg-rose-700"
-                    title="Remove uploaded image"
-                    aria-label="Remove uploaded image"
+                    title="Remove uploaded media"
+                    aria-label="Remove uploaded media"
                     @click.stop="removeLocalImage(imgItem.url)"
                   >
                     <X class="h-2.5 w-2.5" />
@@ -552,12 +584,23 @@
                 <button
                   type="button"
                   class="flex h-14 w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-slate-300 bg-white text-slate-500 transition hover:border-indigo-400 hover:bg-indigo-50/40 hover:text-indigo-600"
-                  title="Upload images from your computer"
-                  aria-label="Upload images from local machine"
+                  title="Upload photos from your computer"
+                  aria-label="Upload photos from local machine"
                   @click="triggerLocalImagePicker"
                 >
                   <Upload class="h-4 w-4" />
-                  <span class="text-[10px] font-semibold">Add</span>
+                  <span class="text-[10px] font-semibold">Photo</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="flex h-14 w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-violet-300 bg-white text-violet-600 transition hover:border-violet-400 hover:bg-violet-50/50"
+                  title="Upload videos from your computer"
+                  aria-label="Upload videos from local machine"
+                  @click="triggerLocalVideoPicker"
+                >
+                  <Video class="h-4 w-4" />
+                  <span class="text-[10px] font-semibold">Video</span>
                 </button>
               </div>
 
@@ -565,7 +608,7 @@
                 {{ uploadImageError }}
               </p>
               <p v-else class="text-[11px] text-slate-400">
-                Click or drag &amp; drop PNG, JPG, WEBP images (max 5 MB each, up to 10 photos total).
+                Click or drag &amp; drop images (PNG, JPG, WEBP, max 5 MB) or videos (MP4, MOV, WEBM, max 45 MB) — up to 10 items total.
               </p>
             </div>
 
@@ -665,7 +708,7 @@
               <p class="text-xs text-slate-500">
                 {{
                   selectedImages.length > 1
-                    ? 'Unavailable with 2+ photos (Telegram supports buttons on 0 or 1 photo).'
+                    ? 'Unavailable with 2+ media items (Telegram supports buttons on 0 or 1 photo/video).'
                     : 'Adds a clickable URL button directly below the post.'
                 }}
               </p>
@@ -700,7 +743,7 @@
                   <h3 class="text-sm font-bold text-slate-900">Live Telegram Preview</h3>
                 </div>
                 <span class="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700">
-                  {{ selectedImages.length > 1 ? `Album (${selectedImages.length} photos)` : selectedImages.length === 1 ? 'Single Photo' : 'Text Post' }}
+                  {{ previewMediaBadgeLabel }}
                 </span>
               </div>
 
@@ -725,28 +768,49 @@
                 <!-- Message Bubble -->
                 <div class="p-4">
                   <div class="overflow-hidden rounded-2xl rounded-tl-sm bg-white shadow-sm">
-                    <!-- Single Image Preview -->
-                    <div v-if="selectedImages.length === 1" class="max-h-64 overflow-hidden bg-slate-100">
+                    <!-- Single Media Preview (Photo or Video) -->
+                    <div v-if="selectedImages.length === 1" class="max-h-64 overflow-hidden bg-slate-900">
+                      <video
+                        v-if="isVideoMedia(selectedImages[0]!)"
+                        :src="selectedImages[0]"
+                        controls
+                        playsinline
+                        class="h-full max-h-64 w-full bg-black object-contain"
+                      />
                       <img
+                        v-else
                         :src="selectedImages[0]"
                         alt="Telegram post preview"
-                        class="h-full max-h-64 w-full object-cover"
+                        class="h-full max-h-64 w-full bg-slate-100 object-cover"
                       >
                     </div>
 
-                    <!-- Multi Image Grid Preview -->
+                    <!-- Multi Media Grid Preview -->
                     <div
                       v-else-if="selectedImages.length > 1"
                       class="grid grid-cols-2 gap-0.5 bg-slate-200"
                     >
                       <div
-                        v-for="(img, idx) in selectedImages.slice(0, 4)"
+                        v-for="(mediaUrl, idx) in selectedImages.slice(0, 4)"
                         :key="`preview-${idx}`"
                         class="relative aspect-square overflow-hidden bg-slate-100"
                       >
+                        <template v-if="isVideoMedia(mediaUrl)">
+                          <video
+                            :src="mediaUrl"
+                            muted
+                            playsinline
+                            preload="metadata"
+                            class="h-full w-full bg-slate-900 object-cover"
+                          />
+                          <span class="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-900/25">
+                            <Play class="h-7 w-7 fill-white text-white drop-shadow" />
+                          </span>
+                        </template>
                         <img
-                          :src="img"
-                          :alt="`Preview image ${idx + 1}`"
+                          v-else
+                          :src="mediaUrl"
+                          :alt="`Preview media ${idx + 1}`"
                           class="h-full w-full object-cover"
                         >
                         <div
@@ -838,6 +902,8 @@ import {
   ExternalLink,
   Eye,
   ImageOff,
+  ImagePlus,
+  Play,
   Plus,
   RefreshCw,
   RotateCw,
@@ -846,6 +912,7 @@ import {
   Settings,
   Trash2,
   Upload,
+  Video,
   X,
 } from '@lucide/vue'
 
@@ -923,8 +990,15 @@ const selectedProducts = computed(() => {
 
 const customUploadedImages = ref<Array<{ url: string; label: string }>>([])
 const localImageInputRef = ref<HTMLInputElement | null>(null)
+const localVideoInputRef = ref<HTMLInputElement | null>(null)
 const isDraggingImages = ref(false)
 const uploadImageError = ref('')
+
+function isVideoMedia(url: string): boolean {
+  const trimmed = url.trim()
+  if (trimmed.startsWith('data:video/')) return true
+  return /\.(mp4|mov|webm|m4v|mkv)(\?|#|$)/i.test(trimmed)
+}
 
 const availableImages = computed<Array<{ url: string; label: string; isLocal?: boolean }>>(() => {
   const seen = new Set<string>()
@@ -970,6 +1044,19 @@ const form = reactive({
   caption: '',
   button_text: '',
   button_url: '',
+})
+
+const previewMediaBadgeLabel = computed(() => {
+  if (selectedImages.value.length === 0) return 'Text Post'
+  if (selectedImages.value.length === 1) {
+    return isVideoMedia(selectedImages.value[0]!) ? 'Single Video' : 'Single Photo'
+  }
+  const videoCount = selectedImages.value.filter((u) => isVideoMedia(u)).length
+  const photoCount = selectedImages.value.length - videoCount
+  const parts: string[] = []
+  if (photoCount > 0) parts.push(`${photoCount} photo${photoCount === 1 ? '' : 's'}`)
+  if (videoCount > 0) parts.push(`${videoCount} video${videoCount === 1 ? '' : 's'}`)
+  return `Album (${parts.join(', ')})`
 })
 
 const maxCaptionLength = computed(() => (selectedImages.value.length > 0 ? 1024 : 4096))
@@ -1199,17 +1286,27 @@ function triggerLocalImagePicker() {
   localImageInputRef.value?.click()
 }
 
+function triggerLocalVideoPicker() {
+  localVideoInputRef.value?.click()
+}
+
 function readLocalImageFiles(files: FileList | File[]) {
   uploadImageError.value = ''
-  const maxBytes = 5 * 1024 * 1024
+  const maxImageBytes = 5 * 1024 * 1024
+  const maxVideoBytes = 45 * 1024 * 1024
 
   for (const file of Array.from(files)) {
-    if (!file.type.startsWith('image/')) {
-      uploadImageError.value = `"${file.name}" is not a valid image file (PNG, JPG, WEBP, GIF).`
+    const isImage = file.type.startsWith('image/')
+    const isVideo =
+      file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(file.name)
+
+    if (!isImage && !isVideo) {
+      uploadImageError.value = `"${file.name}" is not a supported image or video file.`
       continue
     }
+    const maxBytes = isVideo ? maxVideoBytes : maxImageBytes
     if (file.size > maxBytes) {
-      uploadImageError.value = `"${file.name}" exceeds the 5 MB limit.`
+      uploadImageError.value = `"${file.name}" exceeds the ${isVideo ? '45 MB video' : '5 MB image'} limit.`
       continue
     }
 
@@ -1224,7 +1321,7 @@ function readLocalImageFiles(files: FileList | File[]) {
         if (selectedImages.value.length < 10) {
           selectedImages.value.push(dataUrl)
         } else {
-          uploadImageError.value = 'Maximum 10 photos can be selected per Telegram post.'
+          uploadImageError.value = 'Maximum 10 media items can be selected per Telegram post.'
         }
       }
     }
@@ -1314,6 +1411,7 @@ function openCreateModal() {
   productSearch.value = ''
   customUploadedImages.value = []
   if (localImageInputRef.value) localImageInputRef.value.value = ''
+  if (localVideoInputRef.value) localVideoInputRef.value.value = ''
   hasManualCaptionEdit.value = false
   form.button_text = ''
   form.button_url = ''
@@ -1335,6 +1433,7 @@ function openReuseModal(item: TelegramPostRecord) {
   productSearch.value = ''
   customUploadedImages.value = []
   if (localImageInputRef.value) localImageInputRef.value.value = ''
+  if (localVideoInputRef.value) localVideoInputRef.value.value = ''
   if (item.telegram_setting_id && activeChannels.value.some((c) => c.id === item.telegram_setting_id)) {
     selectedSettingId.value = item.telegram_setting_id
   }

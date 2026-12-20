@@ -11,6 +11,7 @@ export async function callTelegramApi<T>(
   botToken: string,
   endpoint: string,
   init?: RequestInit,
+  timeoutMs = 15000,
 ): Promise<T> {
   const url = `https://api.telegram.org/bot${botToken}/${endpoint}`;
   let response: Response;
@@ -18,7 +19,7 @@ export async function callTelegramApi<T>(
   try {
     response = await fetch(url, {
       ...init,
-      signal: AbortSignal.timeout(15000),
+      signal: AbortSignal.timeout(timeoutMs),
     });
   } catch (err: unknown) {
     const reason = err instanceof Error ? err.message : 'Network error';

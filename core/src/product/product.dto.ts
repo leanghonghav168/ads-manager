@@ -32,8 +32,17 @@ const productOptionGroupInputSchema = z.object({
 
 const optionalIdSchema = z.union([z.coerce.number().int().positive(), z.null()]).optional();
 
+const optionalBarcodeSchema = z
+  .string()
+  .trim()
+  .max(120, 'Barcode must be 120 characters or fewer.')
+  .transform((value) => (value === '' ? null : value))
+  .nullable()
+  .optional();
+
 export const createProductSchema = z.object({
   name: z.string().trim().min(1, 'Product name is required.').max(180),
+  barcode: optionalBarcodeSchema,
   image: requiredBase64ImageSchema,
   price: z.coerce.number().min(0, 'Base price cannot be negative.'),
   discount: z.coerce.number().int().min(0).max(100).default(0),
@@ -45,6 +54,7 @@ export const createProductSchema = z.object({
 
 export const updateProductSchema = z.object({
   name: z.string().trim().min(1, 'Product name is required.').max(180).optional(),
+  barcode: optionalBarcodeSchema,
   image: requiredBase64ImageSchema.optional(),
   price: z.coerce.number().min(0, 'Base price cannot be negative.').optional(),
   discount: z.coerce.number().int().min(0).max(100).optional(),

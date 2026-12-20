@@ -73,7 +73,10 @@ export const createTelegramPostSchema = z
     telegram_setting_id: z.coerce.number().int().positive().optional(),
     caption: z.string().trim().min(1, 'Caption is required.').max(4096),
     parse_mode: telegramParseModeSchema.optional(),
-    images: z.array(postImageSchema).max(10, 'Telegram supports up to 10 photos per post.').optional(),
+    images: z
+      .array(postImageSchema)
+      .max(10, 'Telegram supports up to 10 media items (photos/videos) per post.')
+      .optional(),
     button_text: z.string().trim().max(120).nullable().optional(),
     button_url: z
       .string()
@@ -92,12 +95,12 @@ export const createTelegramPostSchema = z
       });
     }
 
-    const imageCount = data.images?.length ?? 0;
-    if (imageCount > 0 && data.caption.length > 1024) {
+    const mediaCount = data.images?.length ?? 0;
+    if (mediaCount > 0 && data.caption.length > 1024) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['caption'],
-        message: 'Telegram photo captions cannot exceed 1024 characters.',
+        message: 'Telegram media captions cannot exceed 1024 characters.',
       });
     }
 
@@ -110,11 +113,11 @@ export const createTelegramPostSchema = z
         message: 'Both button label and button URL are required together.',
       });
     }
-    if (imageCount > 1 && (hasBtnText || hasBtnUrl)) {
+    if (mediaCount > 1 && (hasBtnText || hasBtnUrl)) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
         path: ['button_text'],
-        message: 'Telegram inline buttons are only supported with 0 or 1 photo.',
+        message: 'Telegram inline buttons are only supported with 0 or 1 photo/video.',
       });
     }
   });

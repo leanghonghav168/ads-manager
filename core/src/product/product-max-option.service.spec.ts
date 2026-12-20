@@ -1,9 +1,14 @@
 import { BadRequestException } from '@nestjs/common';
 import type { Repository } from 'typeorm';
-import { createProductMaxOptionSchema } from './product-max-option.dto.js';
+import {
+  createProductMaxOptionSchema,
+  stockInSchema,
+} from './product-max-option.dto.js';
 import type { ProductMaxOption } from './product-max-option.entity.js';
 import { ProductMaxOptionService } from './product-max-option.service.js';
 import type { Product } from './product.entity.js';
+import type { StockBatch } from './stock-batch.entity.js';
+import { getTodayDateString } from './stock-expiry.util.js';
 
 describe('ProductMaxOptionService', () => {
   const sampleProduct: Product = {
@@ -61,14 +66,24 @@ describe('ProductMaxOptionService', () => {
 
   const createDeps = () => {
     const store: ProductMaxOption[] = [];
+    const batchStore: StockBatch[] = [];
     let seq = 1;
+    let batchSeq = 1;
+
+    const attachRelations = (row: ProductMaxOption): ProductMaxOption =>
+      Object.assign({}, row, {
+        product: sampleProduct,
+        batches: batchStore
+          .filter((b) => b.product_max_option_id === row.id)
+          .map((b) => Object.assign({}, b)),
+      });
 
     const maxOptionRepo = {
       find: vi.fn(async (options?: { where?: { product_id?: number } }) => {
         const filterPid = options?.where?.product_id;
         return store
           .filter((row) => filterPid === undefined || row.product_id === filterPid)
-          .map((row) => Object.assign({}, row, { product: sampleProduct }));
+          .map((row) => attachRelations(row));
       }),
       findOne: vi.fn(
         async (options?: {
@@ -83,7 +98,7 @@ describe('ProductMaxOptionService', () => {
             }
             return true;
           });
-          return found ? Object.assign({}, found, { product: sampleProduct }) : null;
+          return found ? attachRelations(found) : null;
         },
       ),
       create: vi.fn((data: Partial<ProductMaxOption>) => data as ProductMaxOption),
@@ -122,6 +137,34 @@ describe('ProductMaxOptionService', () => {
       }),
     };
 
+    const batchRepo = {
+      findOne: vi.fn(async (options?: { where?: { id?: number } }) => {
+        const id = options?.where?.id;
+        const found = batchStore.find((b) => b.id === id);
+        return found ? Object.assign({}, found) : null;
+      }),
+      create: vi.fn((data: Partial<StockBatch>) => data as StockBatch),
+      save: vi.fn(async (entityOrList: StockBatch | StockBatch[]) => {
+        const items = Array.isArray(entityOrList) ? entityOrList : [entityOrList];
+        for (const item of items) {
+          if (item.id) {
+            const idx = batchStore.findIndex((b) => b.id === item.id);
+            if (idx !== -1) {
+              batchStore[idx] = Object.assign({}, item);
+              continue;
+            }
+          }
+          const next = Object.assign({}, item, {
+            id: batchSeq++,
+            created_at: new Date('2026-12-20T00:00:00.000Z'),
+          });
+          batchStore.push(next);
+          item.id = next.id;
+        }
+        return entityOrList;
+      }),
+    };
+
     const productRepo = {
       findOne: vi.fn().mockResolvedValue(sampleProduct),
     };
@@ -129,9 +172,10 @@ describe('ProductMaxOptionService', () => {
     const service = new ProductMaxOptionService(
       maxOptionRepo as unknown as Repository<ProductMaxOption>,
       productRepo as unknown as Repository<Product>,
+      batchRepo as unknown as Repository<StockBatch>,
     );
 
-    return { service, maxOptionRepo, productRepo, store };
+    return { service, maxOptionRepo, productRepo, batchRepo, store, batchStore };
   };
 
   it('validates that at least one option variant is selected in createProductMaxOptionSchema', () => {
@@ -383,5 +427,80 @@ describe('ProductMaxOptionService', () => {
       total_price: 20,
       stock: 0,
     });
+  });
+
+  it('validates stockInSchema and tracks batches with expiry status and write-off', async () => {
+    const { service } = createDeps();
+
+    const invalidDates = stockInSchema.safeParse({
+      items: [
+        {
+          product_max_option_id: 1,
+          qty: 5,
+          stock_in_date: '2026-12-20',
+          expired_date: '2026-12-10',
+        },
+      ],
+    });
+    expect(invalidDates.success).toBe(false);
+
+    const created = await service.create({
+      product_id: 1,
+      variant_ids: [11, 21],
+      stock: 0,
+    });
+
+    const today = getTodayDateString();
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 2);
+    const expiredDateStr = getTodayDateString(yesterdayDate);
+
+    const olderInDate = new Date();
+    olderInDate.setDate(olderInDate.getDate() - 10);
+    const olderInStr = getTodayDateString(olderInDate);
+
+    const futureDate = new Date();
+    futureDate.setDate(futureDate.getDate() + 20);
+    const futureDateStr = getTodayDateString(futureDate);
+
+    // Add an expired batch and a fresh batch
+    const result = await service.stockIn({
+      items: [
+        {
+          product_max_option_id: created.id,
+          qty: 5,
+          stock_in_date: olderInStr,
+          expired_date: expiredDateStr,
+          note: 'Old batch',
+        },
+        {
+          product_max_option_id: created.id,
+          qty: 12,
+          stock_in_date: today,
+          expired_date: futureDateStr,
+          note: 'Fresh batch',
+        },
+      ],
+    });
+
+    expect(result.updated_count).toBe(2);
+    const opt = result.max_options[0]!;
+    expect(opt.stock).toBe(17);
+    expect(opt.expired_stock).toBe(5);
+    expect(opt.sellable_stock).toBe(12);
+    expect(opt.stock_in_date).toBe(today);
+    expect(opt.expired_date).toBe(expiredDateStr);
+    expect(opt.next_expired_date).toBe(futureDateStr);
+    expect(opt.expiry_status).toBe('expired');
+    expect(opt.batches).toHaveLength(2);
+
+    // Write off the expired batch
+    const expiredBatch = opt.batches.find((b) => b.expiry_status === 'expired')!;
+    const afterWriteOff = await service.writeOffBatch(expiredBatch.id);
+    expect(afterWriteOff.stock).toBe(12);
+    expect(afterWriteOff.expired_stock).toBe(0);
+    expect(afterWriteOff.sellable_stock).toBe(12);
+    expect(afterWriteOff.expired_date).toBe(futureDateStr);
+    expect(afterWriteOff.expiry_status).toBe('fresh');
   });
 });

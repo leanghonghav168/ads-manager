@@ -8,8 +8,8 @@ async function bootstrap() {
     instrument: ObserveInstrument,
   });
 
-  app.useBodyParser('json', { limit: '25mb' });
-  app.useBodyParser('urlencoded', { limit: '25mb', extended: true });
+  app.useBodyParser('json', { limit: '100mb' });
+  app.useBodyParser('urlencoded', { limit: '100mb', extended: true });
 
   app.enableCors({
     origin: process.env.CORS_ORIGIN ? process.env.CORS_ORIGIN.split(',') : true,

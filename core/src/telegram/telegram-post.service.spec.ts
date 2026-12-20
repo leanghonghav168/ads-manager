@@ -206,4 +206,101 @@ describe('TelegramPostService', () => {
     findPostOne.mockResolvedValue(null);
     await expect(service.retry(999)).rejects.toThrow(NotFoundException);
   });
+
+  it('publishes a single Base64 video via sendVideo and mixed photo+video via sendMediaGroup', async () => {
+    const product = {
+      id: 1,
+      name: 'Beef Rice',
+      image: 'data:image/png;base64,iVBORw0KGgo=',
+    } as Product;
+
+    const setting = {
+      id: 2,
+      name: 'Main Channel',
+      channel_id: '@main_store',
+      channel_title: 'Main Store',
+      parse_mode: 'HTML',
+      is_active: true,
+    } as TelegramSetting;
+
+    const postRepo = {
+      create: vi.fn((data: Partial<TelegramPost>) => data as TelegramPost),
+      save: vi.fn(async (entity: TelegramPost) =>
+        Object.assign(entity, { id: 25, created_at: new Date() }),
+      ),
+    } as unknown as Repository<TelegramPost>;
+
+    const productRepo = {
+      find: vi.fn().mockResolvedValue([product]),
+    } as unknown as Repository<Product>;
+
+    const telegramService = {
+      getDecryptedConfig: vi.fn().mockResolvedValue({ setting, botToken: '123:abc' }),
+    } as unknown as TelegramService;
+
+    const fetchMock = vi
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, result: { message_id: 201 } }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, result: [{ message_id: 202 }, { message_id: 203 }] }),
+      });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const service = new TelegramPostService(postRepo, productRepo, telegramService);
+
+    // 1. Single video
+    const singleVideo = await service.publish({
+      product_id: 1,
+      telegram_setting_id: 2,
+      caption: '<b>Beef Rice Promo Video</b>',
+      images: ['data:video/mp4;base64,AAAAIGZ0eXBpc29t'],
+      button_text: 'Order',
+      button_url: 'https://t.me/shop',
+    });
+
+    expect(fetchMock.mock.calls[0]?.[0]).toBe('https://api.telegram.org/bot123:abc/sendVideo');
+    const videoForm = fetchMock.mock.calls[0]?.[1]?.body as FormData;
+    expect(videoForm).toBeInstanceOf(FormData);
+    expect(videoForm.get('supports_streaming')).toBe('true');
+    expect(videoForm.get('video')).toBeTruthy();
+    expect(singleVideo.telegram_message_id).toBe(201);
+
+    // 2. Mixed photo + video album
+    const mixedAlbum = await service.publish({
+      product_id: 1,
+      telegram_setting_id: 2,
+      caption: '<b>Photo + Video</b>',
+      images: [
+        'data:image/png;base64,iVBORw0KGgo=',
+        'data:video/mp4;base64,AAAAIGZ0eXBpc29t',
+      ],
+    });
+
+    expect(fetchMock.mock.calls[1]?.[0]).toBe(
+      'https://api.telegram.org/bot123:abc/sendMediaGroup',
+    );
+    const groupForm = fetchMock.mock.calls[1]?.[1]?.body as FormData;
+    const rawMedia = groupForm.get('media');
+    expect(typeof rawMedia).toBe('string');
+    const mediaJson = JSON.parse(rawMedia as string) as Array<{
+      type: string;
+      media: string;
+      supports_streaming?: boolean;
+    }>;
+    expect(mediaJson).toEqual([
+      expect.objectContaining({ type: 'photo', media: 'attach://photo_0' }),
+      expect.objectContaining({
+        type: 'video',
+        media: 'attach://video_1',
+        supports_streaming: true,
+      }),
+    ]);
+    expect(mixedAlbum.telegram_message_id).toBe(202);
+  });
 });

@@ -36,6 +36,7 @@ export interface ProductOption {
 export interface ProductDTO {
   id: number
   name: string
+  barcode: string | null
   image: string
   price: number
   discount: number
@@ -49,6 +50,7 @@ export interface ProductDTO {
 
 export interface ProductPayload {
   name: string
+  barcode?: string | null
   image: string
   price: number
   discount: number
