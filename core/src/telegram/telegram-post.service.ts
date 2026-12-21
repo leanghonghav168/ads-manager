@@ -29,7 +29,14 @@ export interface TelegramPostResponse {
   created_at: Date;
 }
 
-interface ParsedBase64Image {
+export interface TelegramPostDetailResponse extends TelegramPostResponse {
+  images: string[];
+}
+
+type TelegramMediaKind = 'photo' | 'video';
+
+interface ParsedBase64Media {
+  kind: TelegramMediaKind;
   mimeType: string;
   ext: string;
   buffer: Buffer;
@@ -39,22 +46,43 @@ interface TelegramMessageResult {
   message_id: number;
 }
 
-function parseBase64DataUrl(value: string): ParsedBase64Image | null {
-  const match = /^data:(image\/([a-zA-Z0-9.+-]+));base64,([A-Za-z0-9+/=]+)$/.exec(
-    value.trim(),
-  );
+function normalizeMediaExtension(kind: TelegramMediaKind, rawSubtype: string): string {
+  const clean = rawSubtype.toLowerCase();
+  if (kind === 'photo') {
+    if (clean === 'jpeg') return 'jpg';
+    return clean.replace(/[^a-z0-9]/g, '') || 'jpg';
+  }
+  if (clean === 'quicktime') return 'mov';
+  if (clean === 'x-m4v') return 'm4v';
+  if (clean === 'x-matroska') return 'mkv';
+  return clean.replace(/[^a-z0-9]/g, '') || 'mp4';
+}
+
+function parseBase64MediaDataUrl(value: string): ParsedBase64Media | null {
+  const match =
+    /^data:((image|video)\/([a-zA-Z0-9.+-]+))(?:;[^;,]+)*;base64,([A-Za-z0-9+/=]+)$/.exec(
+      value.trim(),
+    );
   if (!match) return null;
 
   const mimeType = match[1]!;
-  const rawExt = match[2]!.toLowerCase();
-  const base64Data = match[3]!;
-  const ext = rawExt === 'jpeg' ? 'jpg' : rawExt.replace(/[^a-z0-9]/g, '') || 'jpg';
+  const kind: TelegramMediaKind = match[2] === 'video' ? 'video' : 'photo';
+  const rawSubtype = match[3]!;
+  const base64Data = match[4]!;
+  const ext = normalizeMediaExtension(kind, rawSubtype);
 
   return {
+    kind,
     mimeType,
     ext,
     buffer: Buffer.from(base64Data, 'base64'),
   };
+}
+
+function detectMediaKind(value: string): TelegramMediaKind {
+  const parsed = parseBase64MediaDataUrl(value);
+  if (parsed) return parsed.kind;
+  return /\.(mp4|mov|webm|m4v|mkv)(\?|#|$)/i.test(value.trim()) ? 'video' : 'photo';
 }
 
 @Injectable()
@@ -73,6 +101,17 @@ export class TelegramPostService {
       take: 100,
     });
     return rows.map((row) => this.toResponse(row));
+  }
+
+  async findById(id: number): Promise<TelegramPostDetailResponse> {
+    const existing = await this.postRepository.findOne({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Telegram post #${id} not found.`);
+    }
+    return {
+      ...this.toResponse(existing),
+      images: existing.images ?? [],
+    };
   }
 
   async publish(dto: CreateTelegramPostDto): Promise<TelegramPostResponse> {
@@ -120,7 +159,7 @@ export class TelegramPostService {
     const buttonUrl = dto.button_url?.trim() || null;
 
     if (images.length > 0 && dto.caption.length > 1024) {
-      throw new BadRequestException('Telegram photo captions cannot exceed 1024 characters.');
+      throw new BadRequestException('Telegram media captions cannot exceed 1024 characters.');
     }
 
     const productNames = orderedProducts.map((p) => p.name);
@@ -246,8 +285,12 @@ export class TelegramPostService {
     }
 
     if (images.length === 1) {
-      const image = images[0]!;
-      const parsed = parseBase64DataUrl(image);
+      const mediaItem = images[0]!;
+      const parsed = parseBase64MediaDataUrl(mediaItem);
+      const kind = parsed?.kind ?? detectMediaKind(mediaItem);
+      const endpoint = kind === 'video' ? 'sendVideo' : 'sendPhoto';
+      const fieldName = kind === 'video' ? 'video' : 'photo';
+      const timeoutMs = kind === 'video' ? 120_000 : 15_000;
 
       if (parsed) {
         const formData = new FormData();
@@ -255,44 +298,61 @@ export class TelegramPostService {
         formData.append('caption', caption);
         formData.append('parse_mode', parseMode);
         formData.append(
-          'photo',
+          fieldName,
           new Blob([new Uint8Array(parsed.buffer)], { type: parsed.mimeType }),
           `product.${parsed.ext}`,
         );
+        if (kind === 'video') {
+          formData.append('supports_streaming', 'true');
+        }
         if (replyMarkup) {
           formData.append('reply_markup', JSON.stringify(replyMarkup));
         }
 
-        const sent = await callTelegramApi<TelegramMessageResult>(botToken, 'sendPhoto', {
-          method: 'POST',
-          body: formData,
-        });
+        const sent = await callTelegramApi<TelegramMessageResult>(
+          botToken,
+          endpoint,
+          {
+            method: 'POST',
+            body: formData,
+          },
+          timeoutMs,
+        );
         return sent.message_id;
       }
 
-      const sent = await callTelegramApi<TelegramMessageResult>(botToken, 'sendPhoto', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          chat_id: channelId,
-          photo: image,
-          caption,
-          parse_mode: parseMode,
-          ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
-        }),
-      });
+      const sent = await callTelegramApi<TelegramMessageResult>(
+        botToken,
+        endpoint,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            chat_id: channelId,
+            [fieldName]: mediaItem,
+            caption,
+            parse_mode: parseMode,
+            ...(kind === 'video' ? { supports_streaming: true } : {}),
+            ...(replyMarkup ? { reply_markup: replyMarkup } : {}),
+          }),
+        },
+        timeoutMs,
+      );
       return sent.message_id;
     }
 
     const formData = new FormData();
     formData.append('chat_id', channelId);
+    let hasVideo = false;
 
-    const media = images.slice(0, 10).map((image, idx) => {
-      const parsed = parseBase64DataUrl(image);
-      let mediaRef = image;
+    const media = images.slice(0, 10).map((mediaItem, idx) => {
+      const parsed = parseBase64MediaDataUrl(mediaItem);
+      const kind = parsed?.kind ?? detectMediaKind(mediaItem);
+      if (kind === 'video') hasVideo = true;
+      let mediaRef = mediaItem;
 
       if (parsed) {
-        const fieldName = `photo_${idx}`;
+        const fieldName = `${kind}_${idx}`;
         formData.append(
           fieldName,
           new Blob([new Uint8Array(parsed.buffer)], { type: parsed.mimeType }),
@@ -302,8 +362,9 @@ export class TelegramPostService {
       }
 
       return {
-        type: 'photo',
+        type: kind,
         media: mediaRef,
+        ...(kind === 'video' ? { supports_streaming: true } : {}),
         ...(idx === 0 ? { caption, parse_mode: parseMode } : {}),
       };
     });
@@ -317,6 +378,7 @@ export class TelegramPostService {
         method: 'POST',
         body: formData,
       },
+      hasVideo ? 120_000 : 15_000,
     );
     return sentGroup[0]?.message_id ?? null;
   }

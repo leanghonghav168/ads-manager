@@ -4,10 +4,12 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
+  OneToMany,
   PrimaryGeneratedColumn,
   type Relation,
 } from 'typeorm';
 import { Product } from './product.entity.js';
+import { StockBatch } from './stock-batch.entity.js';
 
 export interface ProductMaxOptionSelection {
   variant_id: number | null;
@@ -53,4 +55,9 @@ export class ProductMaxOption {
 
   @Column({ type: 'boolean', default: false })
   is_custom_price!: boolean;
+
+  @OneToMany(() => StockBatch, (batch) => batch.product_max_option, {
+    cascade: true,
+  })
+  batches?: Relation<StockBatch[]>;
 }

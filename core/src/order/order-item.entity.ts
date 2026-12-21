@@ -71,4 +71,7 @@ export class OrderItem {
 
   @Column({ type: 'double precision', default: 0 })
   line_total!: number;
+
+  @Column({ type: 'jsonb', nullable: true })
+  batch_allocations?: Array<{ batch_id: number; qty: number }> | null;
 }

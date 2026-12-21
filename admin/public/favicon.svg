@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" fill="none">
+  <defs>
+    <linearGradient id="bgGrad" x1="24" y1="24" x2="488" y2="488" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#6366F1" />
+      <stop offset="52%" stop-color="#4F46E5" />
+      <stop offset="100%" stop-color="#312E81" />
+    </linearGradient>
+    <linearGradient id="shineGrad" x1="256" y1="28" x2="256" y2="256" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.21" />
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0" />
+    </linearGradient>
+    <linearGradient id="emeraldGrad" x1="348" y1="76" x2="436" y2="164" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#34D399" />
+      <stop offset="100%" stop-color="#059669" />
+    </linearGradient>
+  </defs>
+
+  <!-- Rounded Squircle Background -->
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#bgGrad)" />
+  <rect x="32" y="32" width="448" height="220" rx="100" fill="url(#shineGrad)" />
+  <rect x="28" y="28" width="456" height="456" rx="108" stroke="#FFFFFF" stroke-opacity="0.17" stroke-width="8" />
+
+  <!-- Balanced Bold Geometric 'AM' Monogram -->
+  <!-- 'A' -->
+  <path
+    d="M161 168H197L248 308H213L202 275H156L145 308H111L161 168ZM165 247H193L179 203L165 247Z"
+    fill="#FFFFFF"
+  />
+  <!-- 'M' -->
+  <path
+    d="M262 168H298L331 258L364 168H400V308H369V216L342 289H320L293 216V308H262V168Z"
+    fill="#FFFFFF"
+  />
+
+  <!-- Bottom POS Barcode Accent Bars -->
+  <rect x="98" y="360" width="28" height="36" rx="8" fill="#FFFFFF" fill-opacity="0.9" />
+  <rect x="140" y="360" width="16" height="36" rx="7" fill="#FFFFFF" fill-opacity="0.65" />
+  <rect x="170" y="360" width="36" height="36" rx="8" fill="#FFFFFF" fill-opacity="0.9" />
+  <rect x="220" y="360" width="16" height="36" rx="7" fill="#FFFFFF" fill-opacity="0.57" />
+  <rect x="250" y="360" width="28" height="36" rx="8" fill="#34D399" />
+  <rect x="292" y="360" width="44" height="36" rx="8" fill="#FFFFFF" fill-opacity="0.86" />
+  <rect x="350" y="360" width="18" height="36" rx="7" fill="#FFFFFF" fill-opacity="0.61" />
+  <rect x="382" y="360" width="34" height="36" rx="8" fill="#FFFFFF" fill-opacity="0.9" />
+
+  <!-- Top-Right Emerald Telegram Send Badge -->
+  <circle cx="392" cy="120" r="44" fill="url(#emeraldGrad)" stroke="#312E81" stroke-width="10" />
+  <path
+    d="M373 120L407 105L396 139L388 127L373 120Z"
+    fill="#FFFFFF"
+    stroke="#FFFFFF"
+    stroke-width="2.5"
+    stroke-linejoin="round"
+  />
+</svg>

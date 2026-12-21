@@ -23,6 +23,10 @@ export interface TelegramPostRecord {
   created_at: string
 }
 
+export interface TelegramPostDetailRecord extends TelegramPostRecord {
+  images: string[]
+}
+
 export interface SendTelegramPostPayload {
   product_id?: number
   product_ids?: number[]
@@ -92,10 +96,21 @@ export function useTelegramPosts() {
     posts.value = posts.value.filter((item) => item.id !== id)
   }
 
+  async function fetchTelegramPostDetail(id: number): Promise<TelegramPostDetailRecord> {
+    const res = await $fetch<{ post: TelegramPostDetailRecord }>(
+      `${apiBaseUrl}/posts/telegram/${id}`,
+      {
+        headers: authHeaders(),
+      },
+    )
+    return res.post
+  }
+
   return {
     posts,
     isLoading,
     fetchTelegramPosts,
+    fetchTelegramPostDetail,
     publishToTelegram,
     retryTelegramPost,
     deleteTelegramPost,

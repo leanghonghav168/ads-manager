@@ -10,7 +10,11 @@ import {
 } from '@nestjs/common';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { type CreateTelegramPostDto, createTelegramPostSchema } from './telegram.dto.js';
-import { type TelegramPostResponse, TelegramPostService } from './telegram-post.service.js';
+import {
+  type TelegramPostDetailResponse,
+  type TelegramPostResponse,
+  TelegramPostService,
+} from './telegram-post.service.js';
 
 @Controller('posts/telegram')
 @UseGuards(JwtAuthGuard)
@@ -21,6 +25,14 @@ export class TelegramPostController {
   async findAll(): Promise<{ posts: TelegramPostResponse[] }> {
     const posts = await this.telegramPostService.findAll();
     return { posts };
+  }
+
+  @Get(':id')
+  async findOne(
+    @Param('id', ParseIntPipe) id: number,
+  ): Promise<{ post: TelegramPostDetailResponse }> {
+    const post = await this.telegramPostService.findById(id);
+    return { post };
   }
 
   @Post()

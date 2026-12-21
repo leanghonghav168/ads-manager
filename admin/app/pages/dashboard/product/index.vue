@@ -52,7 +52,7 @@
             <input
               v-model.trim="searchQuery"
               type="search"
-              placeholder="Search products or category..."
+              placeholder="Search products, barcode, or category..."
               aria-label="Search products"
               class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
@@ -107,11 +107,12 @@
 
       <!-- Table -->
       <div class="overflow-x-auto">
-        <table class="w-full min-w-[880px] border-collapse text-left text-sm">
+        <table class="w-full min-w-[1000px] border-collapse text-left text-sm">
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <th class="w-16 px-5 py-3.5">ID</th>
               <th class="px-4 py-3.5">Product</th>
+              <th class="px-4 py-3.5">Barcode</th>
               <th class="px-4 py-3.5">Category</th>
               <th class="px-4 py-3.5">Unit Type</th>
               <th class="px-4 py-3.5">Price & Discount</th>
@@ -123,7 +124,7 @@
 
           <tbody class="divide-y divide-slate-100">
             <tr v-if="isLoading && products.length === 0">
-              <td colspan="8" class="px-5 py-12 text-center text-sm text-slate-500">
+              <td colspan="9" class="px-5 py-12 text-center text-sm text-slate-500">
                 Loading products...
               </td>
             </tr>
@@ -154,6 +155,17 @@
                       </p>
                     </div>
                   </div>
+                </td>
+
+                <td class="px-4 py-3.5 whitespace-nowrap">
+                  <span
+                    v-if="item.barcode"
+                    class="inline-flex items-center gap-1.5 rounded-md border border-slate-200 bg-slate-50 px-2.5 py-1 font-mono text-xs font-medium text-slate-700"
+                  >
+                    <ScanBarcode class="h-3.5 w-3.5 text-slate-400" />
+                    <span>{{ item.barcode }}</span>
+                  </span>
+                  <span v-else class="text-xs text-slate-400">—</span>
                 </td>
 
                 <td class="px-4 py-3.5">
@@ -259,7 +271,7 @@
 
               <!-- Expanded Product Max Options Row -->
               <tr v-if="expandedRows[item.id]" class="bg-slate-50/70">
-                <td colspan="8" class="px-5 py-4">
+                <td colspan="9" class="px-5 py-4">
                   <div class="mb-2.5 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
                       <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-700">
@@ -270,7 +282,7 @@
                       </span>
                     </div>
                     <NuxtLink
-                      to="/stock/in_stock"
+                      to="/dashboard/stock/in_stock"
                       class="text-xs font-semibold text-indigo-600 transition hover:text-indigo-700 hover:underline"
                     >
                       Manage Stock In →
@@ -365,7 +377,7 @@
             </template>
 
             <tr v-if="!isLoading && filteredProducts.length === 0">
-              <td colspan="8" class="px-5 py-12 text-center">
+              <td colspan="9" class="px-5 py-12 text-center">
                 <p class="text-sm font-medium text-slate-600">No products found</p>
                 <p class="mt-1 text-xs text-slate-400">
                   Adjust your filters or create a new product.
@@ -418,7 +430,7 @@
 
           <!-- Basic Info -->
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div class="sm:col-span-2">
+            <div>
               <label for="product-name" class="block text-sm font-semibold text-slate-700">
                 Product Name
               </label>
@@ -430,6 +442,32 @@
                 placeholder="e.g. Wireless Noise-Canceling Headphones"
                 class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
+            </div>
+
+            <div>
+              <label for="product-barcode" class="block text-sm font-semibold text-slate-700">
+                Barcode
+              </label>
+              <div class="mt-1 flex items-center gap-2">
+                <div class="relative flex-1">
+                  <ScanBarcode class="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+                  <input
+                    id="product-barcode"
+                    v-model.trim="form.barcode"
+                    type="text"
+                    maxlength="120"
+                    placeholder="e.g. 8901234567890"
+                    class="w-full rounded-lg border border-slate-300 py-2 pr-3 pl-9 font-mono text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+                  >
+                </div>
+                <button
+                  type="button"
+                  class="shrink-0 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+                  @click="generateBarcode"
+                >
+                  Generate
+                </button>
+              </div>
             </div>
 
             <div>
@@ -774,6 +812,7 @@ import {
   Pencil,
   Plus,
   RefreshCw,
+  ScanBarcode,
   Search,
   Trash2,
   Upload,
@@ -859,6 +898,7 @@ const filteredProducts = computed(() => {
     const matchesQuery =
       !query ||
       item.name.toLowerCase().includes(query) ||
+      (item.barcode ?? '').toLowerCase().includes(query) ||
       item.category_name.toLowerCase().includes(query) ||
       unitTypeName.includes(query) ||
       String(item.id).includes(query) ||
@@ -984,6 +1024,7 @@ function nextTempId(): number {
 
 const form = reactive<{
   name: string
+  barcode: string
   image: string
   price: number
   discount: number
@@ -993,6 +1034,7 @@ const form = reactive<{
   option: ProductOption[]
 }>({
   name: '',
+  barcode: '',
   image: '',
   price: 0,
   discount: 0,
@@ -1001,6 +1043,15 @@ const form = reactive<{
   unittype_id: null,
   option: [],
 })
+
+function generateBarcode() {
+  const digits = Array.from({ length: 12 }, (_, idx) =>
+    idx === 0 ? Math.floor(Math.random() * 9) + 1 : Math.floor(Math.random() * 10),
+  )
+  const sum = digits.reduce((acc, d, idx) => acc + d * (idx % 2 === 0 ? 1 : 3), 0)
+  const checkDigit = (10 - (sum % 10)) % 10
+  form.barcode = [...digits, checkDigit].join('')
+}
 
 const availableUnitTypesForForm = computed(() => {
   const active = activeUnitTypes.value
@@ -1125,6 +1176,7 @@ function openCreateModal() {
   editingId.value = null
   modalError.value = ''
   form.name = ''
+  form.barcode = ''
   form.image = ''
   imageError.value = ''
   clearVariantErrors()
@@ -1161,6 +1213,7 @@ function openEditModal(item: ProductDTO) {
   editingId.value = item.id
   modalError.value = ''
   form.name = item.name
+  form.barcode = item.barcode ?? ''
   form.image = item.image
   imageError.value = ''
   clearVariantErrors()
@@ -1258,6 +1311,7 @@ async function saveProduct() {
   try {
     const payload = {
       name: form.name,
+      barcode: form.barcode.trim() ? form.barcode.trim() : null,
       image: form.image,
       price: Number(form.price) || 0,
       discount: Number(form.discount) || 0,

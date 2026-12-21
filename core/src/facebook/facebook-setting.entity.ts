@@ -34,8 +34,14 @@ export class FacebookSetting {
   @Column({ type: 'text', nullable: true })
   app_secret_encrypted!: string | null;
 
-  @Column({ type: 'varchar', length: 20, default: 'v22.0' })
+  @Column({ type: 'varchar', length: 20, default: 'v27.0' })
   graph_api_version!: string;
+
+  @Column({ type: 'boolean', default: false })
+  is_long_lived_token!: boolean;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  token_expires_at!: Date | null;
 
   @Column({ type: 'text', nullable: true })
   default_footer!: string | null;

@@ -140,6 +140,7 @@ describe('ProductService', () => {
     expect(created).toEqual({
       id: 1,
       name: 'Headphones',
+      barcode: null,
       image: 'data:image/png;base64,abc=',
       price: 199,
       discount: 10,
@@ -321,5 +322,59 @@ describe('ProductService', () => {
       product_id: 1,
       default_stock: 0,
     });
+  });
+
+  it('stores barcode and rejects duplicate barcodes on create or update', async () => {
+    const { service, productRepo } = createDeps();
+
+    const stored: Product = {
+      id: 5,
+      name: 'Coca Cola',
+      barcode: '8901234567890',
+      image: 'data:image/png;base64,abc=',
+      price: 15,
+      discount: 0,
+      on_sell: true,
+      category_id: 1,
+      category: { id: 1, name: 'Drink', image: null },
+      unittype_id: 1,
+      variants: [],
+      max_options: [],
+    };
+
+    // No conflict on create, then return stored on reload
+    productRepo.findOne
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(stored);
+
+    const created = await service.create({
+      name: 'Coca Cola',
+      barcode: '8901234567890',
+      image: 'data:image/png;base64,abc=',
+      price: 15,
+      discount: 0,
+      on_sell: true,
+      category_id: 1,
+      unittype_id: 1,
+      option: [],
+    });
+
+    expect(created.barcode).toBe('8901234567890');
+
+    // Duplicate barcode on another product rejects
+    productRepo.findOne.mockResolvedValueOnce(stored);
+    await expect(
+      service.create({
+        name: 'Pepsi',
+        barcode: '8901234567890',
+        image: 'data:image/png;base64,abc=',
+        price: 12,
+        discount: 0,
+        on_sell: true,
+        category_id: 1,
+        unittype_id: 1,
+        option: [],
+      }),
+    ).rejects.toThrow(BadRequestException);
   });
 });

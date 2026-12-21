@@ -234,7 +234,8 @@ describe('FacebookService', () => {
 
     await expect(service.testSavedConnection(1)).rejects.toThrow(BadRequestException);
     expect(stored.last_test_status).toBe('failed');
-    expect(stored.last_test_error).toBe('Invalid OAuth access token.');
+    expect(stored.last_test_error).toContain('Invalid OAuth access token.');
+    expect(stored.last_test_error).toContain('Renew Token');
   });
 
   it('rejects User Access Tokens and Personal Profile IDs in verifyCredentials', async () => {
@@ -478,5 +479,199 @@ describe('FacebookService', () => {
     expect(result.verification.page_category).toBeNull();
     expect(result.setting.last_test_status).toBe('connected');
     expect(result.setting.last_test_error).toBeNull();
+  });
+
+  it('exchanges a short-lived User Token + App ID + App Secret for permanent Page tokens', async () => {
+    const stored: FacebookSetting = {
+      id: 12,
+      name: 'Ads Manager',
+      page_id: '1444871852050266',
+      page_name: 'Ads Manager',
+      page_category: null,
+      page_access_token_encrypted: encryptSecret('EAAG-old-token'),
+      app_id: '112233445566',
+      app_secret_encrypted: encryptSecret('stored_app_secret_123'),
+      graph_api_version: 'v22.0',
+      default_footer: null,
+      is_active: true,
+      is_default: true,
+      last_tested_at: null,
+      last_test_status: null,
+      last_test_error: null,
+      created_at: new Date(),
+      updated_at: new Date(),
+    };
+
+    const repo = {
+      findOne: vi.fn().mockResolvedValue(stored),
+    } as unknown as Repository<FacebookSetting>;
+
+    const fetchMock = vi
+      .fn()
+      // 1st exchange: oauth/access_token -> long-lived user token
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          access_token: 'EAAG-long-lived-user-token',
+          token_type: 'bearer',
+          expires_in: 5184000,
+        }),
+      })
+      // me/accounts with long-lived user token -> permanent Page token
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [
+            {
+              id: '1444871852050266',
+              name: 'Ads Manager',
+              access_token: 'EAAG-permanent-page-token',
+            },
+          ],
+        }),
+      })
+      // 2nd exchange using setting_id fallback for stored app_id & app_secret
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          access_token: 'EAAG-long-lived-user-token-2',
+          token_type: 'bearer',
+          expires_in: 5184000,
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [
+            {
+              id: '1444871852050266',
+              name: 'Ads Manager',
+              access_token: 'EAAG-permanent-page-token-2',
+            },
+          ],
+        }),
+      });
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    const service = new FacebookService(repo);
+
+    await expect(
+      service.generateLongLivedPageTokens({
+        access_token: 'EAAG-short-lived-user-token',
+        graph_api_version: 'v22.0',
+      }),
+    ).rejects.toThrow(BadRequestException);
+
+    const res = await service.generateLongLivedPageTokens({
+      access_token: 'EAAG-short-lived-user-token',
+      app_id: '112233445566',
+      app_secret: 'app_secret_xyz123',
+      graph_api_version: 'v22.0',
+    });
+
+    expect(res.long_lived_user_token).toBe('EAAG-long-lived-user-token');
+    expect(res.expires_in).toBe(5184000);
+    expect(res.pages).toEqual([
+      {
+        page_id: '1444871852050266',
+        page_name: 'Ads Manager',
+        page_category: null,
+        fan_count: null,
+        page_access_token: 'EAAG-permanent-page-token',
+      },
+    ]);
+
+    const resFromSaved = await service.generateLongLivedPageTokens({
+      access_token: 'EAAG-short-lived-user-token',
+      setting_id: 12,
+      graph_api_version: 'v22.0',
+    });
+    expect(resFromSaved.pages[0]?.page_access_token).toBe('EAAG-permanent-page-token-2');
+    expect(fetchMock).toHaveBeenCalledTimes(4);
+  });
+
+  it('renews an expired setting by exchanging a User Token into a Permanent Page Token', async () => {
+    const expiredSetting: FacebookSetting = {
+      id: 15,
+      name: 'Ads Manager',
+      page_id: '1444871852050266',
+      page_name: 'Ads Manager',
+      page_category: null,
+      page_access_token_encrypted: encryptSecret('EAAG-expired-token'),
+      app_id: '112233445566',
+      app_secret_encrypted: encryptSecret('saved_secret_123'),
+      graph_api_version: 'v27.0',
+      default_footer: null,
+      is_long_lived_token: false,
+      token_expires_at: new Date('2025-01-01T00:00:00.000Z'),
+      is_active: true,
+      is_default: true,
+      last_tested_at: new Date(),
+      last_test_status: 'failed',
+      last_test_error: 'Error validating access token: Session has expired.',
+      created_at: new Date(),
+      updated_at: new Date(),
+    };
+
+    const repo = {
+      findOne: vi.fn().mockResolvedValue(expiredSetting),
+      save: vi.fn(async (entity: FacebookSetting) => entity),
+    } as unknown as Repository<FacebookSetting>;
+
+    const fetchMock = vi
+      .fn()
+      // me?fields=id,name -> user token (different ID)
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ id: '999888777666', name: 'Owner' }),
+      })
+      // oauth/access_token -> long-lived user token
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          access_token: 'EAAG-long-lived-user',
+          token_type: 'bearer',
+          expires_in: 5184000,
+        }),
+      })
+      // me/accounts -> permanent Page token
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({
+          data: [
+            {
+              id: '1444871852050266',
+              name: 'Ads Manager',
+              access_token: 'EAAG-new-permanent-page-token',
+            },
+          ],
+        }),
+      });
+
+    vi.stubGlobal('fetch', fetchMock);
+
+    const service = new FacebookService(repo);
+    const result = await service.renewToken(15, {
+      access_token: 'EAAG-fresh-user-token',
+      exchange_long_lived: true,
+    });
+
+    expect(result.exchanged_long_lived).toBe(true);
+    expect(result.expires_in).toBe(5184000);
+    expect(result.setting.last_test_status).toBe('connected');
+    expect(result.setting.last_test_error).toBeNull();
+    expect(result.setting.is_long_lived_token).toBe(true);
+    expect(result.setting.token_expires_at).toBeNull();
+    expect(decryptSecret(expiredSetting.page_access_token_encrypted)).toBe(
+      'EAAG-new-permanent-page-token',
+    );
   });
 });

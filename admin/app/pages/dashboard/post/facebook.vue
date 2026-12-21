@@ -4,21 +4,31 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-          Telegram Post
+          Facebook Post
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Create multi-product Telegram channel posts with live preview and track sent history.
+          Create multi-product Facebook Page posts with live preview and track sent history.
         </p>
       </div>
 
       <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
         <NuxtLink
-          to="/settings/telegram"
+          to="/dashboard/settings/facebook"
           class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
         >
           <Settings class="h-4 w-4" />
-          <span>Bot Settings</span>
+          <span>Page Settings</span>
         </NuxtLink>
+
+        <button
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-sm font-semibold text-indigo-700 shadow-xs transition hover:bg-indigo-100 disabled:opacity-60"
+          :disabled="isSyncingPage"
+          @click="handleSyncPageFeed"
+        >
+          <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isSyncingPage }" />
+          <span>{{ isSyncingPage ? 'Syncing...' : 'Sync Page Posts' }}</span>
+        </button>
 
         <button
           type="button"
@@ -36,32 +46,32 @@
           @click="openCreateModal"
         >
           <Plus class="h-4 w-4" />
-          <span>New Telegram Post</span>
+          <span>New Facebook Post</span>
         </button>
       </div>
     </div>
 
-    <!-- Missing Active Bot Warning -->
+    <!-- Missing Active Page Warning -->
     <div
-      v-if="!isLoadingSettings && activeChannels.length === 0"
+      v-if="!isLoadingSettings && activePages.length === 0"
       class="flex flex-col gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 sm:flex-row sm:items-center sm:justify-between"
       role="alert"
     >
       <div class="flex items-start gap-3">
         <AlertTriangle class="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
         <div>
-          <p class="text-sm font-bold text-amber-900">No active Telegram bot configured</p>
+          <p class="text-sm font-bold text-amber-900">No active Facebook Page configured</p>
           <p class="mt-0.5 text-xs text-amber-800">
-            Configure and activate at least one Telegram Bot & Channel in Settings before posting products.
+            Configure and activate at least one Facebook Page ID &amp; Page Access Token in Settings before posting products.
           </p>
         </div>
       </div>
 
       <NuxtLink
-        to="/settings/telegram"
+        to="/dashboard/settings/facebook"
         class="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-700 sm:self-auto"
       >
-        <span>Configure Telegram Bot</span>
+        <span>Configure Facebook Page</span>
       </NuxtLink>
     </div>
 
@@ -127,11 +137,11 @@
             <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
               <th class="w-16 px-5 py-3.5">ID</th>
               <th class="px-4 py-3.5">Products</th>
-              <th class="px-4 py-3.5">Channel</th>
-              <th class="px-4 py-3.5">Caption</th>
-              <th class="w-24 px-4 py-3.5">Photos</th>
+              <th class="px-4 py-3.5">Facebook Page</th>
+              <th class="px-4 py-3.5">Message</th>
+              <th class="w-48 px-4 py-3.5 whitespace-nowrap">Likes · Sells</th>
               <th class="w-44 px-4 py-3.5">Status</th>
-              <th class="w-36 px-5 py-3.5 text-right">Actions</th>
+              <th class="w-48 px-5 py-3.5 text-right">Actions</th>
             </tr>
           </thead>
 
@@ -172,18 +182,37 @@
               </td>
 
               <td class="px-4 py-3.5">
-                <p class="font-mono text-xs font-semibold text-slate-800">{{ item.channel_id }}</p>
-                <p v-if="item.channel_title" class="text-[11px] text-slate-500">{{ item.channel_title }}</p>
+                <p class="font-mono text-xs font-semibold text-slate-800">{{ item.page_id }}</p>
+                <p v-if="item.page_name" class="text-[11px] text-slate-500">{{ item.page_name }}</p>
               </td>
 
               <td class="px-4 py-3.5">
-                <p class="max-w-xs truncate text-xs text-slate-600" :title="item.caption">
-                  {{ stripFormatting(item.caption) }}
+                <p class="max-w-xs truncate text-xs text-slate-600" :title="item.message">
+                  {{ item.message.replace(/\s+/g, ' ').trim() }}
+                </p>
+                <p class="mt-0.5 text-[11px] text-slate-400 tabular-nums">
+                  {{ item.image_count }} media
                 </p>
               </td>
 
-              <td class="px-4 py-3.5 text-xs font-medium text-slate-700 tabular-nums">
-                {{ item.image_count }}
+              <td class="px-4 py-3.5">
+                <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
+                  <span class="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-sky-700" title="Likes">
+                    <ThumbsUp class="h-3 w-3" />
+                    {{ item.likes_count ?? 0 }}
+                  </span>
+                  <span class="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-1.5 py-0.5 text-indigo-700" title="Comments">
+                    <MessageSquare class="h-3 w-3" />
+                    {{ item.comments_count ?? 0 }}
+                  </span>
+                  <span class="inline-flex items-center gap-1 rounded-md bg-violet-50 px-1.5 py-0.5 text-violet-700" title="Shares">
+                    <Share2 class="h-3 w-3" />
+                    {{ item.shares_count ?? 0 }}
+                  </span>
+                </div>
+                <p class="mt-1 text-[11px] font-medium text-emerald-700 tabular-nums">
+                  Sells: {{ formatCurrency(item.sell_stats?.revenue ?? 0) }} ({{ item.sell_stats?.units_sold ?? 0 }} sold)
+                </p>
               </td>
 
               <td class="px-4 py-3.5">
@@ -191,8 +220,8 @@
                   <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                     <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" />
                     Sent
-                    <span v-if="item.telegram_message_id" class="font-mono text-[10px]">
-                      #{{ item.telegram_message_id }}
+                    <span v-if="item.facebook_post_id" class="font-mono text-[10px]">
+                      #{{ item.facebook_post_id }}
                     </span>
                   </span>
                   <p v-if="item.sent_at" class="text-[11px] text-slate-400">
@@ -217,6 +246,25 @@
 
               <td class="px-5 py-3.5 text-right">
                 <div class="inline-flex items-center justify-end gap-1.5">
+                  <button
+                    v-if="item.status === 'sent' && item.facebook_post_id"
+                    type="button"
+                    class="rounded-lg border border-indigo-200 bg-indigo-50 p-1.5 text-indigo-700 transition hover:bg-indigo-100"
+                    title="View likes, sells & reply to comments"
+                    aria-label="View engagement and reply"
+                    @click="openEngagementModal(item)"
+                  >
+                    <MessageSquare class="h-4 w-4" />
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
+                    title="Preview old post"
+                    aria-label="Preview old post"
+                    @click="openPreviewModal(item)"
+                  >
+                    <Eye class="h-4 w-4" />
+                  </button>
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700"
@@ -251,9 +299,9 @@
 
             <tr v-if="!isLoadingPosts && filteredPosts.length === 0">
               <td colspan="7" class="px-5 py-12 text-center">
-                <p class="text-sm font-medium text-slate-600">No Telegram posts sent yet</p>
+                <p class="text-sm font-medium text-slate-600">No Facebook posts sent yet</p>
                 <p class="mt-1 text-xs text-slate-400">
-                  Click "New Telegram Post" to select products, preview, and publish to your channel.
+                  Click "New Facebook Post" to select products, preview, and publish to your Facebook Page.
                 </p>
               </td>
             </tr>
@@ -274,18 +322,18 @@
       class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/55 p-3 backdrop-blur-[1px] sm:p-5"
       role="dialog"
       aria-modal="true"
-      aria-labelledby="telegram-post-modal-title"
+      aria-labelledby="facebook-post-modal-title"
       @click.self="closeModal"
     >
       <div class="flex max-h-[92vh] w-full max-w-6xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xl">
         <!-- Modal Header -->
         <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
-            <h2 id="telegram-post-modal-title" class="text-lg font-bold text-slate-900">
-              New Telegram Post
+            <h2 id="facebook-post-modal-title" class="text-lg font-bold text-slate-900">
+              New Facebook Post
             </h2>
             <p class="text-xs text-slate-500">
-              Select one or many products on the left and inspect the live Telegram preview on the right.
+              Select one or many products on the left and inspect the live Facebook Page preview on the right.
             </p>
           </div>
           <button
@@ -303,7 +351,7 @@
           class="grid min-h-0 flex-1 grid-cols-1 overflow-hidden lg:grid-cols-12"
           @submit.prevent="handlePublish"
         >
-          <!-- Left Side: Channel, Multi-Product Picker, Photos, Caption -->
+          <!-- Left Side: Page, Multi-Product Picker, Media, Message -->
           <div class="min-h-0 space-y-5 overflow-y-auto p-6 lg:col-span-7 lg:border-r lg:border-slate-200">
             <div
               v-if="modalError"
@@ -313,37 +361,36 @@
               {{ modalError }}
             </div>
 
-            <!-- Target Channel & Parse Mode -->
-            <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
-              <div class="sm:col-span-2">
-                <label for="post-channel" class="block text-sm font-semibold text-slate-700">
-                  Telegram Channel
+            <!-- Target Page & Optional Store Link -->
+            <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <div>
+                <label for="fb-post-page" class="block text-sm font-semibold text-slate-700">
+                  Target Facebook Page
                 </label>
                 <select
-                  id="post-channel"
+                  id="fb-post-page"
                   v-model="selectedSettingId"
                   required
                   class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                 >
-                  <option :value="null" disabled>Select active channel...</option>
-                  <option v-for="ch in activeChannels" :key="ch.id" :value="ch.id">
-                    {{ ch.name }} ({{ ch.channel_title || ch.channel_id }}){{ ch.is_default ? ' ★' : '' }}
+                  <option :value="null" disabled>Select Facebook Page...</option>
+                  <option v-for="page in activePages" :key="page.id" :value="page.id">
+                    {{ page.name }} ({{ page.page_name || page.page_id }}){{ page.is_default ? ' ★' : '' }}
                   </option>
                 </select>
               </div>
 
               <div>
-                <label for="post-parse-mode" class="block text-sm font-semibold text-slate-700">
-                  Parse Mode
+                <label for="fb-post-link" class="block text-sm font-semibold text-slate-700">
+                  Order / Store Link <span class="text-xs font-normal text-slate-400">(Optional)</span>
                 </label>
-                <select
-                  id="post-parse-mode"
-                  v-model="selectedParseMode"
-                  class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+                <input
+                  id="fb-post-link"
+                  v-model.trim="form.link"
+                  type="url"
+                  placeholder="https://your-shop.com/order"
+                  class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                 >
-                  <option value="HTML">HTML</option>
-                  <option value="MarkdownV2">MarkdownV2</option>
-                </select>
               </div>
             </div>
 
@@ -456,7 +503,7 @@
               </div>
             </div>
 
-            <!-- Image Picker across selected products + local uploads -->
+            <!-- Media Picker (Photos & Video) across selected products + local uploads -->
             <div
               class="space-y-2 rounded-xl border border-dashed p-3 transition"
               :class="isDraggingImages ? 'border-indigo-500 bg-indigo-50/50' : 'border-slate-200 bg-slate-50/40'"
@@ -472,22 +519,37 @@
                 class="hidden"
                 @change="handleLocalImagesChange"
               >
+              <input
+                ref="localVideoInputRef"
+                type="file"
+                accept="video/mp4,video/quicktime,video/webm,video/x-m4v,video/*"
+                class="hidden"
+                @change="handleLocalImagesChange"
+              >
 
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-sm font-semibold text-slate-700">
-                  Photos to Send
+                  Media to Send
                   <span class="ml-1 text-xs font-normal text-slate-500">
                     ({{ selectedImages.length }} / 10 selected)
                   </span>
                 </span>
-                <div class="flex items-center gap-2 text-xs">
+                <div class="flex flex-wrap items-center gap-2 text-xs">
                   <button
                     type="button"
                     class="inline-flex items-center gap-1 rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 font-semibold text-indigo-700 transition hover:bg-indigo-100"
                     @click="triggerLocalImagePicker"
                   >
-                    <Upload class="h-3 w-3" />
-                    <span>Upload Image</span>
+                    <ImagePlus class="h-3 w-3" />
+                    <span>Upload Photo</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 rounded-md border border-violet-200 bg-violet-50 px-2 py-1 font-semibold text-violet-700 transition hover:bg-violet-100"
+                    @click="triggerLocalVideoPicker"
+                  >
+                    <Video class="h-3 w-3" />
+                    <span>Upload Video</span>
                   </button>
                   <button
                     type="button"
@@ -524,7 +586,23 @@
                     :title="imgItem.label"
                     @click="toggleImageSelection(imgItem.url)"
                   >
+                    <template v-if="isVideoMedia(imgItem.url)">
+                      <video
+                        :src="imgItem.url"
+                        muted
+                        playsinline
+                        preload="metadata"
+                        class="h-full w-full bg-slate-900 object-cover"
+                      />
+                      <span class="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-900/30">
+                        <Play class="h-4 w-4 fill-white text-white drop-shadow" />
+                      </span>
+                      <span class="pointer-events-none absolute bottom-0.5 left-0.5 rounded bg-slate-900/80 px-1 text-[8px] font-bold text-white">
+                        VDO
+                      </span>
+                    </template>
                     <img
+                      v-else
                       :src="imgItem.url"
                       :alt="imgItem.label"
                       class="h-full w-full object-cover"
@@ -541,8 +619,8 @@
                     v-if="imgItem.isLocal"
                     type="button"
                     class="absolute -top-1.5 -left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-white shadow-xs transition hover:bg-rose-700"
-                    title="Remove uploaded image"
-                    aria-label="Remove uploaded image"
+                    title="Remove uploaded media"
+                    aria-label="Remove uploaded media"
                     @click.stop="removeLocalImage(imgItem.url)"
                   >
                     <X class="h-2.5 w-2.5" />
@@ -552,20 +630,34 @@
                 <button
                   type="button"
                   class="flex h-14 w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-slate-300 bg-white text-slate-500 transition hover:border-indigo-400 hover:bg-indigo-50/40 hover:text-indigo-600"
-                  title="Upload images from your computer"
-                  aria-label="Upload images from local machine"
+                  title="Upload photos from your computer"
+                  aria-label="Upload photos from local machine"
                   @click="triggerLocalImagePicker"
                 >
                   <Upload class="h-4 w-4" />
-                  <span class="text-[10px] font-semibold">Add</span>
+                  <span class="text-[10px] font-semibold">Photo</span>
+                </button>
+
+                <button
+                  type="button"
+                  class="flex h-14 w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-violet-300 bg-white text-violet-600 transition hover:border-violet-400 hover:bg-violet-50/50"
+                  title="Upload video from your computer"
+                  aria-label="Upload video from local machine"
+                  @click="triggerLocalVideoPicker"
+                >
+                  <Video class="h-4 w-4" />
+                  <span class="text-[10px] font-semibold">Video</span>
                 </button>
               </div>
 
-              <p v-if="uploadImageError" class="text-[11px] font-medium text-red-600">
+              <p v-if="hasInvalidMediaMix" class="text-[11px] font-medium text-red-600">
+                Facebook allows either 1 video post OR up to 10 photos per post. Deselect extra items before publishing.
+              </p>
+              <p v-else-if="uploadImageError" class="text-[11px] font-medium text-red-600">
                 {{ uploadImageError }}
               </p>
               <p v-else class="text-[11px] text-slate-400">
-                Click or drag &amp; drop PNG, JPG, WEBP images (max 5 MB each, up to 10 photos total).
+                Click or drag &amp; drop images (PNG, JPG, WEBP, max 5 MB, up to 10 photos) or a video (MP4, MOV, WEBM, max 45 MB).
               </p>
             </div>
 
@@ -573,15 +665,15 @@
             <div v-if="selectedProducts.length > 0" class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Auto-Fill Caption Fields
+                  Auto-Fill Message Fields
                 </span>
                 <button
                   type="button"
                   class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:text-indigo-700"
-                  @click="regenerateCaption"
+                  @click="regenerateMessage"
                 >
                   <RefreshCw class="h-3 w-3" />
-                  <span>Regenerate Caption</span>
+                  <span>Regenerate Message</span>
                 </button>
               </div>
 
@@ -604,197 +696,144 @@
                 </label>
                 <label class="inline-flex cursor-pointer items-center gap-1.5">
                   <input v-model="templateOptions.includeFooter" type="checkbox" class="rounded border-slate-300 text-indigo-600">
-                  <span>Bot Footer</span>
+                  <span>Page Footer</span>
                 </label>
               </div>
             </div>
 
-            <!-- Caption Editor -->
+            <!-- Message Editor -->
             <div>
               <div class="flex items-center justify-between">
-                <label for="post-caption" class="block text-sm font-semibold text-slate-700">
-                  Caption / Message
+                <label for="fb-post-message" class="block text-sm font-semibold text-slate-700">
+                  Post Message
                 </label>
-                <span
-                  class="text-xs font-semibold tabular-nums"
-                  :class="isCaptionTooLong ? 'text-red-600' : 'text-slate-400'"
-                >
-                  {{ form.caption.length }} / {{ maxCaptionLength }}
+                <span class="text-xs font-semibold text-slate-400 tabular-nums">
+                  {{ form.message.length }} chars
                 </span>
               </div>
 
               <textarea
-                id="post-caption"
-                v-model="form.caption"
+                id="fb-post-message"
+                v-model="form.message"
                 rows="6"
                 required
-                placeholder="Select products above or write your Telegram channel caption..."
-                class="mt-1 w-full rounded-xl border px-3.5 py-2.5 font-mono text-xs leading-relaxed text-slate-900 focus:outline-none focus:ring-2"
-                :class="
-                  isCaptionTooLong
-                    ? 'border-red-400 focus:border-red-600 focus:ring-red-600/15'
-                    : 'border-slate-300 focus:border-indigo-600 focus:ring-indigo-600/15'
-                "
-                @input="hasManualCaptionEdit = true"
+                placeholder="Select products above or write your Facebook Page post message..."
+                class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+                @input="hasManualMessageEdit = true"
               />
-              <p class="mt-1 text-[11px] text-slate-500">
-                <template v-if="selectedParseMode === 'HTML'">
-                  HTML tags:
-                  <code class="rounded bg-slate-100 px-1">&lt;b&gt;bold&lt;/b&gt;</code>,
-                  <code class="rounded bg-slate-100 px-1">&lt;s&gt;strike&lt;/s&gt;</code>,
-                  <code class="rounded bg-slate-100 px-1">&lt;i&gt;italic&lt;/i&gt;</code>.
-                </template>
-                <template v-else>
-                  MarkdownV2 formatting:
-                  <code class="rounded bg-slate-100 px-1">*bold*</code>,
-                  <code class="rounded bg-slate-100 px-1">~strike~</code>,
-                  <code class="rounded bg-slate-100 px-1">_italic_</code>
-                  (reserved characters like <code class="rounded bg-slate-100 px-1">- = . ( )</code> are escaped automatically).
-                </template>
-                <span v-if="isCaptionTooLong" class="ml-1 font-semibold text-red-600">
-                  Exceeds {{ maxCaptionLength }}-character limit.
-                </span>
-              </p>
-            </div>
-
-            <!-- Optional Inline Button -->
-            <div class="rounded-xl border border-slate-200 p-3.5">
-              <p class="text-sm font-semibold text-slate-700">
-                Inline Action Button <span class="font-normal text-slate-400">(Optional)</span>
-              </p>
-              <p class="text-xs text-slate-500">
-                {{
-                  selectedImages.length > 1
-                    ? 'Unavailable with 2+ photos (Telegram supports buttons on 0 or 1 photo).'
-                    : 'Adds a clickable URL button directly below the post.'
-                }}
-              </p>
-
-              <div class="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                <input
-                  v-model.trim="form.button_text"
-                  type="text"
-                  :disabled="selectedImages.length > 1"
-                  placeholder="Button label (e.g. Order Now)"
-                  aria-label="Button label"
-                  class="rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400"
-                >
-                <input
-                  v-model.trim="form.button_url"
-                  type="url"
-                  :disabled="selectedImages.length > 1"
-                  placeholder="https://t.me/your_shop"
-                  aria-label="Button URL"
-                  class="rounded-lg border border-slate-300 px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none disabled:bg-slate-100 disabled:text-slate-400"
-                >
-              </div>
             </div>
           </div>
 
-          <!-- Right Side: Live Telegram Channel Preview -->
+          <!-- Right Side: Live Facebook Page Preview -->
           <div class="flex min-h-0 flex-col bg-slate-50/70 lg:col-span-5">
             <div class="min-h-0 flex-1 overflow-y-auto p-5">
               <div class="mb-3 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <Eye class="h-4 w-4 text-indigo-600" />
-                  <h3 class="text-sm font-bold text-slate-900">Live Telegram Preview</h3>
+                  <h3 class="text-sm font-bold text-slate-900">Live Facebook Preview</h3>
                 </div>
-                <span class="rounded-full bg-sky-100 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700">
-                  {{ selectedImages.length > 1 ? `Album (${selectedImages.length} photos)` : selectedImages.length === 1 ? 'Single Photo' : 'Text Post' }}
+                <span class="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                  {{ previewMediaBadgeLabel }}
                 </span>
               </div>
 
-              <!-- Telegram Mock Chat Canvas -->
-              <div class="overflow-hidden rounded-2xl border border-slate-200 bg-[#e6ebee] shadow-xs">
-                <!-- Channel Header -->
-                <div class="flex items-center gap-3 border-b border-slate-200/80 bg-white px-4 py-2.5">
-                  <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-sky-500 text-xs font-bold text-white">
-                    {{ channelInitials }}
+              <!-- Facebook Post Mock Card -->
+              <div class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+                <!-- Page Header -->
+                <div class="flex items-center gap-3 px-4 py-3">
+                  <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-600 text-xs font-bold text-white">
+                    {{ pageInitials }}
                   </div>
                   <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-bold text-slate-900">
-                      {{ selectedChannel?.channel_title || selectedChannel?.name || 'Telegram Channel' }}
+                      {{ selectedPage?.page_name || selectedPage?.name || 'Facebook Page' }}
                     </p>
-                    <p class="truncate text-[11px] text-slate-500">
-                      {{ selectedChannel?.channel_id || '@channel' }}
-                      <span v-if="selectedChannel?.bot_username"> · via {{ selectedChannel.bot_username }}</span>
+                    <p class="truncate text-[11px] text-slate-400">
+                      Just now · Public
+                      <span v-if="selectedPage?.page_id"> · ID {{ selectedPage.page_id }}</span>
                     </p>
                   </div>
                 </div>
 
-                <!-- Message Bubble -->
-                <div class="p-4">
-                  <div class="overflow-hidden rounded-2xl rounded-tl-sm bg-white shadow-sm">
-                    <!-- Single Image Preview -->
-                    <div v-if="selectedImages.length === 1" class="max-h-64 overflow-hidden bg-slate-100">
-                      <img
-                        :src="selectedImages[0]"
-                        alt="Telegram post preview"
-                        class="h-full max-h-64 w-full object-cover"
-                      >
-                    </div>
+                <!-- Post Text -->
+                <div class="px-4 pb-3">
+                  <p v-if="form.message" class="break-words whitespace-pre-line text-[13px] leading-relaxed text-slate-800">
+                    {{ form.message }}
+                  </p>
+                  <p v-else class="text-xs italic text-slate-400">
+                    Select products on the left to preview your Facebook Page post...
+                  </p>
+                </div>
 
-                    <!-- Multi Image Grid Preview -->
-                    <div
-                      v-else-if="selectedImages.length > 1"
-                      class="grid grid-cols-2 gap-0.5 bg-slate-200"
-                    >
-                      <div
-                        v-for="(img, idx) in selectedImages.slice(0, 4)"
-                        :key="`preview-${idx}`"
-                        class="relative aspect-square overflow-hidden bg-slate-100"
-                      >
-                        <img
-                          :src="img"
-                          :alt="`Preview image ${idx + 1}`"
-                          class="h-full w-full object-cover"
-                        >
-                        <div
-                          v-if="idx === 3 && selectedImages.length > 4"
-                          class="absolute inset-0 flex items-center justify-center bg-slate-900/55 text-lg font-bold text-white"
-                        >
-                          +{{ selectedImages.length - 4 }}
-                        </div>
-                      </div>
-                    </div>
+                <!-- Optional Link Preview Bar -->
+                <a
+                  v-if="showPreviewLink"
+                  :href="form.link"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="flex items-center justify-between gap-2 border-t border-slate-100 bg-slate-50 px-4 py-2 text-xs text-indigo-700 transition hover:bg-indigo-50/70"
+                >
+                  <span class="truncate font-medium">{{ form.link }}</span>
+                  <ExternalLink class="h-3.5 w-3.5 shrink-0" />
+                </a>
 
-                    <!-- Caption Preview -->
-                    <div class="space-y-2 p-3.5">
-                      <!-- eslint-disable-next-line vue/no-v-html -->
-                      <div
-                        v-if="form.caption"
-                        class="break-words text-[13px] leading-relaxed text-slate-800 [&_a]:text-sky-600 [&_a]:underline [&_code]:rounded [&_code]:bg-slate-100 [&_code]:px-1 [&_code]:font-mono [&_code]:text-xs [&_s]:text-slate-400"
-                        v-html="renderedCaptionPreview"
+                <!-- Single Media Preview (Photo or Video) -->
+                <div v-if="selectedImages.length === 1" class="max-h-72 overflow-hidden border-t border-slate-100 bg-slate-900">
+                  <video
+                    v-if="isVideoMedia(selectedImages[0]!)"
+                    :src="selectedImages[0]"
+                    controls
+                    playsinline
+                    class="h-full max-h-72 w-full bg-black object-contain"
+                  />
+                  <img
+                    v-else
+                    :src="selectedImages[0]"
+                    alt="Facebook post preview"
+                    class="h-full max-h-72 w-full bg-slate-100 object-cover"
+                  >
+                </div>
+
+                <!-- Multi Photo Grid Preview -->
+                <div
+                  v-else-if="selectedImages.length > 1"
+                  class="grid grid-cols-2 gap-0.5 border-t border-slate-100 bg-slate-200"
+                >
+                  <div
+                    v-for="(mediaUrl, idx) in selectedImages.slice(0, 4)"
+                    :key="`preview-${idx}`"
+                    class="relative aspect-square overflow-hidden bg-slate-100"
+                  >
+                    <template v-if="isVideoMedia(mediaUrl)">
+                      <video
+                        :src="mediaUrl"
+                        muted
+                        playsinline
+                        preload="metadata"
+                        class="h-full w-full bg-slate-900 object-cover"
                       />
-                      <p v-else class="text-xs italic text-slate-400">
-                        Select products on the left to preview your Telegram post...
-                      </p>
-
-                      <div class="flex items-center justify-end gap-1.5 text-[10px] text-slate-400">
-                        <Eye class="h-3 w-3" />
-                        <span>Preview</span>
-                        <span>·</span>
-                        <span>{{ previewTime }}</span>
-                      </div>
+                      <span class="pointer-events-none absolute inset-0 flex items-center justify-center bg-slate-900/25">
+                        <Play class="h-7 w-7 fill-white text-white drop-shadow" />
+                      </span>
+                    </template>
+                    <img
+                      v-else
+                      :src="mediaUrl"
+                      :alt="`Preview media ${idx + 1}`"
+                      class="h-full w-full object-cover"
+                    >
+                    <div
+                      v-if="idx === 3 && selectedImages.length > 4"
+                      class="absolute inset-0 flex items-center justify-center bg-slate-900/55 text-lg font-bold text-white"
+                    >
+                      +{{ selectedImages.length - 4 }}
                     </div>
                   </div>
-
-                  <!-- Inline Keyboard Button Preview -->
-                  <a
-                    v-if="showPreviewButton"
-                    :href="form.button_url"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="mt-1.5 flex w-full items-center justify-center gap-1.5 rounded-xl bg-slate-900/75 px-4 py-2 text-xs font-semibold text-white backdrop-blur transition hover:bg-slate-900/90"
-                  >
-                    <span>{{ form.button_text }}</span>
-                    <ExternalLink class="h-3 w-3" />
-                  </a>
                 </div>
               </div>
             </div>
 
-            <!-- Modal Footer inside Right Column (Bottom Bar across modal) -->
+            <!-- Modal Footer inside Right Column -->
             <div class="flex items-center justify-end gap-2.5 border-t border-slate-200 bg-white px-5 py-4">
               <button
                 type="button"
@@ -809,7 +848,7 @@
                 :disabled="!canSubmit"
               >
                 <Send class="h-4 w-4" />
-                <span>{{ isPublishing ? 'Sending...' : 'Send to Telegram' }}</span>
+                <span>{{ isPublishing ? 'Publishing...' : 'Publish to Facebook' }}</span>
               </button>
             </div>
           </div>
@@ -817,11 +856,42 @@
       </div>
     </div>
 
+    <!-- Old Post Preview Modal -->
+    <PostPreviewModal
+      :open="Boolean(previewSummary)"
+      platform="facebook"
+      :title="previewSummary?.product_name ?? ''"
+      :subtitle="previewSummary ? `Log #${previewSummary.id}` : ''"
+      :author-title="previewSummary?.page_name || previewSummary?.page_id || 'Facebook Page'"
+      :message="previewSummary?.message ?? ''"
+      :media="previewMedia"
+      :loading="isLoadingPreview"
+      :error="previewError"
+      :status="previewSummary?.status ?? 'sent'"
+      :external-id="previewSummary?.facebook_post_id ?? null"
+      :sent-at="previewSummary?.sent_at ?? previewSummary?.created_at ?? null"
+      :link="previewSummary?.link ?? null"
+      :likes-count="previewSummary?.likes_count"
+      :comments-count="previewSummary?.comments_count"
+      :shares-count="previewSummary?.shares_count"
+      :sell-stats="previewSummary?.sell_stats"
+      :show-reuse="true"
+      @close="closePreviewModal"
+      @reuse="reuseFromPreview"
+    />
+
+    <!-- Engagement, Sells & Comments Modal -->
+    <FacebookEngagementModal
+      :open="Boolean(engagementPost)"
+      :post="engagementPost"
+      @close="engagementPostId = null"
+    />
+
     <!-- Delete Confirmation Modal -->
     <ConfirmModal
       :open="Boolean(pendingDelete)"
       title="Delete Post Log"
-      :message="`Remove post log #${pendingDelete?.id ?? ''} (${pendingDelete?.product_name ?? ''}) from history?`"
+      :message="`Remove Facebook post log #${pendingDelete?.id ?? ''} (${pendingDelete?.product_name ?? ''}) from history?`"
       confirm-text="Delete"
       cancel-text="Cancel"
       variant="danger"
@@ -838,32 +908,40 @@ import {
   ExternalLink,
   Eye,
   ImageOff,
+  ImagePlus,
+  MessageSquare,
+  Play,
   Plus,
   RefreshCw,
   RotateCw,
   Search,
   Send,
   Settings,
+  Share2,
+  ThumbsUp,
   Trash2,
   Upload,
+  Video,
   X,
 } from '@lucide/vue'
+import type { FacebookPostRecord } from '~/composables/useFacebookPosts'
+import type { ProductDTO } from '~/composables/useProducts'
 
 definePageMeta({
   layout: 'default',
   middleware: 'auth',
-  title: 'Telegram Post',
+  title: 'Facebook Post',
 })
 
 useHead({
-  title: 'Telegram Post | Ads Management',
+  title: 'Facebook Post | Ads Management',
 })
 
 const {
-  settings: telegramSettings,
+  settings: facebookSettings,
   isLoading: isLoadingSettings,
-  fetchTelegramSettings,
-} = useTelegramSettings()
+  fetchFacebookSettings,
+} = useFacebookSettings()
 
 const {
   products,
@@ -876,15 +954,18 @@ const { fetchUnitTypes, findUnitTypeById } = useUnitTypes()
 const {
   posts,
   isLoading: isLoadingPosts,
-  fetchTelegramPosts,
-  publishToTelegram,
-  retryTelegramPost,
-  deleteTelegramPost,
-} = useTelegramPosts()
+  fetchFacebookPosts,
+  fetchFacebookPostDetail,
+  publishToFacebook,
+  retryFacebookPost,
+  deleteFacebookPost,
+  syncFacebookPagePosts,
+} = useFacebookPosts()
 
 const isPageLoading = computed(
   () => isLoadingSettings.value || isLoadingProducts.value || isLoadingPosts.value,
 )
+const isSyncingPage = ref(false)
 
 const pageError = ref('')
 const pageSuccess = ref('')
@@ -893,14 +974,13 @@ const isModalOpen = ref(false)
 const isPublishing = ref(false)
 const busyPostId = ref<number | null>(null)
 
-const activeChannels = computed(() => telegramSettings.value.filter((item) => item.is_active))
+const activePages = computed(() => facebookSettings.value.filter((item) => item.is_active))
 const selectedSettingId = ref<number | null>(null)
-const selectedParseMode = ref<TelegramParseMode>('HTML')
 const selectedProductIds = ref<number[]>([])
 const productSearch = ref('')
 
-const selectedChannel = computed(
-  () => activeChannels.value.find((ch) => ch.id === selectedSettingId.value) ?? null,
+const selectedPage = computed(
+  () => activePages.value.find((page) => page.id === selectedSettingId.value) ?? null,
 )
 
 const filteredCatalogProducts = computed(() => {
@@ -923,8 +1003,15 @@ const selectedProducts = computed(() => {
 
 const customUploadedImages = ref<Array<{ url: string; label: string }>>([])
 const localImageInputRef = ref<HTMLInputElement | null>(null)
+const localVideoInputRef = ref<HTMLInputElement | null>(null)
 const isDraggingImages = ref(false)
 const uploadImageError = ref('')
+
+function isVideoMedia(url: string): boolean {
+  const trimmed = url.trim()
+  if (trimmed.startsWith('data:video/')) return true
+  return /\.(mp4|mov|webm|m4v|mkv)(\?|#|$)/i.test(trimmed)
+}
 
 const availableImages = computed<Array<{ url: string; label: string; isLocal?: boolean }>>(() => {
   const seen = new Set<string>()
@@ -956,7 +1043,7 @@ const availableImages = computed<Array<{ url: string; label: string; isLocal?: b
 })
 
 const selectedImages = ref<string[]>([])
-const hasManualCaptionEdit = ref(false)
+const hasManualMessageEdit = ref(false)
 
 const templateOptions = reactive({
   includeCategory: true,
@@ -967,43 +1054,48 @@ const templateOptions = reactive({
 })
 
 const form = reactive({
-  caption: '',
-  button_text: '',
-  button_url: '',
+  message: '',
+  link: '',
 })
 
-const maxCaptionLength = computed(() => (selectedImages.value.length > 0 ? 1024 : 4096))
-const isCaptionTooLong = computed(() => form.caption.length > maxCaptionLength.value)
-
-const showPreviewButton = computed(
+const hasInvalidMediaMix = computed(
   () =>
-    selectedImages.value.length <= 1 &&
-    Boolean(form.button_text.trim()) &&
-    /^https?:\/\//i.test(form.button_url.trim()),
+    selectedImages.value.length > 1 &&
+    selectedImages.value.some((url) => isVideoMedia(url)),
 )
+
+const previewMediaBadgeLabel = computed(() => {
+  if (selectedImages.value.length === 0) return 'Text Post'
+  if (selectedImages.value.length === 1) {
+    return isVideoMedia(selectedImages.value[0]!) ? 'Single Video' : 'Single Photo'
+  }
+  const videoCount = selectedImages.value.filter((u) => isVideoMedia(u)).length
+  const photoCount = selectedImages.value.length - videoCount
+  const parts: string[] = []
+  if (photoCount > 0) parts.push(`${photoCount} photo${photoCount === 1 ? '' : 's'}`)
+  if (videoCount > 0) parts.push(`${videoCount} video${videoCount === 1 ? '' : 's'}`)
+  return `Album (${parts.join(', ')})`
+})
+
+const showPreviewLink = computed(() => /^https?:\/\//i.test(form.link.trim()))
 
 const canSubmit = computed(
   () =>
     Boolean(selectedSettingId.value) &&
     selectedProductIds.value.length > 0 &&
-    Boolean(form.caption.trim()) &&
-    !isCaptionTooLong.value &&
+    Boolean(form.message.trim()) &&
+    !hasInvalidMediaMix.value &&
     !isPublishing.value,
 )
 
-const channelInitials = computed(() => {
-  const name = selectedChannel.value?.channel_title || selectedChannel.value?.name || 'TG'
+const pageInitials = computed(() => {
+  const name = selectedPage.value?.page_name || selectedPage.value?.name || 'FB'
   return name
     .split(/\s+/)
     .slice(0, 2)
     .map((part) => part[0] ?? '')
     .join('')
     .toUpperCase()
-})
-
-const previewTime = computed(() => {
-  const now = new Date()
-  return now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
 })
 
 function discountedPrice(price: number, discount: number): number {
@@ -1019,88 +1111,28 @@ function formatCurrency(value: number): string {
   }).format(value)
 }
 
-function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-}
-
-function escapeMarkdownV2(text: string): string {
-  return text.replace(/([_*[\]()~`>#+\-=|{}.!\\])/g, '\\$1')
-}
-
-function renderSafeTelegramHtml(raw: string): string {
-  let html = escapeHtml(raw)
-  const simpleTags = ['b', 'strong', 'i', 'em', 'u', 's', 'code', 'pre']
-  for (const tag of simpleTags) {
-    const openRe = new RegExp(`&lt;${tag}&gt;`, 'gi')
-    const closeRe = new RegExp(`&lt;/${tag}&gt;`, 'gi')
-    html = html.replace(openRe, `<${tag}>`).replace(closeRe, `</${tag}>`)
-  }
-  html = html.replace(
-    /&lt;a\s+href=(?:&quot;|&#39;|"|')(https?:\/\/[^\s"'<>]+)(?:&quot;|&#39;|"|')\s*&gt;([\s\S]*?)&lt;\/a&gt;/gi,
-    '<a href="$1" target="_blank" rel="noopener noreferrer">$2</a>',
-  )
-  return html.replace(/\r?\n/g, '<br>')
-}
-
-function renderMarkdownV2Preview(raw: string): string {
-  let text = escapeHtml(raw)
-  text = text.replace(/\\([_*[\]()~`>#+\-=|{}.!\\])/g, '$1')
-  text = text
-    .replace(/\*([^*\n]+)\*/g, '<strong>$1</strong>')
-    .replace(/_([^_\n]+)_/g, '<em>$1</em>')
-    .replace(/~([^~\n]+)~/g, '<s>$1</s>')
-    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
-  return text.replace(/\r?\n/g, '<br>')
-}
-
-const renderedCaptionPreview = computed(() =>
-  selectedParseMode.value === 'HTML'
-    ? renderSafeTelegramHtml(form.caption)
-    : renderMarkdownV2Preview(form.caption),
-)
-
-function stripFormatting(raw: string): string {
-  return raw
-    .replace(/<[^>]+>/g, '')
-    .replace(/\\([_*[\]()~`>#+\-=|{}.!\\])/g, '$1')
-    .replace(/\s+/g, ' ')
-    .trim()
-}
-
-function formatSingleProductCaption(prod: ProductDTO, isHtml: boolean, indexPrefix = ''): string[] {
+function formatSingleProductMessage(prod: ProductDTO, indexPrefix = ''): string[] {
   const lines: string[] = []
   const finalPrice = formatCurrency(discountedPrice(prod.price, prod.discount))
   const basePrice = formatCurrency(prod.price)
   const unit = prod.unittype_id ? findUnitTypeById(prod.unittype_id) : undefined
 
-  const titleText = `${indexPrefix}${prod.name}`
-  lines.push(isHtml ? `<b>${escapeHtml(titleText)}</b>` : `*${escapeMarkdownV2(titleText)}*`)
+  lines.push(`${indexPrefix}✨ ${prod.name}`)
 
   if (templateOptions.includeCategory && prod.category_name) {
-    lines.push(
-      isHtml
-        ? `Category: ${escapeHtml(prod.category_name)}`
-        : `${escapeMarkdownV2('Category:')} ${escapeMarkdownV2(prod.category_name)}`,
-    )
+    lines.push(`Category: ${prod.category_name}`)
   }
 
   if (templateOptions.includeDiscount && prod.discount > 0) {
-    lines.push(
-      isHtml
-        ? `Price: <b>${finalPrice}</b> <s>${basePrice}</s> (-${prod.discount}%)`
-        : `${escapeMarkdownV2('Price:')} *${escapeMarkdownV2(finalPrice)}* ~${escapeMarkdownV2(basePrice)}~ ${escapeMarkdownV2(`(-${prod.discount}%)`)}`,
-    )
+    lines.push(`Price: ${finalPrice} (was ${basePrice}, -${prod.discount}% OFF)`)
   } else {
-    lines.push(
-      isHtml
-        ? `Price: <b>${finalPrice}</b>`
-        : `${escapeMarkdownV2('Price:')} *${escapeMarkdownV2(finalPrice)}*`,
-    )
+    lines.push(`Price: ${finalPrice}`)
   }
 
   if (templateOptions.includeUnit && unit) {
-    const unitLine = `Unit: 1 ${unit.name} = ${unit.item} ${unit.item_name || (unit.item === 1 ? 'item' : 'items')}`
-    lines.push(isHtml ? escapeHtml(unitLine) : escapeMarkdownV2(unitLine))
+    lines.push(
+      `Unit: 1 ${unit.name} = ${unit.item} ${unit.item_name || (unit.item === 1 ? 'item' : 'items')}`,
+    )
   }
 
   if (templateOptions.includeVariants && prod.option.length > 0) {
@@ -1109,8 +1141,7 @@ function formatSingleProductCaption(prod: ProductDTO, isHtml: boolean, indexPref
         .map((sub) => `${sub.name} (${formatCurrency(sub.price)})`)
         .join(', ')
       if (itemsText) {
-        const line = `• ${opt.name}: ${itemsText}`
-        lines.push(isHtml ? escapeHtml(line) : escapeMarkdownV2(line))
+        lines.push(`• ${opt.name}: ${itemsText}`)
       }
     }
   }
@@ -1118,24 +1149,19 @@ function formatSingleProductCaption(prod: ProductDTO, isHtml: boolean, indexPref
   return lines
 }
 
-function buildCaptionFromProducts(): string {
+function buildMessageFromProducts(): string {
   if (selectedProducts.value.length === 0) return ''
 
-  const isHtml = selectedParseMode.value === 'HTML'
   const blocks: string[] = []
   const multi = selectedProducts.value.length > 1
 
   selectedProducts.value.forEach((prod, index) => {
     const prefix = multi ? `${index + 1}. ` : ''
-    blocks.push(formatSingleProductCaption(prod, isHtml, prefix).join('\n'))
+    blocks.push(formatSingleProductMessage(prod, prefix).join('\n'))
   })
 
-  if (templateOptions.includeFooter && selectedChannel.value?.default_footer) {
-    blocks.push(
-      isHtml
-        ? escapeHtml(selectedChannel.value.default_footer)
-        : escapeMarkdownV2(selectedChannel.value.default_footer),
-    )
+  if (templateOptions.includeFooter && selectedPage.value?.default_footer) {
+    blocks.push(selectedPage.value.default_footer)
   }
 
   return blocks.join('\n\n')
@@ -1168,8 +1194,8 @@ function toggleProductSelection(id: number) {
     selectedProductIds.value.push(id)
   }
   syncImagesFromSelectedProducts()
-  if (!hasManualCaptionEdit.value) {
-    form.caption = buildCaptionFromProducts()
+  if (!hasManualMessageEdit.value) {
+    form.message = buildMessageFromProducts()
   }
 }
 
@@ -1182,16 +1208,16 @@ function selectAllFilteredProducts() {
     }
   }
   syncImagesFromSelectedProducts()
-  if (!hasManualCaptionEdit.value) {
-    form.caption = buildCaptionFromProducts()
+  if (!hasManualMessageEdit.value) {
+    form.message = buildMessageFromProducts()
   }
 }
 
 function clearSelectedProducts() {
   selectedProductIds.value = []
   syncImagesFromSelectedProducts()
-  if (!hasManualCaptionEdit.value) {
-    form.caption = ''
+  if (!hasManualMessageEdit.value) {
+    form.message = ''
   }
 }
 
@@ -1199,17 +1225,27 @@ function triggerLocalImagePicker() {
   localImageInputRef.value?.click()
 }
 
+function triggerLocalVideoPicker() {
+  localVideoInputRef.value?.click()
+}
+
 function readLocalImageFiles(files: FileList | File[]) {
   uploadImageError.value = ''
-  const maxBytes = 5 * 1024 * 1024
+  const maxImageBytes = 5 * 1024 * 1024
+  const maxVideoBytes = 45 * 1024 * 1024
 
   for (const file of Array.from(files)) {
-    if (!file.type.startsWith('image/')) {
-      uploadImageError.value = `"${file.name}" is not a valid image file (PNG, JPG, WEBP, GIF).`
+    const isImage = file.type.startsWith('image/')
+    const isVideo =
+      file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(file.name)
+
+    if (!isImage && !isVideo) {
+      uploadImageError.value = `"${file.name}" is not a supported image or video file.`
       continue
     }
+    const maxBytes = isVideo ? maxVideoBytes : maxImageBytes
     if (file.size > maxBytes) {
-      uploadImageError.value = `"${file.name}" exceeds the 5 MB limit.`
+      uploadImageError.value = `"${file.name}" exceeds the ${isVideo ? '45 MB video' : '5 MB image'} limit.`
       continue
     }
 
@@ -1221,10 +1257,18 @@ function readLocalImageFiles(files: FileList | File[]) {
         customUploadedImages.value.push({ url: dataUrl, label: file.name })
       }
       if (!selectedImages.value.includes(dataUrl)) {
+        if (isVideo) {
+          selectedImages.value = [dataUrl]
+          return
+        }
+        if (selectedImages.value.some((u) => isVideoMedia(u))) {
+          uploadImageError.value = 'Deselect the video first to attach multiple photos.'
+          return
+        }
         if (selectedImages.value.length < 10) {
           selectedImages.value.push(dataUrl)
         } else {
-          uploadImageError.value = 'Maximum 10 photos can be selected per Telegram post.'
+          uploadImageError.value = 'Maximum 10 photos can be selected per Facebook post.'
         }
       }
     }
@@ -1255,13 +1299,16 @@ function removeLocalImage(url: string) {
   selectedImages.value = selectedImages.value.filter((item) => item !== url)
 }
 
-function regenerateCaption() {
-  hasManualCaptionEdit.value = false
-  form.caption = buildCaptionFromProducts()
+function regenerateMessage() {
+  hasManualMessageEdit.value = false
+  form.message = buildMessageFromProducts()
 }
 
 function selectAllProductImages() {
-  selectedImages.value = availableImages.value.slice(0, 10).map((item) => item.url)
+  selectedImages.value = availableImages.value
+    .filter((item) => !isVideoMedia(item.url))
+    .slice(0, 10)
+    .map((item) => item.url)
 }
 
 function toggleImageSelection(url: string) {
@@ -1275,34 +1322,25 @@ function toggleImageSelection(url: string) {
 }
 
 watch(
-  activeChannels,
-  (channels) => {
-    if (channels.length === 0) {
+  activePages,
+  (pages) => {
+    if (pages.length === 0) {
       selectedSettingId.value = null
       return
     }
-    if (!channels.some((c) => c.id === selectedSettingId.value)) {
-      const def = channels.find((c) => c.is_default) ?? channels[0]
+    if (!pages.some((p) => p.id === selectedSettingId.value)) {
+      const def = pages.find((p) => p.is_default) ?? pages[0]
       selectedSettingId.value = def?.id ?? null
-      if (def) {
-        selectedParseMode.value = def.parse_mode
-      }
     }
   },
   { immediate: true },
 )
 
-watch(selectedChannel, (channel) => {
-  if (channel) {
-    selectedParseMode.value = channel.parse_mode
-  }
-})
-
 watch(
-  [() => ({ ...templateOptions }), selectedChannel, selectedParseMode],
+  [() => ({ ...templateOptions }), selectedPage],
   () => {
-    if (!hasManualCaptionEdit.value && selectedProducts.value.length > 0) {
-      form.caption = buildCaptionFromProducts()
+    if (!hasManualMessageEdit.value && selectedProducts.value.length > 0) {
+      form.message = buildMessageFromProducts()
     }
   },
   { deep: true },
@@ -1314,41 +1352,36 @@ function openCreateModal() {
   productSearch.value = ''
   customUploadedImages.value = []
   if (localImageInputRef.value) localImageInputRef.value.value = ''
-  hasManualCaptionEdit.value = false
-  form.button_text = ''
-  form.button_url = ''
-
-  if (selectedChannel.value) {
-    selectedParseMode.value = selectedChannel.value.parse_mode
-  }
+  if (localVideoInputRef.value) localVideoInputRef.value.value = ''
+  hasManualMessageEdit.value = false
+  form.link = ''
 
   const defaultProdId = products.value[0]?.id
   selectedProductIds.value = defaultProdId !== undefined ? [defaultProdId] : []
   syncImagesFromSelectedProducts()
-  form.caption = buildCaptionFromProducts()
+  form.message = buildMessageFromProducts()
   isModalOpen.value = true
 }
 
-function openReuseModal(item: TelegramPostRecord) {
+function openReuseModal(item: FacebookPostRecord) {
   modalError.value = ''
   uploadImageError.value = ''
   productSearch.value = ''
   customUploadedImages.value = []
   if (localImageInputRef.value) localImageInputRef.value.value = ''
-  if (item.telegram_setting_id && activeChannels.value.some((c) => c.id === item.telegram_setting_id)) {
-    selectedSettingId.value = item.telegram_setting_id
+  if (localVideoInputRef.value) localVideoInputRef.value.value = ''
+  if (item.facebook_setting_id && activePages.value.some((p) => p.id === item.facebook_setting_id)) {
+    selectedSettingId.value = item.facebook_setting_id
   }
-  selectedParseMode.value = item.parse_mode
 
-  const validIds = (item.product_ids?.length ? item.product_ids : item.product_id ? [item.product_id] : []).filter(
-    (id) => products.value.some((p) => p.id === id),
-  )
+  const validIds = (
+    item.product_ids?.length ? item.product_ids : item.product_id ? [item.product_id] : []
+  ).filter((id) => products.value.some((p) => p.id === id))
   selectedProductIds.value = validIds
   syncImagesFromSelectedProducts()
-  hasManualCaptionEdit.value = true
-  form.caption = item.caption
-  form.button_text = item.button_text ?? ''
-  form.button_url = item.button_url ?? ''
+  hasManualMessageEdit.value = true
+  form.message = item.message
+  form.link = item.link ?? ''
   isModalOpen.value = true
 }
 
@@ -1371,13 +1404,13 @@ async function loadAll() {
   pageError.value = ''
   try {
     await Promise.all([
-      fetchTelegramSettings(),
+      fetchFacebookSettings(),
       fetchProducts(),
       fetchUnitTypes(),
-      fetchTelegramPosts(),
+      fetchFacebookPosts(),
     ])
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to load Telegram posting data.')
+    pageError.value = extractApiError(err, 'Failed to load Facebook posting data.')
   }
 }
 
@@ -1391,22 +1424,19 @@ async function handlePublish() {
   isPublishing.value = true
 
   try {
-    const canAttachButton = selectedImages.value.length <= 1
-    const result = await publishToTelegram({
+    const result = await publishToFacebook({
       product_ids: [...selectedProductIds.value],
-      telegram_setting_id: selectedSettingId.value,
-      caption: form.caption,
-      parse_mode: selectedParseMode.value,
+      facebook_setting_id: selectedSettingId.value,
+      message: form.message,
       images: [...selectedImages.value],
-      button_text: canAttachButton && form.button_text ? form.button_text : null,
-      button_url: canAttachButton && form.button_url ? form.button_url : null,
+      link: form.link || null,
     })
 
-    pageSuccess.value = `Posted "${result.product_name}" to ${result.channel_title || result.channel_id}${result.telegram_message_id ? ` (Message #${result.telegram_message_id})` : ''}.`
+    pageSuccess.value = `Published "${result.product_name}" to ${result.page_name || result.page_id}${result.facebook_post_id ? ` (Post #${result.facebook_post_id})` : ''}.`
     closeModal()
   } catch (err: unknown) {
-    modalError.value = extractApiError(err, 'Failed to send product post to Telegram.')
-    await fetchTelegramPosts().catch(() => {})
+    modalError.value = extractApiError(err, 'Failed to publish post to Facebook Page.')
+    await fetchFacebookPosts().catch(() => {})
   } finally {
     isPublishing.value = false
   }
@@ -1430,9 +1460,9 @@ const filteredPosts = computed(() => {
     if (!q) return true
     return (
       item.product_name.toLowerCase().includes(q) ||
-      item.channel_id.toLowerCase().includes(q) ||
-      (item.channel_title?.toLowerCase().includes(q) ?? false) ||
-      item.caption.toLowerCase().includes(q)
+      item.page_id.toLowerCase().includes(q) ||
+      (item.page_name?.toLowerCase().includes(q) ?? false) ||
+      item.message.toLowerCase().includes(q)
     )
   })
 })
@@ -1453,24 +1483,94 @@ function formatDate(value: string): string {
   return date.toLocaleString()
 }
 
-async function handleRetry(item: TelegramPostRecord) {
+async function handleSyncPageFeed() {
+  pageError.value = ''
+  pageSuccess.value = ''
+  isSyncingPage.value = true
+  try {
+    const res = await syncFacebookPagePosts(selectedSettingId.value ?? undefined)
+    pageSuccess.value = `Synced ${res.synced} existing post(s) and imported ${res.imported} post(s) from your Facebook Page.`
+  } catch (err: unknown) {
+    pageError.value = extractApiError(err, 'Failed to sync posts from Facebook Page.')
+  } finally {
+    isSyncingPage.value = false
+  }
+}
+
+async function handleRetry(item: FacebookPostRecord) {
   pageError.value = ''
   pageSuccess.value = ''
   busyPostId.value = item.id
   try {
-    const res = await retryTelegramPost(item.id)
-    pageSuccess.value = `Sent "${res.product_name}" to ${res.channel_title || res.channel_id}${res.telegram_message_id ? ` (Message #${res.telegram_message_id})` : ''}.`
+    const res = await retryFacebookPost(item.id)
+    pageSuccess.value = `Published "${res.product_name}" to ${res.page_name || res.page_id}${res.facebook_post_id ? ` (Post #${res.facebook_post_id})` : ''}.`
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to retry Telegram post.')
-    await fetchTelegramPosts().catch(() => {})
+    pageError.value = extractApiError(err, 'Failed to retry Facebook post.')
+    await fetchFacebookPosts().catch(() => {})
   } finally {
     busyPostId.value = null
   }
 }
 
-const pendingDelete = ref<TelegramPostRecord | null>(null)
+const pendingDelete = ref<FacebookPostRecord | null>(null)
+const engagementPostId = ref<number | null>(null)
+const engagementPost = computed(
+  () => posts.value.find((item) => item.id === engagementPostId.value) ?? null,
+)
 
-function requestDeletePost(item: TelegramPostRecord) {
+function openEngagementModal(item: FacebookPostRecord) {
+  engagementPostId.value = item.id
+}
+
+const previewSummary = ref<FacebookPostRecord | null>(null)
+const previewMedia = ref<string[]>([])
+const isLoadingPreview = ref(false)
+const previewError = ref('')
+
+async function openPreviewModal(item: FacebookPostRecord) {
+  previewSummary.value = item
+  previewMedia.value = []
+  previewError.value = ''
+  isLoadingPreview.value = true
+
+  try {
+    const detail = await fetchFacebookPostDetail(item.id)
+    previewSummary.value = detail
+    previewMedia.value = detail.images ?? []
+  } catch (err: unknown) {
+    previewError.value = extractApiError(err, 'Failed to load post preview.')
+  } finally {
+    isLoadingPreview.value = false
+  }
+}
+
+function closePreviewModal() {
+  previewSummary.value = null
+  previewMedia.value = []
+  previewError.value = ''
+}
+
+function reuseFromPreview() {
+  const target = previewSummary.value
+  const media = [...previewMedia.value]
+  closePreviewModal()
+  if (!target) return
+  openReuseModal(target)
+  const productUrlSet = new Set(availableImages.value.map((i) => i.url))
+  for (const [idx, mediaUrl] of media.entries()) {
+    if (!productUrlSet.has(mediaUrl)) {
+      customUploadedImages.value.push({
+        url: mediaUrl,
+        label: `Saved media ${idx + 1}`,
+      })
+    }
+  }
+  if (media.length > 0) {
+    selectedImages.value = media.slice(0, 10)
+  }
+}
+
+function requestDeletePost(item: FacebookPostRecord) {
   pendingDelete.value = item
 }
 
@@ -1480,7 +1580,7 @@ async function confirmDeletePost() {
   pageError.value = ''
   pageSuccess.value = ''
   try {
-    await deleteTelegramPost(target.id)
+    await deleteFacebookPost(target.id)
   } catch (err: unknown) {
     pageError.value = extractApiError(err, 'Failed to delete post log.')
   } finally {

@@ -14,6 +14,8 @@ import {
 } from './facebook-api.util.js';
 import type {
   CreateFacebookSettingDto,
+  GenerateLongLivedFacebookTokenDto,
+  RenewFacebookTokenDto,
   UpdateFacebookSettingDto,
 } from './facebook.dto.js';
 import {
@@ -34,6 +36,8 @@ export interface FacebookSettingResponse {
   has_app_secret: boolean;
   graph_api_version: string;
   default_footer: string | null;
+  is_long_lived_token: boolean;
+  token_expires_at: Date | null;
   is_active: boolean;
   is_default: boolean;
   last_tested_at: Date | null;
@@ -59,6 +63,19 @@ export interface DiscoveredFacebookPage {
   page_access_token: string;
 }
 
+export interface LongLivedFacebookTokenResult {
+  long_lived_user_token: string;
+  expires_in: number | null;
+  pages: DiscoveredFacebookPage[];
+}
+
+export interface RenewFacebookTokenResult {
+  setting: FacebookSettingResponse;
+  verification: FacebookVerificationResult;
+  exchanged_long_lived: boolean;
+  expires_in: number | null;
+}
+
 interface GraphPageInfoResult {
   id: string;
   name?: string;
@@ -77,6 +94,21 @@ interface GraphAccountsResponse {
     fan_count?: number;
     access_token?: string;
   }>;
+}
+
+interface GraphTokenExchangeResult {
+  access_token?: string;
+  token_type?: string;
+  expires_in?: number;
+}
+
+interface GraphDebugTokenResult {
+  data?: {
+    is_valid?: boolean;
+    expires_at?: number;
+    data_access_expires_at?: number;
+    type?: string;
+  };
 }
 
 interface GraphFeedPostResult {
@@ -146,6 +178,8 @@ export class FacebookService {
       app_secret_encrypted: dto.app_secret ? encryptSecret(dto.app_secret.trim()) : null,
       graph_api_version: dto.graph_api_version || DEFAULT_GRAPH_API_VERSION,
       default_footer: dto.default_footer?.trim() || null,
+      is_long_lived_token: dto.is_long_lived_token ?? false,
+      token_expires_at: dto.token_expires_at ? new Date(dto.token_expires_at) : null,
       is_active: dto.is_active ?? true,
       is_default: shouldBeDefault,
       last_tested_at: null,
@@ -195,6 +229,20 @@ export class FacebookService {
       existing.last_test_status = null;
       existing.last_test_error = null;
       existing.last_tested_at = null;
+      if (dto.is_long_lived_token === undefined) {
+        existing.is_long_lived_token = false;
+      }
+      if (dto.token_expires_at === undefined) {
+        existing.token_expires_at = null;
+      }
+    }
+
+    if (dto.is_long_lived_token !== undefined) {
+      existing.is_long_lived_token = dto.is_long_lived_token;
+    }
+
+    if (dto.token_expires_at !== undefined) {
+      existing.token_expires_at = dto.token_expires_at ? new Date(dto.token_expires_at) : null;
     }
 
     if (dto.app_id !== undefined) {
@@ -373,6 +421,247 @@ export class FacebookService {
     }
 
     return pages;
+  }
+
+  private async exchangeShortLivedUserToken(
+    shortLivedToken: string,
+    appId: string,
+    appSecret: string,
+    graphApiVersion: string,
+  ): Promise<{ accessToken: string; expiresIn: number | null }> {
+    const params = new URLSearchParams({
+      grant_type: 'fb_exchange_token',
+      client_id: appId,
+      client_secret: appSecret,
+      fb_exchange_token: shortLivedToken.trim(),
+    });
+
+    const exchanged = await callFacebookGraphApi<GraphTokenExchangeResult>(
+      `oauth/access_token?${params.toString()}`,
+      null,
+      { method: 'GET' },
+      graphApiVersion,
+    );
+
+    const longLivedUserToken = exchanged.access_token?.trim();
+    if (!longLivedUserToken) {
+      throw new BadRequestException(
+        'Facebook OAuth did not return a long-lived access token. Check your App ID, App Secret, and User Token.',
+      );
+    }
+
+    return {
+      accessToken: longLivedUserToken,
+      expiresIn: typeof exchanged.expires_in === 'number' ? exchanged.expires_in : null,
+    };
+  }
+
+  private async inspectTokenExpiry(
+    token: string,
+    appId: string | null,
+    appSecret: string | null,
+    graphApiVersion: string,
+  ): Promise<{ isLongLived: boolean; expiresAt: Date | null } | null> {
+    if (!appId || !appSecret) return null;
+    try {
+      const params = new URLSearchParams({
+        input_token: token.trim(),
+        access_token: `${appId.trim()}|${appSecret.trim()}`,
+      });
+      const res = await callFacebookGraphApi<GraphDebugTokenResult>(
+        `debug_token?${params.toString()}`,
+        null,
+        { method: 'GET' },
+        graphApiVersion,
+      );
+      const expiresAtUnix = res.data?.expires_at;
+      if (expiresAtUnix === 0) {
+        return { isLongLived: true, expiresAt: null };
+      }
+      if (typeof expiresAtUnix === 'number' && expiresAtUnix > 0) {
+        return {
+          isLongLived: expiresAtUnix * 1000 - Date.now() > 7 * 24 * 60 * 60 * 1000,
+          expiresAt: new Date(expiresAtUnix * 1000),
+        };
+      }
+    } catch {
+      // debug_token is optional metadata
+    }
+    return null;
+  }
+
+  /**
+   * Exchanges a short-lived User Token + App ID + App Secret for a ~60-day
+   * User Token, then fetches /me/accounts so returned Page tokens never expire.
+   */
+  async generateLongLivedPageTokens(
+    dto: GenerateLongLivedFacebookTokenDto,
+  ): Promise<LongLivedFacebookTokenResult> {
+    let appId = dto.app_id?.trim() || '';
+    let appSecret = dto.app_secret?.trim() || '';
+    let version = dto.graph_api_version || DEFAULT_GRAPH_API_VERSION;
+
+    if (dto.setting_id !== undefined) {
+      const existing = await this.facebookRepository.findOne({
+        where: { id: dto.setting_id },
+      });
+      if (!existing) {
+        throw new NotFoundException(`Facebook Page setting #${dto.setting_id} not found.`);
+      }
+      if (!appId && existing.app_id) {
+        appId = existing.app_id.trim();
+      }
+      if (!appSecret && existing.app_secret_encrypted) {
+        appSecret = decryptSecret(existing.app_secret_encrypted).trim();
+      }
+      if (!dto.graph_api_version && existing.graph_api_version) {
+        version = existing.graph_api_version;
+      }
+    }
+
+    if (!appId || !appSecret) {
+      throw new BadRequestException(
+        'Meta App ID and App Secret are required to generate a long-lived permanent Page token.',
+      );
+    }
+
+    const exchanged = await this.exchangeShortLivedUserToken(
+      dto.access_token,
+      appId,
+      appSecret,
+      version,
+    );
+
+    const pages = await this.discoverPages(exchanged.accessToken, version);
+
+    return {
+      long_lived_user_token: exchanged.accessToken,
+      expires_in: exchanged.expiresIn,
+      pages,
+    };
+  }
+
+  /**
+   * Renews an expired or existing Facebook Page setting using a fresh User Token
+   * (automatically exchanged for a Permanent Page Token when App ID & Secret exist)
+   * or a direct Page Access Token.
+   */
+  async renewToken(id: number, dto: RenewFacebookTokenDto): Promise<RenewFacebookTokenResult> {
+    const existing = await this.facebookRepository.findOne({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`Facebook Page setting #${id} not found.`);
+    }
+
+    const nextAppId = dto.app_id !== undefined ? dto.app_id?.trim() || null : existing.app_id;
+    let nextAppSecret = existing.app_secret_encrypted
+      ? decryptSecret(existing.app_secret_encrypted).trim()
+      : null;
+    if (dto.app_secret !== undefined) {
+      if (dto.app_secret === null) {
+        nextAppSecret = null;
+      } else if (dto.app_secret.trim() !== '') {
+        nextAppSecret = dto.app_secret.trim();
+      }
+    }
+
+    const version =
+      dto.graph_api_version || existing.graph_api_version || DEFAULT_GRAPH_API_VERSION;
+    const rawToken = dto.access_token.trim();
+
+    if (dto.app_id !== undefined) {
+      existing.app_id = nextAppId;
+    }
+    if (dto.app_secret !== undefined) {
+      existing.app_secret_encrypted = nextAppSecret ? encryptSecret(nextAppSecret) : null;
+    }
+    if (dto.graph_api_version) {
+      existing.graph_api_version = version;
+    }
+
+    const owner = await this.inspectGraphTokenOwner(rawToken, version);
+    let finalPageToken = rawToken;
+    let verification: FacebookVerificationResult;
+    let exchangedLongLived = false;
+    let expiresIn: number | null = null;
+
+    if (owner.id === existing.page_id.trim()) {
+      const pageInfo = await this.verifyPageNodeDetails(
+        owner,
+        rawToken,
+        existing.page_id.trim(),
+        version,
+      );
+      verification = {
+        ok: true,
+        page_id: pageInfo.id || existing.page_id.trim(),
+        page_name: pageInfo.name ?? null,
+        page_category: pageInfo.category ?? null,
+        fan_count: typeof pageInfo.fan_count === 'number' ? pageInfo.fan_count : null,
+      };
+      const debugInfo = await this.inspectTokenExpiry(rawToken, nextAppId, nextAppSecret, version);
+      if (debugInfo) {
+        existing.is_long_lived_token = debugInfo.isLongLived;
+        existing.token_expires_at = debugInfo.expiresAt;
+      } else {
+        existing.is_long_lived_token = false;
+        existing.token_expires_at = null;
+      }
+    } else {
+      let userTokenForAccounts = rawToken;
+      if (dto.exchange_long_lived !== false) {
+        if (!nextAppId || !nextAppSecret) {
+          throw new BadRequestException(
+            'Meta App ID and App Secret are required to exchange an expired User Token into a Long-Lived Permanent Page Token.',
+          );
+        }
+        const exchanged = await this.exchangeShortLivedUserToken(
+          rawToken,
+          nextAppId,
+          nextAppSecret,
+          version,
+        );
+        userTokenForAccounts = exchanged.accessToken;
+        exchangedLongLived = true;
+        expiresIn = exchanged.expiresIn;
+      }
+
+      const pages = await this.discoverPages(userTokenForAccounts, version);
+      const matched = pages.find((page) => page.page_id === existing.page_id.trim());
+      if (!matched) {
+        const available = pages
+          .map((page) => `"${page.page_name}" (${page.page_id})`)
+          .join(', ');
+        throw new BadRequestException(
+          `Page ${existing.page_id} was not found for this user token. Available Pages: ${available}.`,
+        );
+      }
+
+      finalPageToken = matched.page_access_token;
+      verification = {
+        ok: true,
+        page_id: matched.page_id,
+        page_name: matched.page_name,
+        page_category: matched.page_category,
+        fan_count: matched.fan_count,
+      };
+      existing.is_long_lived_token = exchangedLongLived;
+      existing.token_expires_at = null;
+    }
+
+    existing.page_access_token_encrypted = encryptSecret(finalPageToken);
+    existing.page_name = verification.page_name;
+    existing.page_category = verification.page_category;
+    existing.last_tested_at = new Date();
+    existing.last_test_status = 'connected';
+    existing.last_test_error = null;
+
+    const saved = await this.facebookRepository.save(existing);
+    return {
+      setting: this.toResponse(saved),
+      verification,
+      exchanged_long_lived: exchangedLongLived,
+      expires_in: expiresIn,
+    };
   }
 
   async resolveAndPersistPageToken(
@@ -595,6 +884,8 @@ export class FacebookService {
       has_app_secret: Boolean(entity.app_secret_encrypted),
       graph_api_version: entity.graph_api_version,
       default_footer: entity.default_footer,
+      is_long_lived_token: entity.is_long_lived_token,
+      token_expires_at: entity.token_expires_at,
       is_active: entity.is_active,
       is_default: entity.is_default,
       last_tested_at: entity.last_tested_at,

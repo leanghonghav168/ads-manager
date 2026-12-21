@@ -64,6 +64,18 @@ export class FacebookPost {
   @Column({ type: 'varchar', length: 120, nullable: true })
   facebook_post_id!: string | null;
 
+  @Column({ type: 'int', default: 0 })
+  likes_count!: number;
+
+  @Column({ type: 'int', default: 0 })
+  comments_count!: number;
+
+  @Column({ type: 'int', default: 0 })
+  shares_count!: number;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  engagement_synced_at!: Date | null;
+
   @Column({ type: 'text', nullable: true })
   error_message!: string | null;
 

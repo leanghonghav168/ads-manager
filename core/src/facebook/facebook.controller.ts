@@ -16,6 +16,10 @@ import {
   createFacebookSettingSchema,
   type DiscoverFacebookPagesDto,
   discoverFacebookPagesSchema,
+  type GenerateLongLivedFacebookTokenDto,
+  generateLongLivedFacebookTokenSchema,
+  type RenewFacebookTokenDto,
+  renewFacebookTokenSchema,
   type SendFacebookTestPostDto,
   sendFacebookTestPostSchema,
   type TestFacebookConnectionDto,
@@ -27,6 +31,8 @@ import {
   type DiscoveredFacebookPage,
   type FacebookSettingResponse,
   type FacebookVerificationResult,
+  type LongLivedFacebookTokenResult,
+  type RenewFacebookTokenResult,
   FacebookService,
 } from './facebook.service.js';
 
@@ -62,6 +68,14 @@ export class FacebookController {
       body.graph_api_version,
     );
     return { pages };
+  }
+
+  @Post('generate-long-lived-token')
+  async generateLongLivedToken(
+    @Body({ schema: generateLongLivedFacebookTokenSchema })
+    body: GenerateLongLivedFacebookTokenDto,
+  ): Promise<LongLivedFacebookTokenResult> {
+    return this.facebookService.generateLongLivedPageTokens(body);
   }
 
   @Get(':id')
@@ -113,6 +127,14 @@ export class FacebookController {
     @Param('id', ParseIntPipe) id: number,
   ): Promise<{ setting: FacebookSettingResponse; verification: FacebookVerificationResult }> {
     return this.facebookService.testSavedConnection(id);
+  }
+
+  @Post(':id/renew-token')
+  async renewToken(
+    @Param('id', ParseIntPipe) id: number,
+    @Body({ schema: renewFacebookTokenSchema }) body: RenewFacebookTokenDto,
+  ): Promise<RenewFacebookTokenResult> {
+    return this.facebookService.renewToken(id, body);
   }
 
   @Post(':id/send-test')

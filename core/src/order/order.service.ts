@@ -9,6 +9,13 @@ import { type DataSource, In, type Repository } from 'typeorm';
 import { ProductMaxOption } from '../product/product-max-option.entity.js';
 import { roundMoney } from '../product/product-max-option.service.js';
 import { Product } from '../product/product.entity.js';
+import { StockBatch } from '../product/stock-batch.entity.js';
+import {
+  classifyExpiry,
+  getTodayDateString,
+  normalizeDateOnly,
+  sortBatchesFefo,
+} from '../product/stock-expiry.util.js';
 import type { CreateOrderDto } from './order.dto.js';
 import { OrderItem } from './order-item.entity.js';
 import { Order } from './order.entity.js';
@@ -127,8 +134,25 @@ export class OrderService {
       }
 
       let subtotal = 0;
+      const today = getTodayDateString();
+      const allBatches =
+        optionIds.length > 0
+          ? await manager.find(StockBatch, {
+              where: { product_max_option_id: In(optionIds) },
+              lock: { mode: 'pessimistic_write' },
+            })
+          : [];
+      const batchesByOptionId = new Map<number, StockBatch[]>();
+      for (const batch of allBatches) {
+        if ((Number(batch.qty_remaining) || 0) <= 0) continue;
+        const list = batchesByOptionId.get(batch.product_max_option_id) ?? [];
+        list.push(batch);
+        batchesByOptionId.set(batch.product_max_option_id, list);
+      }
+
       const orderItems: OrderItem[] = [];
       const updatedMaxOptions: ProductMaxOption[] = [];
+      const updatedBatches: StockBatch[] = [];
 
       for (const [optionId, qty] of mergedByOptionId.entries()) {
         const maxOption = maxOptionById.get(optionId)!;
@@ -139,14 +163,61 @@ export class OrderService {
           );
         }
 
-        const availableStock = Number(maxOption.stock) || 0;
-        if (availableStock < qty) {
+        const totalStock = Math.max(0, Number(maxOption.stock) || 0);
+        const optionBatches = batchesByOptionId.get(optionId) ?? [];
+        const totalBatchRemaining = optionBatches.reduce(
+          (sum, b) => sum + Math.max(0, Number(b.qty_remaining) || 0),
+          0,
+        );
+        const legacyUnbatched = Math.max(0, totalStock - totalBatchRemaining);
+
+        const expiredBatches: StockBatch[] = [];
+        const sellableRawBatches: StockBatch[] = [];
+        for (const batch of optionBatches) {
+          const expStatus = classifyExpiry(normalizeDateOnly(batch.expired_date), today).status;
+          if (expStatus === 'expired') {
+            expiredBatches.push(batch);
+          } else {
+            sellableRawBatches.push(batch);
+          }
+        }
+
+        const expiredQty = expiredBatches.reduce(
+          (sum, b) => sum + Math.max(0, Number(b.qty_remaining) || 0),
+          0,
+        );
+        const sellableBatchQty = sellableRawBatches.reduce(
+          (sum, b) => sum + Math.max(0, Number(b.qty_remaining) || 0),
+          0,
+        );
+        const sellableStock = sellableBatchQty + legacyUnbatched;
+
+        if (sellableStock < qty) {
+          if (totalStock >= qty && expiredQty > 0) {
+            throw new BadRequestException(
+              `Cannot sell "${product.name} (${maxOption.label})": ${expiredQty} unit(s) expired. Sellable stock: ${sellableStock}, requested: ${qty}.`,
+            );
+          }
           throw new BadRequestException(
-            `Insufficient stock for "${product.name} (${maxOption.label})" (available: ${availableStock}, requested: ${qty}).`,
+            `Insufficient stock for "${product.name} (${maxOption.label})" (available: ${sellableStock}, requested: ${qty}).`,
           );
         }
 
-        maxOption.stock = availableStock - qty;
+        const fefoBatches = sortBatchesFefo(sellableRawBatches);
+        let remainingToDeduct = qty;
+        const batchAllocations: Array<{ batch_id: number; qty: number }> = [];
+        for (const batch of fefoBatches) {
+          if (remainingToDeduct <= 0) break;
+          const avail = Math.max(0, Number(batch.qty_remaining) || 0);
+          if (avail <= 0) continue;
+          const take = Math.min(avail, remainingToDeduct);
+          batch.qty_remaining = avail - take;
+          remainingToDeduct -= take;
+          batchAllocations.push({ batch_id: batch.id, qty: take });
+          updatedBatches.push(batch);
+        }
+
+        maxOption.stock = totalStock - qty;
         updatedMaxOptions.push(maxOption);
 
         const rawPerUnit = Number(product.unit_type?.item ?? 1);
@@ -174,11 +245,15 @@ export class OrderService {
             item_qty: itemQty,
             qty,
             line_total: lineTotal,
+            batch_allocations: batchAllocations.length > 0 ? batchAllocations : null,
           }),
         );
       }
 
       await manager.save(ProductMaxOption, updatedMaxOptions);
+      if (updatedBatches.length > 0) {
+        await manager.save(StockBatch, updatedBatches);
+      }
 
       const discount = roundMoney(Math.min(Math.max(0, Number(dto.discount) || 0), subtotal));
       const total = roundMoney(Math.max(0, subtotal - discount));
@@ -232,15 +307,44 @@ export class OrderService {
         });
         const maxOptionById = new Map(maxOptions.map((opt) => [opt.id, opt]));
 
+        const batchIds = [
+          ...new Set(
+            (order.items ?? []).flatMap((item) =>
+              (item.batch_allocations ?? []).map((alloc) => alloc.batch_id),
+            ),
+          ),
+        ];
+        const batches =
+          batchIds.length > 0
+            ? await manager.find(StockBatch, {
+                where: { id: In(batchIds) },
+                lock: { mode: 'pessimistic_write' },
+              })
+            : [];
+        const batchById = new Map(batches.map((b) => [b.id, b]));
+        const restoredBatches: StockBatch[] = [];
+
         for (const item of order.items ?? []) {
           if (item.product_max_option_id === null) continue;
           const target = maxOptionById.get(item.product_max_option_id);
           if (target) {
             target.stock = (Number(target.stock) || 0) + (Number(item.qty) || 0);
           }
+          for (const alloc of item.batch_allocations ?? []) {
+            const batch = batchById.get(alloc.batch_id);
+            if (batch) {
+              batch.qty_remaining = (Number(batch.qty_remaining) || 0) + (Number(alloc.qty) || 0);
+              if (!restoredBatches.includes(batch)) {
+                restoredBatches.push(batch);
+              }
+            }
+          }
         }
 
         await manager.save(ProductMaxOption, maxOptions);
+        if (restoredBatches.length > 0) {
+          await manager.save(StockBatch, restoredBatches);
+        }
       }
 
       order.status = 'cancelled';

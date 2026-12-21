@@ -2,6 +2,8 @@ import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { DataSource, Repository } from 'typeorm';
 import { ProductMaxOption } from '../product/product-max-option.entity.js';
 import { Product } from '../product/product.entity.js';
+import { StockBatch } from '../product/stock-batch.entity.js';
+import { getTodayDateString } from '../product/stock-expiry.util.js';
 import { createOrderSchema } from './order.dto.js';
 import { Order } from './order.entity.js';
 import { OrderService } from './order.service.js';
@@ -69,6 +71,8 @@ describe('OrderService', () => {
       },
     ];
 
+    const batchStore: StockBatch[] = [];
+
     const orderStore: Order[] = [];
     let orderSeq = 1;
     let itemSeq = 1;
@@ -80,6 +84,9 @@ describe('OrderService', () => {
         }
         if (entityClass === Product) {
           return productStore.map((row) => Object.assign({}, row));
+        }
+        if (entityClass === StockBatch) {
+          return batchStore.map((row) => Object.assign({}, row));
         }
         return [];
       }),
@@ -100,6 +107,17 @@ describe('OrderService', () => {
             const idx = maxOptionStore.findIndex((row) => row.id === item.id);
             if (idx !== -1) {
               maxOptionStore[idx] = Object.assign({}, item);
+            }
+          }
+          return payload;
+        }
+
+        if (entityClass === StockBatch) {
+          const list = Array.isArray(payload) ? payload : [payload];
+          for (const item of list as StockBatch[]) {
+            const idx = batchStore.findIndex((row) => row.id === item.id);
+            if (idx !== -1) {
+              batchStore[idx] = Object.assign({}, item);
             }
           }
           return payload;
@@ -147,7 +165,7 @@ describe('OrderService', () => {
       dataSource as unknown as DataSource,
     );
 
-    return { service, maxOptionStore, orderStore };
+    return { service, maxOptionStore, orderStore, batchStore };
   };
 
   it('validates items and payment_method in createOrderSchema', () => {
@@ -266,5 +284,81 @@ describe('OrderService', () => {
     expect(maxOptionStore[0]?.stock).toBe(36);
 
     await expect(service.cancel(created.id)).rejects.toThrow(BadRequestException);
+  });
+
+  it('deducts batches in FEFO order, blocks selling expired stock, and restores batches on cancel', async () => {
+    const { service, maxOptionStore, batchStore } = createDeps();
+
+    const addDays = (days: number): string => {
+      const d = new Date();
+      d.setDate(d.getDate() + days);
+      return getTodayDateString(d);
+    };
+
+    // Total stock = 10 expired + 4 soon + 8 later = 22
+    maxOptionStore[0]!.stock = 22;
+    batchStore.push(
+      {
+        id: 101,
+        product_max_option_id: 10,
+        qty_in: 10,
+        qty_remaining: 10,
+        stock_in_date: addDays(-20),
+        expired_date: addDays(-2), // expired!
+        note: null,
+        created_at: new Date(),
+      },
+      {
+        id: 102,
+        product_max_option_id: 10,
+        qty_in: 4,
+        qty_remaining: 4,
+        stock_in_date: addDays(-5),
+        expired_date: addDays(3), // earliest sellable (FEFO #1)
+        note: null,
+        created_at: new Date(),
+      },
+      {
+        id: 103,
+        product_max_option_id: 10,
+        qty_in: 8,
+        qty_remaining: 8,
+        stock_in_date: addDays(-1),
+        expired_date: addDays(25), // later sellable (FEFO #2)
+        note: null,
+        created_at: new Date(),
+      },
+    );
+
+    // Requesting 15 units fails because only 12 are sellable (10 are expired)
+    await expect(
+      service.create({
+        customer_name: 'Buyer',
+        payment_method: 'Cash',
+        discount: 0,
+        note: null,
+        items: [{ product_max_option_id: 10, unit_qty: 0, item_qty: 0, qty: 15 }],
+      }),
+    ).rejects.toThrow(/expired/i);
+
+    // Selling 6 units deducts 4 from batch 102 (soonest) and 2 from batch 103, leaving expired batch 101 untouched
+    const order = await service.create({
+      customer_name: 'Buyer',
+      payment_method: 'Cash',
+      discount: 0,
+      note: null,
+      items: [{ product_max_option_id: 10, unit_qty: 0, item_qty: 0, qty: 6 }],
+    });
+
+    expect(maxOptionStore[0]!.stock).toBe(16);
+    expect(batchStore.find((b) => b.id === 101)!.qty_remaining).toBe(10);
+    expect(batchStore.find((b) => b.id === 102)!.qty_remaining).toBe(0);
+    expect(batchStore.find((b) => b.id === 103)!.qty_remaining).toBe(6);
+
+    // Cancelling restores exact FEFO batch allocations
+    await service.cancel(order.id);
+    expect(maxOptionStore[0]!.stock).toBe(22);
+    expect(batchStore.find((b) => b.id === 102)!.qty_remaining).toBe(4);
+    expect(batchStore.find((b) => b.id === 103)!.qty_remaining).toBe(8);
   });
 });

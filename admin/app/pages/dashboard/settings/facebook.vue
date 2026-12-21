@@ -43,19 +43,17 @@
           <h2 class="text-sm font-bold text-slate-900">Required Keys & Meta Setup Steps</h2>
           <ol class="mt-1.5 grid gap-1.5 text-xs text-slate-600 sm:grid-cols-3 sm:gap-4">
             <li>
-              <span class="font-semibold text-slate-800">1. Page ID:</span>
-              Open your Facebook Page → <span class="font-semibold">About → Page transparency</span> and copy the numeric
-              <span class="font-mono font-semibold">Page ID</span>.
+              <span class="font-semibold text-slate-800">1. App Keys &amp; User Token:</span>
+              Copy <span class="font-mono font-semibold">App ID</span> &amp; <span class="font-mono font-semibold">App Secret</span> from Meta App Settings → Basic, and a User Token (<span class="font-mono">pages_show_list</span>, <span class="font-mono">pages_read_engagement</span>, <span class="font-mono">pages_manage_posts</span>, <span class="font-mono">pages_read_user_content</span>, <span class="font-mono">pages_manage_engagement</span>).
             </li>
             <li>
-              <span class="font-semibold text-slate-800">2. Page Access Token:</span>
-              Generate a long-lived token in <span class="font-semibold">Meta Developers / Graph API Explorer</span> with
-              <span class="font-mono">pages_manage_posts</span> &amp; <span class="font-mono">pages_read_engagement</span>.
+              <span class="font-semibold text-slate-800">2. Generate Permanent Token:</span>
+              Paste them in the modal's <span class="font-semibold">Permanent Page Token Generator</span> to convert into a never-expiring <span class="font-mono font-semibold">Page Access Token</span> and select your Page.
             </li>
             <li>
               <span class="font-semibold text-slate-800">3. Verify &amp; Publish:</span>
-              Click <span class="font-semibold">Test Connection</span> to verify Page access, then post products from
-              <NuxtLink to="/post/facebook" class="font-semibold text-indigo-700 underline">Post → Facebook Post</NuxtLink>.
+              Click <span class="font-semibold">Test Connection</span> → <span class="font-semibold">Save Page</span>, then post products from
+              <NuxtLink to="/dashboard/post/facebook" class="font-semibold text-indigo-700 underline">Post → Facebook Post</NuxtLink>.
             </li>
           </ol>
         </div>
@@ -171,7 +169,27 @@
               </td>
 
               <td class="px-4 py-3.5">
-                <p class="font-mono text-xs text-slate-600">{{ item.page_access_token_masked }}</p>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <p class="font-mono text-xs text-slate-600">{{ item.page_access_token_masked }}</p>
+                  <span
+                    v-if="isRowTokenExpired(item)"
+                    class="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
+                  >
+                    Expired
+                  </span>
+                  <span
+                    v-else-if="item.is_long_lived_token && !item.token_expires_at"
+                    class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700"
+                  >
+                    Permanent
+                  </span>
+                  <span
+                    v-else-if="item.token_expires_at"
+                    class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
+                  >
+                    Expires {{ formatDate(item.token_expires_at) }}
+                  </span>
+                </div>
                 <p v-if="item.app_id" class="mt-0.5 font-mono text-[11px] text-slate-400">
                   App: {{ item.app_id }}
                   <span v-if="item.app_secret_masked"> · {{ item.app_secret_masked }}</span>
@@ -211,24 +229,48 @@
               </td>
 
               <td class="px-4 py-3.5 whitespace-nowrap">
-                <button
-                  type="button"
-                  role="switch"
-                  :aria-checked="item.is_active"
-                  :aria-label="`Toggle active status for ${item.name}`"
-                  class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-600/25"
-                  :class="item.is_active ? 'bg-emerald-500' : 'bg-slate-300'"
-                  @click="handleToggleActive(item.id)"
-                >
+                <div class="inline-flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    role="switch"
+                    :aria-checked="item.is_active"
+                    :aria-label="`Toggle active status for ${item.name}`"
+                    class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-600/25"
+                    :class="item.is_active ? 'bg-emerald-500' : 'bg-slate-300'"
+                    @click="handleToggleActive(item.id)"
+                  >
+                    <span
+                      class="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm ring-0 transition-transform duration-200 ease-in-out"
+                      :class="item.is_active ? 'translate-x-5' : 'translate-x-0'"
+                    />
+                  </button>
                   <span
-                    class="pointer-events-none inline-block h-5 w-5 rounded-full bg-white shadow-sm ring-0 transition-transform duration-200 ease-in-out"
-                    :class="item.is_active ? 'translate-x-5' : 'translate-x-0'"
-                  />
-                </button>
+                    class="text-xs font-semibold"
+                    :class="item.is_active ? 'text-emerald-700' : 'text-slate-500'"
+                  >
+                    {{ item.is_active ? 'Active' : 'Inactive' }}
+                  </span>
+                </div>
               </td>
 
               <td class="px-5 py-3.5 text-right">
                 <div class="inline-flex items-center justify-end gap-1">
+                  <button
+                    type="button"
+                    class="inline-flex items-center gap-1 rounded-lg border px-2 py-1.5 text-xs font-semibold transition disabled:opacity-50"
+                    :class="
+                      isRowTokenExpired(item)
+                        ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
+                        : 'border-slate-200 text-slate-600 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700'
+                    "
+                    title="Renew / add long-lived token"
+                    aria-label="Renew token"
+                    :disabled="busyRowId === item.id"
+                    @click="openRenewModal(item)"
+                  >
+                    <KeyRound class="h-3.5 w-3.5" />
+                    <span v-if="isRowTokenExpired(item)">Renew</span>
+                  </button>
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
@@ -339,71 +381,6 @@
             {{ modalTestMessage }}
           </div>
 
-          <div class="rounded-lg border border-indigo-200 bg-indigo-50/70 p-3.5 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-2">
-              <div>
-                <p class="text-xs font-semibold text-indigo-900">
-                  Quick Fill from User Access Token (Find My Pages)
-                </p>
-                <p class="text-[11px] text-indigo-700">
-                  Paste a User Token from Graph API Explorer (with <span class="font-mono">pages_show_list</span> + <span class="font-mono">pages_manage_posts</span>) to auto-fill your real Page ID &amp; Page Token.
-                </p>
-              </div>
-              <button
-                type="button"
-                @click="showUserTokenLookup = !showUserTokenLookup"
-                class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 underline shrink-0"
-              >
-                {{ showUserTokenLookup ? 'Hide' : 'Find Pages' }}
-              </button>
-            </div>
-
-            <div v-if="showUserTokenLookup" class="space-y-2.5 pt-1">
-              <div class="flex flex-col sm:flex-row gap-2">
-                <input
-                  v-model.trim="userTokenLookup"
-                  type="password"
-                  autocomplete="off"
-                  placeholder="Paste Graph API User Access Token..."
-                  class="flex-1 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-mono text-slate-900 outline-none focus:border-indigo-500"
-                />
-                <button
-                  type="button"
-                  :disabled="isDiscovering || !userTokenLookup"
-                  @click="handleDiscoverPages"
-                  class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50 shrink-0"
-                >
-                  <RefreshCw v-if="isDiscovering" class="w-3.5 h-3.5 animate-spin" />
-                  <Search v-else class="w-3.5 h-3.5" />
-                  <span>{{ isDiscovering ? 'Loading...' : 'Load My Pages' }}</span>
-                </button>
-              </div>
-
-              <div v-if="discoveredPages.length > 0" class="space-y-1.5">
-                <p class="text-[11px] font-medium text-indigo-900">
-                  Click a Page below to populate Page ID and Page Access Token:
-                </p>
-                <button
-                  v-for="page in discoveredPages"
-                  :key="page.page_id"
-                  type="button"
-                  @click="applyDiscoveredPage(page)"
-                  class="w-full flex items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-white px-3 py-2 text-left hover:border-indigo-400 hover:bg-indigo-50 transition-colors"
-                >
-                  <div class="min-w-0">
-                    <p class="text-xs font-semibold text-slate-900 truncate">{{ page.page_name }}</p>
-                    <p class="text-[11px] text-slate-500 font-mono truncate">
-                      ID: {{ page.page_id }}<span v-if="page.page_category"> · {{ page.page_category }}</span>
-                    </p>
-                  </div>
-                  <span class="rounded bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 shrink-0">
-                    Use Page
-                  </span>
-                </button>
-              </div>
-            </div>
-          </div>
-
           <div>
             <label for="fb-name" class="block text-sm font-semibold text-slate-700">
               Configuration Name
@@ -416,6 +393,156 @@
               placeholder="e.g. Main Store Facebook Page"
               class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
+          </div>
+
+          <!-- Meta App Keys & Permanent Page Token Generator -->
+          <div class="rounded-xl border border-indigo-200 bg-indigo-50/70 p-4 space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <p class="text-xs font-bold text-indigo-950">
+                  Permanent Page Token Generator (Meta Setup)
+                </p>
+                <p class="text-[11px] text-indigo-700">
+                  Enter App ID + App Secret + short-lived User Token to generate a permanent Page Access Token and auto-fill Page ID.
+                </p>
+              </div>
+              <button
+                type="button"
+                @click="showUserTokenLookup = !showUserTokenLookup"
+                class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 underline shrink-0"
+              >
+                {{ showUserTokenLookup ? 'Collapse Generator' : 'Expand Generator' }}
+              </button>
+            </div>
+
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div>
+                <label for="fb-app-id" class="block text-xs font-semibold text-slate-700">
+                  Meta App ID
+                </label>
+                <input
+                  id="fb-app-id"
+                  v-model.trim="form.app_id"
+                  type="text"
+                  placeholder="99887766554433"
+                  class="mt-1 w-full rounded-lg border border-indigo-200 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+                >
+              </div>
+
+              <div>
+                <div class="flex items-center justify-between gap-1">
+                  <label for="fb-app-secret" class="block text-xs font-semibold text-slate-700">
+                    Meta App Secret
+                  </label>
+                  <span
+                    v-if="editingId !== null && editingHasAppSecret"
+                    class="text-[10px] text-indigo-700"
+                  >
+                    Saved (leave blank to reuse)
+                  </span>
+                </div>
+                <div class="relative mt-1">
+                  <input
+                    id="fb-app-secret"
+                    v-model.trim="form.app_secret"
+                    :type="showAppSecret ? 'text' : 'password'"
+                    :placeholder="editingId !== null && editingHasAppSecret ? 'Saved secret kept if blank' : 'Paste Meta App Secret...'"
+                    class="w-full rounded-lg border border-indigo-200 bg-white py-1.5 pr-9 pl-3 font-mono text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+                  >
+                  <button
+                    type="button"
+                    class="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-700"
+                    :aria-label="showAppSecret ? 'Hide secret' : 'Show secret'"
+                    @click="showAppSecret = !showAppSecret"
+                  >
+                    <EyeOff v-if="showAppSecret" class="h-3.5 w-3.5" />
+                    <Eye v-else class="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div v-if="showUserTokenLookup" class="space-y-2.5 border-t border-indigo-200/80 pt-3">
+              <div>
+                <label for="fb-user-token-lookup" class="block text-xs font-semibold text-slate-700">
+                  Short-Lived User Access Token <span class="font-normal text-slate-500">(from Graph API Explorer)</span>
+                </label>
+                <div class="relative mt-1">
+                  <input
+                    id="fb-user-token-lookup"
+                    v-model.trim="userTokenLookup"
+                    :type="showUserTokenInput ? 'text' : 'password'"
+                    autocomplete="off"
+                    placeholder="Paste short-lived User Access Token (pages_show_list + pages_manage_posts)..."
+                    class="w-full rounded-lg border border-indigo-200 bg-white py-1.5 pr-9 pl-3 text-xs font-mono text-slate-900 outline-none focus:border-indigo-500"
+                  >
+                  <button
+                    type="button"
+                    class="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-700"
+                    :aria-label="showUserTokenInput ? 'Hide user token' : 'Show user token'"
+                    @click="showUserTokenInput = !showUserTokenInput"
+                  >
+                    <EyeOff v-if="showUserTokenInput" class="h-3.5 w-3.5" />
+                    <Eye v-else class="h-3.5 w-3.5" />
+                  </button>
+                </div>
+              </div>
+
+              <div class="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  :disabled="isGeneratingLongToken || isDiscovering || !userTokenLookup || !canGenerateLongLived"
+                  @click="handleGenerateLongLivedTokens"
+                  class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700 disabled:opacity-50"
+                >
+                  <RefreshCw v-if="isGeneratingLongToken" class="h-3.5 w-3.5 animate-spin" />
+                  <KeyRound v-else class="h-3.5 w-3.5" />
+                  <span>{{ isGeneratingLongToken ? 'Generating...' : 'Generate Permanent Page Token' }}</span>
+                </button>
+
+                <button
+                  type="button"
+                  :disabled="isGeneratingLongToken || isDiscovering || !userTokenLookup"
+                  @click="handleDiscoverPages"
+                  class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 hover:bg-indigo-50 disabled:opacity-50"
+                >
+                  <RefreshCw v-if="isDiscovering" class="h-3.5 w-3.5 animate-spin" />
+                  <Search v-else class="h-3.5 w-3.5" />
+                  <span>{{ isDiscovering ? 'Loading...' : 'Find Pages Only' }}</span>
+                </button>
+              </div>
+
+              <div v-if="discoveredPages.length > 0" class="space-y-1.5 pt-1">
+                <p class="text-[11px] font-medium text-indigo-900">
+                  Click a Page below to populate Page ID and Page Access Token:
+                </p>
+                <button
+                  v-for="page in discoveredPages"
+                  :key="page.page_id"
+                  type="button"
+                  @click="applyDiscoveredPage(page)"
+                  class="w-full flex items-center justify-between gap-2 rounded-lg border border-indigo-200 bg-white px-3 py-2 text-left hover:border-indigo-400 hover:bg-indigo-50 transition-colors"
+                >
+                  <div class="min-w-0">
+                    <div class="flex items-center gap-1.5">
+                      <p class="text-xs font-semibold text-slate-900 truncate">{{ page.page_name }}</p>
+                      <span
+                        v-if="discoveredTokenIsPermanent"
+                        class="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700"
+                      >
+                        Permanent
+                      </span>
+                    </div>
+                    <p class="text-[11px] text-slate-500 font-mono truncate">
+                      ID: {{ page.page_id }}<span v-if="page.page_category"> · {{ page.page_category }}</span>
+                    </p>
+                  </div>
+                  <span class="rounded bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 shrink-0">
+                    Use Page
+                  </span>
+                </button>
+              </div>
+            </div>
           </div>
 
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -442,10 +569,9 @@
                 v-model="form.graph_api_version"
                 class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
-                <option value="v22.0">v22.0</option>
-                <option value="v21.0">v21.0</option>
-                <option value="v20.0">v20.0</option>
-                <option value="v23.0">v23.0</option>
+                <option v-for="ver in availableGraphVersions" :key="ver" :value="ver">
+                  {{ ver }}
+                </option>
               </select>
             </div>
           </div>
@@ -477,46 +603,6 @@
                 <EyeOff v-if="showToken" class="h-4 w-4" />
                 <Eye v-else class="h-4 w-4" />
               </button>
-            </div>
-          </div>
-
-          <!-- Optional Meta App Keys -->
-          <div class="grid grid-cols-1 gap-4 rounded-xl border border-slate-200 bg-slate-50/70 p-4 sm:grid-cols-2">
-            <div>
-              <label for="fb-app-id" class="block text-xs font-semibold text-slate-700">
-                Meta App ID <span class="font-normal text-slate-400">(Optional)</span>
-              </label>
-              <input
-                id="fb-app-id"
-                v-model.trim="form.app_id"
-                type="text"
-                placeholder="99887766554433"
-                class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 font-mono text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
-              >
-            </div>
-
-            <div>
-              <label for="fb-app-secret" class="block text-xs font-semibold text-slate-700">
-                Meta App Secret <span class="font-normal text-slate-400">(Optional)</span>
-              </label>
-              <div class="relative mt-1">
-                <input
-                  id="fb-app-secret"
-                  v-model.trim="form.app_secret"
-                  :type="showAppSecret ? 'text' : 'password'"
-                  placeholder="Leave blank to keep/omit"
-                  class="w-full rounded-lg border border-slate-300 bg-white py-2 pr-9 pl-3 font-mono text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
-                >
-                <button
-                  type="button"
-                  class="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-700"
-                  :aria-label="showAppSecret ? 'Hide secret' : 'Show secret'"
-                  @click="showAppSecret = !showAppSecret"
-                >
-                  <EyeOff v-if="showAppSecret" class="h-3.5 w-3.5" />
-                  <Eye v-else class="h-3.5 w-3.5" />
-                </button>
-              </div>
             </div>
           </div>
 
@@ -585,6 +671,164 @@
       </div>
     </div>
 
+    <!-- Renew / Add Long-Lived Token Modal -->
+    <div
+      v-if="isRenewModalOpen && renewTarget"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
+      @click.self="closeRenewModal"
+    >
+      <div class="max-h-[92vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+        <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
+          <div>
+            <h2 class="text-lg font-semibold text-slate-900">
+              Renew with Long-Lived Token
+            </h2>
+            <p class="text-xs text-slate-500">
+              {{ renewTarget.name }} · Page ID: <span class="font-mono">{{ renewTarget.page_id }}</span>
+            </p>
+          </div>
+          <button
+            type="button"
+            class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+            aria-label="Close renew modal"
+            @click="closeRenewModal"
+          >
+            <X class="h-5 w-5" />
+          </button>
+        </div>
+
+        <form class="space-y-4 px-6 py-5" @submit.prevent="submitRenewToken">
+          <div
+            v-if="renewTarget.last_test_error"
+            class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
+          >
+            <span class="font-semibold">Last Error:</span> {{ renewTarget.last_test_error }}
+          </div>
+
+          <div
+            v-if="renewError"
+            class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+            role="alert"
+          >
+            {{ renewError }}
+          </div>
+
+          <div>
+            <label for="fb-renew-token" class="block text-sm font-semibold text-slate-700">
+              Fresh User Access Token (or Page Token)
+            </label>
+            <p class="mt-0.5 text-[11px] text-slate-500">
+              Paste a newly generated User Token from Graph API Explorer when the previous token expires.
+            </p>
+            <div class="relative mt-1.5">
+              <input
+                id="fb-renew-token"
+                v-model.trim="renewForm.access_token"
+                :type="showRenewToken ? 'text' : 'password'"
+                required
+                autocomplete="off"
+                placeholder="EAAGm0PX4ZCpsBA..."
+                class="w-full rounded-lg border border-slate-300 py-2 pr-10 pl-3.5 font-mono text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+              >
+              <button
+                type="button"
+                class="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-700"
+                :aria-label="showRenewToken ? 'Hide token' : 'Show token'"
+                @click="showRenewToken = !showRenewToken"
+              >
+                <EyeOff v-if="showRenewToken" class="h-4 w-4" />
+                <Eye v-else class="h-4 w-4" />
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 sm:grid-cols-2">
+            <div>
+              <label for="fb-renew-app-id" class="block text-xs font-semibold text-slate-700">
+                Meta App ID
+              </label>
+              <input
+                id="fb-renew-app-id"
+                v-model.trim="renewForm.app_id"
+                type="text"
+                placeholder="99887766554433"
+                class="mt-1 w-full rounded-lg border border-indigo-200 bg-white px-3 py-1.5 font-mono text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+              >
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between gap-1">
+                <label for="fb-renew-app-secret" class="block text-xs font-semibold text-slate-700">
+                  Meta App Secret
+                </label>
+                <span v-if="renewTarget.has_app_secret" class="text-[10px] text-indigo-700">
+                  Saved
+                </span>
+              </div>
+              <div class="relative mt-1">
+                <input
+                  id="fb-renew-app-secret"
+                  v-model.trim="renewForm.app_secret"
+                  :type="showRenewSecret ? 'text' : 'password'"
+                  :placeholder="renewTarget.has_app_secret ? 'Leave blank to reuse saved' : 'Paste Meta App Secret...'"
+                  class="w-full rounded-lg border border-indigo-200 bg-white py-1.5 pr-9 pl-3 font-mono text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+                >
+                <button
+                  type="button"
+                  class="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-700"
+                  :aria-label="showRenewSecret ? 'Hide secret' : 'Show secret'"
+                  @click="showRenewSecret = !showRenewSecret"
+                >
+                  <EyeOff v-if="showRenewSecret" class="h-3.5 w-3.5" />
+                  <Eye v-else class="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-1">
+              <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-indigo-950">
+                <input
+                  v-model="renewForm.exchange_long_lived"
+                  type="checkbox"
+                  class="h-4 w-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-600"
+                >
+                <span>Exchange User Token for Permanent Page Token</span>
+              </label>
+
+              <select
+                v-model="renewForm.graph_api_version"
+                aria-label="Graph API Version"
+                class="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
+              >
+                <option v-for="ver in BASE_GRAPH_API_VERSIONS" :key="ver" :value="ver">
+                  {{ ver }}
+                </option>
+              </select>
+            </div>
+          </div>
+
+          <div class="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
+            <button
+              type="button"
+              class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+              @click="closeRenewModal"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-60"
+              :disabled="isRenewing || !renewForm.access_token"
+            >
+              <RefreshCw v-if="isRenewing" class="h-4 w-4 animate-spin" />
+              <KeyRound v-else class="h-4 w-4" />
+              <span>{{ isRenewing ? 'Renewing...' : 'Renew & Save Long-Lived Token' }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
     <!-- Delete Confirmation Modal -->
     <ConfirmModal
       :open="Boolean(pendingDelete)"
@@ -637,6 +881,8 @@ const {
   testSavedFacebookConnection,
   testUnsavedFacebookConnection,
   discoverFacebookPages,
+  generateLongLivedFacebookTokens,
+  renewFacebookSettingToken,
   sendFacebookTestPost,
   deleteFacebookSetting,
 } = useFacebookSettings()
@@ -771,16 +1017,39 @@ async function handleSendTestPost(item: FacebookSetting) {
 // Modal State
 const isModalOpen = ref(false)
 const editingId = ref<number | null>(null)
+const editingHasAppSecret = ref(false)
 const isSaving = ref(false)
 const isTestingModal = ref(false)
 const showToken = ref(false)
 const showAppSecret = ref(false)
+const showUserTokenInput = ref(false)
 const modalError = ref('')
 const modalTestMessage = ref('')
 const showUserTokenLookup = ref(false)
 const userTokenLookup = ref('')
 const isDiscovering = ref(false)
+const isGeneratingLongToken = ref(false)
+const discoveredTokenIsPermanent = ref(false)
 const discoveredPages = ref<DiscoveredFacebookPage[]>([])
+
+const DEFAULT_GRAPH_API_VERSION = 'v27.0'
+const BASE_GRAPH_API_VERSIONS = [
+  'v27.0',
+  'v26.0',
+  'v25.0',
+  'v24.0',
+  'v23.0',
+  'v22.0',
+  'v21.0',
+  'v20.0',
+]
+
+const availableGraphVersions = computed(() => {
+  const current = form.graph_api_version
+  return current && !BASE_GRAPH_API_VERSIONS.includes(current)
+    ? [current, ...BASE_GRAPH_API_VERSIONS]
+    : BASE_GRAPH_API_VERSIONS
+})
 
 const form = reactive({
   name: '',
@@ -788,28 +1057,38 @@ const form = reactive({
   page_access_token: '',
   app_id: '',
   app_secret: '',
-  graph_api_version: 'v22.0',
+  graph_api_version: DEFAULT_GRAPH_API_VERSION,
   default_footer: '',
+  is_long_lived_token: false,
   is_active: true,
   is_default: false,
 })
 
+const canGenerateLongLived = computed(() => {
+  if (!form.app_id) return false
+  return Boolean(form.app_secret || (editingId.value !== null && editingHasAppSecret.value))
+})
+
 function openCreateModal() {
   editingId.value = null
+  editingHasAppSecret.value = false
   showToken.value = false
   showAppSecret.value = false
+  showUserTokenInput.value = false
   modalError.value = ''
   modalTestMessage.value = ''
-  showUserTokenLookup.value = false
+  showUserTokenLookup.value = true
   userTokenLookup.value = ''
+  discoveredTokenIsPermanent.value = false
   discoveredPages.value = []
   form.name = ''
   form.page_id = ''
   form.page_access_token = ''
   form.app_id = ''
   form.app_secret = ''
-  form.graph_api_version = 'v22.0'
+  form.graph_api_version = DEFAULT_GRAPH_API_VERSION
   form.default_footer = ''
+  form.is_long_lived_token = false
   form.is_active = true
   form.is_default = settings.value.length === 0
   isModalOpen.value = true
@@ -817,20 +1096,24 @@ function openCreateModal() {
 
 function openEditModal(item: FacebookSetting) {
   editingId.value = item.id
+  editingHasAppSecret.value = item.has_app_secret
   showToken.value = false
   showAppSecret.value = false
+  showUserTokenInput.value = false
   modalError.value = ''
   modalTestMessage.value = ''
   showUserTokenLookup.value = false
   userTokenLookup.value = ''
+  discoveredTokenIsPermanent.value = false
   discoveredPages.value = []
   form.name = item.name
   form.page_id = item.page_id
   form.page_access_token = ''
   form.app_id = item.app_id ?? ''
   form.app_secret = ''
-  form.graph_api_version = item.graph_api_version || 'v22.0'
+  form.graph_api_version = item.graph_api_version || DEFAULT_GRAPH_API_VERSION
   form.default_footer = item.default_footer ?? ''
+  form.is_long_lived_token = item.is_long_lived_token
   form.is_active = item.is_active
   form.is_default = item.is_default
   isModalOpen.value = true
@@ -840,11 +1123,50 @@ function closeModal() {
   isModalOpen.value = false
 }
 
+async function handleGenerateLongLivedTokens() {
+  if (!userTokenLookup.value) return
+  if (!canGenerateLongLived.value) {
+    modalError.value =
+      'Enter both Meta App ID and Meta App Secret to generate a permanent Page Access Token.'
+    return
+  }
+
+  modalError.value = ''
+  modalTestMessage.value = ''
+  discoveredPages.value = []
+  discoveredTokenIsPermanent.value = false
+  isGeneratingLongToken.value = true
+
+  try {
+    const res = await generateLongLivedFacebookTokens({
+      access_token: userTokenLookup.value,
+      app_id: form.app_id || undefined,
+      app_secret: form.app_secret || undefined,
+      setting_id: editingId.value ?? undefined,
+      graph_api_version: form.graph_api_version,
+    })
+    discoveredPages.value = res.pages
+    discoveredTokenIsPermanent.value = true
+    const daysText = res.expires_in
+      ? ` (long-lived User Token valid ~${Math.round(res.expires_in / 86400)} days)`
+      : ''
+    modalTestMessage.value = `Generated permanent Page token(s) for ${res.pages.length} Page(s)${daysText}. Click "Use Page" below.`
+  } catch (err: unknown) {
+    modalError.value = extractApiError(
+      err,
+      'Failed to exchange token for permanent Page Access Token.',
+    )
+  } finally {
+    isGeneratingLongToken.value = false
+  }
+}
+
 async function handleDiscoverPages() {
   if (!userTokenLookup.value) return
   modalError.value = ''
   modalTestMessage.value = ''
   discoveredPages.value = []
+  discoveredTokenIsPermanent.value = false
   isDiscovering.value = true
   try {
     discoveredPages.value = await discoverFacebookPages(
@@ -865,8 +1187,86 @@ function applyDiscoveredPage(page: DiscoveredFacebookPage) {
   }
   form.page_id = page.page_id
   form.page_access_token = page.page_access_token
+  form.is_long_lived_token = discoveredTokenIsPermanent.value
   modalError.value = ''
-  modalTestMessage.value = `Loaded Page "${page.page_name}" (${page.page_id}) and its Page Access Token.`
+  modalTestMessage.value = discoveredTokenIsPermanent.value
+    ? `Loaded permanent Page Access Token for "${page.page_name}" (${page.page_id}).`
+    : `Loaded Page "${page.page_name}" (${page.page_id}) and its Page Access Token.`
+}
+
+// Renew / Long-Lived Token Modal State
+const isRenewModalOpen = ref(false)
+const renewTarget = ref<FacebookSetting | null>(null)
+const isRenewing = ref(false)
+const renewError = ref('')
+const showRenewToken = ref(false)
+const showRenewSecret = ref(false)
+const renewForm = reactive({
+  access_token: '',
+  app_id: '',
+  app_secret: '',
+  exchange_long_lived: true,
+  graph_api_version: DEFAULT_GRAPH_API_VERSION,
+})
+
+function isRowTokenExpired(item: FacebookSetting): boolean {
+  if (item.token_expires_at) {
+    const expiry = new Date(item.token_expires_at).getTime()
+    if (!Number.isNaN(expiry) && expiry <= Date.now()) {
+      return true
+    }
+  }
+  const err = (item.last_test_error ?? '').toLowerCase()
+  return (
+    item.last_test_status === 'failed' &&
+    (err.includes('expired') || err.includes('error validating access token'))
+  )
+}
+
+function openRenewModal(item: FacebookSetting) {
+  renewTarget.value = item
+  renewError.value = ''
+  showRenewToken.value = false
+  showRenewSecret.value = false
+  renewForm.access_token = ''
+  renewForm.app_id = item.app_id ?? ''
+  renewForm.app_secret = ''
+  renewForm.exchange_long_lived = true
+  renewForm.graph_api_version = item.graph_api_version || DEFAULT_GRAPH_API_VERSION
+  isRenewModalOpen.value = true
+}
+
+function closeRenewModal() {
+  isRenewModalOpen.value = false
+  renewTarget.value = null
+}
+
+async function submitRenewToken() {
+  if (!renewTarget.value || !renewForm.access_token) return
+  renewError.value = ''
+  pageError.value = ''
+  pageSuccess.value = ''
+  isRenewing.value = true
+  const target = renewTarget.value
+
+  try {
+    const res = await renewFacebookSettingToken(target.id, {
+      access_token: renewForm.access_token,
+      app_id: renewForm.app_id || undefined,
+      app_secret: renewForm.app_secret || undefined,
+      exchange_long_lived: renewForm.exchange_long_lived,
+      graph_api_version: renewForm.graph_api_version,
+    })
+    const modeLabel = res.exchanged_long_lived
+      ? 'Permanent Long-Lived Page Access Token'
+      : 'Page Access Token'
+    pageSuccess.value = `Renewed "${target.name}" (${res.verification.page_name || res.verification.page_id}) with a ${modeLabel}.`
+    closeRenewModal()
+  } catch (err: unknown) {
+    renewError.value = extractApiError(err, 'Failed to renew Facebook Page token.')
+  } finally {
+    isRenewing.value = false
+  }
 }
 
 async function handleTestInModal() {
@@ -919,6 +1319,7 @@ async function saveSetting() {
         ...(form.app_secret ? { app_secret: form.app_secret } : {}),
         graph_api_version: form.graph_api_version,
         default_footer: form.default_footer || null,
+        ...(form.page_access_token ? { is_long_lived_token: form.is_long_lived_token } : {}),
         is_active: form.is_active,
         is_default: form.is_default,
       })
@@ -932,6 +1333,7 @@ async function saveSetting() {
         app_secret: form.app_secret || null,
         graph_api_version: form.graph_api_version,
         default_footer: form.default_footer || null,
+        is_long_lived_token: form.is_long_lived_token,
         is_active: form.is_active,
         is_default: form.is_default,
       })

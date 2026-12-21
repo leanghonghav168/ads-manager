@@ -5,6 +5,7 @@ import { ProductOption } from '../option/option.entity.js';
 import { ProductMaxOption } from '../product/product-max-option.entity.js';
 import { ProductVariant } from '../product/product-variant.entity.js';
 import { Product } from '../product/product.entity.js';
+import { StockBatch } from '../product/stock-batch.entity.js';
 import { OrderItem } from '../order/order-item.entity.js';
 import { Order } from '../order/order.entity.js';
 import { TelegramPost } from '../telegram/telegram-post.entity.js';
@@ -29,6 +30,7 @@ export function getDatabaseOptions(overrides: Partial<DataSourceOptions> = {}): 
       Product,
       ProductVariant,
       ProductMaxOption,
+      StockBatch,
       ProductOption,
       ProductOptionItem,
       UnitName,

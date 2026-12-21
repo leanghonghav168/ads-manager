@@ -17,8 +17,12 @@ import {
   createProductMaxOptionSchema,
   type GenerateProductMaxOptionsDto,
   generateProductMaxOptionsSchema,
+  type StockInDto,
+  stockInSchema,
   type UpdateProductMaxOptionDto,
   updateProductMaxOptionSchema,
+  type UpdateStockBatchDto,
+  updateStockBatchSchema,
 } from './product-max-option.dto.js';
 import {
   type ProductMaxOptionResponse,
@@ -74,6 +78,33 @@ export class ProductMaxOptionController {
     max_options: ProductMaxOptionResponse[];
   }> {
     return this.maxOptionService.generateForProduct(body);
+  }
+
+  @Post('stock-in')
+  async stockIn(
+    @Body({ schema: stockInSchema }) body: StockInDto,
+  ): Promise<{
+    updated_count: number;
+    max_options: ProductMaxOptionResponse[];
+  }> {
+    return this.maxOptionService.stockIn(body);
+  }
+
+  @Post('batches/:batchId/write-off')
+  async writeOffBatch(
+    @Param('batchId', ParseIntPipe) batchId: number,
+  ): Promise<{ max_option: ProductMaxOptionResponse }> {
+    const max_option = await this.maxOptionService.writeOffBatch(batchId);
+    return { max_option };
+  }
+
+  @Patch('batches/:batchId')
+  async updateBatch(
+    @Param('batchId', ParseIntPipe) batchId: number,
+    @Body({ schema: updateStockBatchSchema }) body: UpdateStockBatchDto,
+  ): Promise<{ max_option: ProductMaxOptionResponse }> {
+    const max_option = await this.maxOptionService.updateBatch(batchId, body);
+    return { max_option };
   }
 
   @Patch(':id')

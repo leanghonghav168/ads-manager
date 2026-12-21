@@ -17,12 +17,8 @@
     >
       <!-- Brand -->
       <div class="flex h-16 items-center justify-between border-b border-slate-200 px-5">
-        <NuxtLink to="/" class="flex items-center gap-2.5">
-          <span
-            class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 text-sm font-bold tracking-wider text-white"
-          >
-            AM
-          </span>
+        <NuxtLink to="/dashboard" class="flex items-center gap-2.5">
+          <img src="/favicon.svg" alt="Ads Manager logo" class="h-9 w-9 shrink-0" />
           <div class="leading-tight">
             <p class="text-sm font-bold text-slate-900">Ads Manager</p>
             <p class="text-[11px] font-medium text-slate-500">Admin Console</p>
@@ -206,7 +202,7 @@
 
           <NuxtLink
             v-else
-            to="/"
+            to="/dashboard"
             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
           >
             <ArrowLeft class="h-3.5 w-3.5" />
@@ -300,7 +296,9 @@ const route = useRoute()
 const { user, logout } = useAuth()
 
 const isSidebarOpen = ref(false)
-const isSellPage = computed(() => route.path === '/sell' || route.path === '/sell/')
+const isSellPage = computed(
+  () => route.path === '/dashboard/sell' || route.path === '/dashboard/sell/',
+)
 const isSidebarHidden = computed(
   () => isSellPage.value || route.meta.hideSidebar === true,
 )
@@ -313,25 +311,25 @@ const openMenus = reactive<Record<string, boolean>>({
 const navItems: NavItem[] = [
   {
     label: 'Dashboard',
-    to: '/',
+    to: '/dashboard',
     icon: LayoutDashboard,
   },
   {
     label: 'Product',
     icon: Megaphone,
     children: [
-      { label: 'Category', to: '/product/category' },
-      { label: 'Product', to: '/product' },
-      { label: 'Option', to: '/product/option' },
-      { label: 'Unit Name', to: '/product/unit_name' },
-      { label: 'Unit Type', to: '/product/unit_type' },
+      { label: 'Category', to: '/dashboard/product/category' },
+      { label: 'Product', to: '/dashboard/product' },
+      { label: 'Option', to: '/dashboard/product/option' },
+      { label: 'Unit Name', to: '/dashboard/product/unit_name' },
+      { label: 'Unit Type', to: '/dashboard/product/unit_type' },
     ],
   },
   {
     label: 'Stock',
     icon: Image,
     children: [
-      { label: 'Stock In', to: '/stock/in_stock' },
+      { label: 'Stock In', to: '/dashboard/stock/in_stock' },
       { label: 'Transtfer Stock', to: null },
     ],
   },
@@ -339,31 +337,32 @@ const navItems: NavItem[] = [
     label: 'Post',
     icon: Image,
     children: [
-      { label: 'Telegram Post', to: '/post/telegram' },
-      { label: 'Facebook Post', to: '/post/facebook' },
+      { label: 'Telegram Post', to: '/dashboard/post/telegram' },
+      { label: 'Facebook Post', to: '/dashboard/post/facebook' },
+      { label: 'Facebook Live', to: '/dashboard/post/facebook_live' },
     ],
   },
   {
     label: 'Sell',
     icon: ShoppingCart,
     children: [
-      { label: 'POS / Sell', to: '/sell' },
-      { label: 'Order History', to: '/sell/history' },
+      { label: 'POS / Sell', to: '/dashboard/sell' },
+      { label: 'Order History', to: '/dashboard/sell/history' },
     ],
   },
   {
     label: 'User',
     icon: UserCog,
     children: [
-      { label: 'User List', to: '/user' },
+      { label: 'User List', to: '/dashboard/user' },
     ],
   },
   {
     label: 'Settings',
     icon: Settings,
     children: [
-      { label: 'Telegram Bot', to: '/settings/telegram' },
-      { label: 'Facebook Page', to: '/settings/facebook' },
+      { label: 'Telegram Bot', to: '/dashboard/settings/telegram' },
+      { label: 'Facebook Page', to: '/dashboard/settings/facebook' },
       { label: 'General', to: null },
       { label: 'Team & Roles', to: null },
       { label: 'Billing', to: null },
@@ -391,7 +390,7 @@ const pageTitle = computed(() => {
   if (typeof route.meta.title === 'string' && route.meta.title) {
     return route.meta.title
   }
-  return route.path === '/' ? 'Dashboard' : 'Workspace'
+  return route.path === '/dashboard' || route.path === '/dashboard/' ? 'Dashboard' : 'Workspace'
 })
 
 const userInitials = computed(() => {

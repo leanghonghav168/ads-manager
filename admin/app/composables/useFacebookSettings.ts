@@ -13,6 +13,8 @@ export interface FacebookSetting {
   has_app_secret: boolean
   graph_api_version: string
   default_footer: string | null
+  is_long_lived_token: boolean
+  token_expires_at: string | null
   is_active: boolean
   is_default: boolean
   last_tested_at: string | null
@@ -30,6 +32,8 @@ export interface FacebookSettingPayload {
   app_secret?: string | null
   graph_api_version?: string
   default_footer?: string | null
+  is_long_lived_token?: boolean
+  token_expires_at?: string | null
   is_active?: boolean
   is_default?: boolean
 }
@@ -40,6 +44,35 @@ export interface DiscoveredFacebookPage {
   page_category: string | null
   fan_count: number | null
   page_access_token: string
+}
+
+export interface LongLivedFacebookTokenPayload {
+  access_token: string
+  app_id?: string | null
+  app_secret?: string | null
+  setting_id?: number
+  graph_api_version?: string
+}
+
+export interface LongLivedFacebookTokenResult {
+  long_lived_user_token: string
+  expires_in: number | null
+  pages: DiscoveredFacebookPage[]
+}
+
+export interface RenewFacebookTokenPayload {
+  access_token: string
+  app_id?: string | null
+  app_secret?: string | null
+  exchange_long_lived?: boolean
+  graph_api_version?: string
+}
+
+export interface RenewFacebookTokenResult {
+  setting: FacebookSetting
+  verification: FacebookVerificationResult
+  exchanged_long_lived: boolean
+  expires_in: number | null
 }
 
 export interface FacebookVerificationResult {
@@ -148,7 +181,7 @@ export function useFacebookSettings() {
   async function testUnsavedFacebookConnection(
     pageId: string,
     pageAccessToken: string,
-    graphApiVersion = 'v22.0',
+    graphApiVersion = 'v27.0',
   ): Promise<FacebookVerificationResult> {
     const res = await $fetch<{ verification: FacebookVerificationResult }>(
       `${apiBaseUrl}/settings/facebook/test-connection`,
@@ -167,7 +200,7 @@ export function useFacebookSettings() {
 
   async function discoverFacebookPages(
     accessToken: string,
-    graphApiVersion = 'v22.0',
+    graphApiVersion = 'v27.0',
   ): Promise<DiscoveredFacebookPage[]> {
     const res = await $fetch<{ pages: DiscoveredFacebookPage[] }>(
       `${apiBaseUrl}/settings/facebook/discover-pages`,
@@ -181,6 +214,35 @@ export function useFacebookSettings() {
       },
     )
     return res.pages
+  }
+
+  async function generateLongLivedFacebookTokens(
+    payload: LongLivedFacebookTokenPayload,
+  ): Promise<LongLivedFacebookTokenResult> {
+    return $fetch<LongLivedFacebookTokenResult>(
+      `${apiBaseUrl}/settings/facebook/generate-long-lived-token`,
+      {
+        method: 'POST',
+        headers: authHeaders(),
+        body: payload,
+      },
+    )
+  }
+
+  async function renewFacebookSettingToken(
+    id: number,
+    payload: RenewFacebookTokenPayload,
+  ): Promise<RenewFacebookTokenResult> {
+    const res = await $fetch<RenewFacebookTokenResult>(
+      `${apiBaseUrl}/settings/facebook/${id}/renew-token`,
+      {
+        method: 'POST',
+        headers: authHeaders(),
+        body: payload,
+      },
+    )
+    await fetchFacebookSettings()
+    return res
   }
 
   async function sendFacebookTestPost(
@@ -222,6 +284,8 @@ export function useFacebookSettings() {
     testSavedFacebookConnection,
     testUnsavedFacebookConnection,
     discoverFacebookPages,
+    generateLongLivedFacebookTokens,
+    renewFacebookSettingToken,
     sendFacebookTestPost,
     deleteFacebookSetting,
   }

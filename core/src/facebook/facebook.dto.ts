@@ -19,8 +19,8 @@ export const facebookAccessTokenSchema = z
 export const facebookGraphVersionSchema = z
   .string()
   .trim()
-  .regex(FACEBOOK_GRAPH_VERSION_REGEX, 'Graph API version must look like v22.0.')
-  .default('v22.0');
+  .regex(FACEBOOK_GRAPH_VERSION_REGEX, 'Graph API version must look like v27.0.')
+  .default('v27.0');
 
 export const createFacebookSettingSchema = z.object({
   name: z.string().trim().min(1, 'Configuration name is required.').max(120),
@@ -40,8 +40,10 @@ export const createFacebookSettingSchema = z.object({
     .optional()
     .nullable()
     .transform((value) => (value ? value : null)),
-  graph_api_version: facebookGraphVersionSchema.optional().default('v22.0'),
+  graph_api_version: facebookGraphVersionSchema.optional().default('v27.0'),
   default_footer: z.string().trim().max(1000).nullable().optional(),
+  is_long_lived_token: z.boolean().optional().default(false),
+  token_expires_at: z.string().datetime().nullable().optional(),
   is_active: z.boolean().optional().default(true),
   is_default: z.boolean().optional().default(false),
 });
@@ -72,6 +74,8 @@ export const updateFacebookSettingSchema = z.object({
     .nullable(),
   graph_api_version: facebookGraphVersionSchema.optional(),
   default_footer: z.string().trim().max(1000).nullable().optional(),
+  is_long_lived_token: z.boolean().optional(),
+  token_expires_at: z.string().datetime().nullable().optional(),
   is_active: z.boolean().optional(),
   is_default: z.boolean().optional(),
 });
@@ -79,12 +83,28 @@ export const updateFacebookSettingSchema = z.object({
 export const testFacebookConnectionSchema = z.object({
   page_id: facebookPageIdSchema,
   page_access_token: facebookAccessTokenSchema,
-  graph_api_version: facebookGraphVersionSchema.optional().default('v22.0'),
+  graph_api_version: facebookGraphVersionSchema.optional().default('v27.0'),
 });
 
 export const discoverFacebookPagesSchema = z.object({
   access_token: facebookAccessTokenSchema,
-  graph_api_version: facebookGraphVersionSchema.optional().default('v22.0'),
+  graph_api_version: facebookGraphVersionSchema.optional().default('v27.0'),
+});
+
+export const generateLongLivedFacebookTokenSchema = z.object({
+  access_token: facebookAccessTokenSchema,
+  app_id: z.string().trim().max(120).optional().nullable(),
+  app_secret: z.string().trim().max(256).optional().nullable(),
+  setting_id: z.coerce.number().int().positive().optional(),
+  graph_api_version: facebookGraphVersionSchema.optional().default('v27.0'),
+});
+
+export const renewFacebookTokenSchema = z.object({
+  access_token: facebookAccessTokenSchema,
+  app_id: z.string().trim().max(120).optional().nullable(),
+  app_secret: z.string().trim().max(256).optional().nullable(),
+  exchange_long_lived: z.boolean().optional().default(true),
+  graph_api_version: facebookGraphVersionSchema.optional(),
 });
 
 export const sendFacebookTestPostSchema = z.object({
@@ -110,7 +130,10 @@ export const createFacebookPostSchema = z
       .optional(),
     facebook_setting_id: z.coerce.number().int().positive().optional(),
     message: z.string().trim().min(1, 'Post message is required.').max(63206),
-    images: z.array(postImageSchema).max(10, 'Supports up to 10 photos per Facebook post.').optional(),
+    images: z
+      .array(postImageSchema)
+      .max(10, 'Supports up to 10 media items per Facebook post.')
+      .optional(),
     link: z
       .string()
       .trim()
@@ -129,9 +152,28 @@ export const createFacebookPostSchema = z
     }
   });
 
+export const replyFacebookCommentSchema = z.object({
+  message: z.string().trim().min(1, 'Reply message is required.').max(8000),
+});
+
+export const liveFacebookCommentSchema = z.object({
+  facebook_setting_id: z.coerce.number().int().positive().optional(),
+  message: z.string().trim().min(1, 'Comment message is required.').max(8000),
+});
+
+export const hideFacebookCommentSchema = z.object({
+  facebook_setting_id: z.coerce.number().int().positive().optional(),
+  is_hidden: z.boolean().default(true),
+});
+
 export type CreateFacebookSettingDto = z.infer<typeof createFacebookSettingSchema>;
 export type UpdateFacebookSettingDto = z.infer<typeof updateFacebookSettingSchema>;
 export type TestFacebookConnectionDto = z.infer<typeof testFacebookConnectionSchema>;
 export type DiscoverFacebookPagesDto = z.infer<typeof discoverFacebookPagesSchema>;
+export type GenerateLongLivedFacebookTokenDto = z.infer<typeof generateLongLivedFacebookTokenSchema>;
+export type RenewFacebookTokenDto = z.infer<typeof renewFacebookTokenSchema>;
 export type SendFacebookTestPostDto = z.infer<typeof sendFacebookTestPostSchema>;
 export type CreateFacebookPostDto = z.infer<typeof createFacebookPostSchema>;
+export type ReplyFacebookCommentDto = z.infer<typeof replyFacebookCommentSchema>;
+export type LiveFacebookCommentDto = z.infer<typeof liveFacebookCommentSchema>;
+export type HideFacebookCommentDto = z.infer<typeof hideFacebookCommentSchema>;

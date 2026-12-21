@@ -47,6 +47,7 @@ export interface ProductMaxOptionSummary {
 export interface ProductResponse {
   id: number;
   name: string;
+  barcode: string | null;
   image: string;
   price: number;
   discount: number;
@@ -93,10 +94,13 @@ export class ProductService {
 
   async create(dto: CreateProductDto): Promise<ProductResponse> {
     await this.validateRelations(dto.category_id ?? null, dto.unittype_id ?? null);
+    const barcode = dto.barcode?.trim() || null;
+    await this.validateUniqueBarcode(barcode);
     const variants = await this.buildVariantEntities(dto.option);
 
     const entity = this.productRepository.create({
       name: dto.name.trim(),
+      barcode,
       image: dto.image.trim(),
       price: Number(dto.price),
       discount: Number(dto.discount),
@@ -132,6 +136,11 @@ export class ProductService {
 
     if (dto.name !== undefined) {
       existing.name = dto.name.trim();
+    }
+    if (dto.barcode !== undefined) {
+      const nextBarcode = dto.barcode?.trim() || null;
+      await this.validateUniqueBarcode(nextBarcode, id);
+      existing.barcode = nextBarcode;
     }
     if (dto.image !== undefined) {
       existing.image = dto.image.trim();
@@ -205,6 +214,19 @@ export class ProductService {
 
     await this.productRepository.remove(existing);
     return { success: true };
+  }
+
+  private async validateUniqueBarcode(
+    barcode: string | null,
+    excludeProductId?: number,
+  ): Promise<void> {
+    if (!barcode) return;
+    const conflict = await this.productRepository.findOne({ where: { barcode } });
+    if (conflict && conflict.id !== excludeProductId) {
+      throw new BadRequestException(
+        `Barcode "${barcode}" is already assigned to product "${conflict.name}".`,
+      );
+    }
   }
 
   private async validateRelations(
@@ -339,6 +361,7 @@ export class ProductService {
     return {
       id: product.id,
       name: product.name,
+      barcode: product.barcode ?? null,
       image: product.image,
       price: Number(product.price),
       discount: Number(product.discount),

@@ -1,5 +1,25 @@
 export type FacebookPostStatus = 'sent' | 'failed'
 
+export interface FacebookPostSellStats {
+  orders_count: number
+  units_sold: number
+  revenue: number
+}
+
+export interface FacebookCommentReply {
+  id: string
+  message: string
+  author_name: string
+  author_id: string | null
+  created_time: string | null
+  like_count: number
+}
+
+export interface FacebookCommentItem extends FacebookCommentReply {
+  comment_count: number
+  replies: FacebookCommentReply[]
+}
+
 export interface FacebookPostRecord {
   id: number
   facebook_setting_id: number | null
@@ -14,9 +34,28 @@ export interface FacebookPostRecord {
   link: string | null
   status: FacebookPostStatus
   facebook_post_id: string | null
+  likes_count: number
+  comments_count: number
+  shares_count: number
+  engagement_synced_at: string | null
+  sell_stats: FacebookPostSellStats
   error_message: string | null
   sent_at: string | null
   created_at: string
+}
+
+export interface FacebookPostDetailRecord extends FacebookPostRecord {
+  images: string[]
+}
+
+export interface FacebookPostEngagementResult {
+  post: FacebookPostRecord
+  likes_count: number
+  comments_count: number
+  shares_count: number
+  sell_stats: FacebookPostSellStats
+  comments: FacebookCommentItem[]
+  facebook_error: string | null
 }
 
 export interface SendFacebookPostPayload {
@@ -86,12 +125,98 @@ export function useFacebookPosts() {
     posts.value = posts.value.filter((item) => item.id !== id)
   }
 
+  function replacePostInState(updated: FacebookPostRecord) {
+    const idx = posts.value.findIndex((item) => item.id === updated.id)
+    if (idx !== -1) {
+      posts.value.splice(idx, 1, updated)
+    }
+  }
+
+  async function fetchFacebookPostDetail(id: number): Promise<FacebookPostDetailRecord> {
+    const res = await $fetch<{ post: FacebookPostDetailRecord }>(
+      `${apiBaseUrl}/posts/facebook/${id}`,
+      {
+        headers: authHeaders(),
+      },
+    )
+    replacePostInState(res.post)
+    return res.post
+  }
+
+  async function fetchFacebookPostEngagement(
+    id: number,
+  ): Promise<FacebookPostEngagementResult> {
+    const res = await $fetch<FacebookPostEngagementResult>(
+      `${apiBaseUrl}/posts/facebook/${id}/engagement`,
+      {
+        headers: authHeaders(),
+      },
+    )
+    replacePostInState(res.post)
+    return res
+  }
+
+  async function commentOnFacebookPost(
+    postId: number,
+    message: string,
+  ): Promise<{ comment: FacebookCommentReply; post: FacebookPostRecord }> {
+    const res = await $fetch<{ comment: FacebookCommentReply; post: FacebookPostRecord }>(
+      `${apiBaseUrl}/posts/facebook/${postId}/comments`,
+      {
+        method: 'POST',
+        headers: authHeaders(),
+        body: { message },
+      },
+    )
+    replacePostInState(res.post)
+    return res
+  }
+
+  async function replyToFacebookComment(
+    postId: number,
+    commentId: string,
+    message: string,
+  ): Promise<{ comment: FacebookCommentReply; post: FacebookPostRecord }> {
+    const res = await $fetch<{ comment: FacebookCommentReply; post: FacebookPostRecord }>(
+      `${apiBaseUrl}/posts/facebook/${postId}/comments/${encodeURIComponent(commentId)}/reply`,
+      {
+        method: 'POST',
+        headers: authHeaders(),
+        body: { message },
+      },
+    )
+    replacePostInState(res.post)
+    return res
+  }
+
+  async function syncFacebookPagePosts(facebookSettingId?: number): Promise<{
+    synced: number
+    imported: number
+    posts: FacebookPostRecord[]
+  }> {
+    const res = await $fetch<{ synced: number; imported: number; posts: FacebookPostRecord[] }>(
+      `${apiBaseUrl}/posts/facebook/sync-page`,
+      {
+        method: 'POST',
+        headers: authHeaders(),
+        body: facebookSettingId ? { facebook_setting_id: facebookSettingId } : {},
+      },
+    )
+    posts.value = res.posts
+    return res
+  }
+
   return {
     posts,
     isLoading,
     fetchFacebookPosts,
+    fetchFacebookPostDetail,
     publishToFacebook,
     retryFacebookPost,
     deleteFacebookPost,
+    fetchFacebookPostEngagement,
+    commentOnFacebookPost,
+    replyToFacebookComment,
+    syncFacebookPagePosts,
   }
 }
