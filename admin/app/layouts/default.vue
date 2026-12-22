@@ -13,22 +13,22 @@
       v-if="!isSidebarHidden"
       class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 ease-out lg:static lg:translate-x-0"
       :class="isSidebarOpen ? 'translate-x-0' : '-translate-x-full'"
-      aria-label="Sidebar navigation"
+      :aria-label="$t('nav.workspace')"
     >
       <!-- Brand -->
       <div class="flex h-16 items-center justify-between border-b border-slate-200 px-5">
         <NuxtLink to="/dashboard" class="flex items-center gap-2.5">
           <img src="/favicon.svg" alt="Ads Manager logo" class="h-9 w-9 shrink-0" />
           <div class="leading-tight">
-            <p class="text-sm font-bold text-slate-900">Ads Manager</p>
-            <p class="text-[11px] font-medium text-slate-500">Admin Console</p>
+            <p class="text-sm font-bold text-slate-900">{{ $t('common.appName') }}</p>
+            <p class="text-[11px] font-medium text-slate-500">{{ $t('common.adminConsole') }}</p>
           </div>
         </NuxtLink>
 
         <button
           type="button"
           class="rounded-lg p-1.5 text-slate-500 hover:bg-slate-100 hover:text-slate-700 lg:hidden"
-          aria-label="Close navigation"
+          :aria-label="$t('common.closeNavigation')"
           @click="isSidebarOpen = false"
         >
           <X class="h-5 w-5" />
@@ -38,10 +38,10 @@
       <!-- Navigation -->
       <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         <p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-          Workspace
+          {{ $t('nav.workspace') }}
         </p>
 
-        <template v-for="item in navItems" :key="item.label">
+        <template v-for="item in navItems" :key="item.id">
           <!-- Item with Submenu -->
           <div v-if="item.children?.length">
             <button
@@ -52,8 +52,8 @@
                   ? 'bg-indigo-50 text-indigo-700'
                   : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
               "
-              :aria-expanded="Boolean(openMenus[item.label])"
-              @click="toggleMenu(item.label)"
+              :aria-expanded="Boolean(openMenus[item.id])"
+              @click="toggleMenu(item.id)"
             >
               <span
                 class="flex h-5 w-5 shrink-0 items-center justify-center"
@@ -64,15 +64,15 @@
               <span class="flex-1 text-left">{{ item.label }}</span>
               <ChevronDown
                 class="h-4 w-4 shrink-0 text-slate-400 transition-transform duration-200"
-                :class="{ 'rotate-180 text-indigo-600': openMenus[item.label] }"
+                :class="{ 'rotate-180 text-indigo-600': openMenus[item.id] }"
               />
             </button>
 
             <div
-              v-show="openMenus[item.label]"
+              v-show="openMenus[item.id]"
               class="mt-1 ml-5 space-y-1 border-l border-slate-200 pl-3"
             >
-              <template v-for="child in item.children" :key="child.label">
+              <template v-for="child in item.children" :key="child.id">
                 <NuxtLink
                   v-if="child.to"
                   :to="child.to"
@@ -95,7 +95,7 @@
                 <div
                   v-else
                   class="flex items-center gap-2 rounded-lg px-3 py-1.5 text-sm font-medium text-slate-400 cursor-not-allowed select-none"
-                  title="Coming soon"
+                  :title="$t('common.comingSoon')"
                 >
                   <component
                     :is="child.icon"
@@ -105,7 +105,7 @@
                   />
                   <span class="flex-1">{{ child.label }}</span>
                   <span class="rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
-                    Soon
+                    {{ $t('common.soon') }}
                   </span>
                 </div>
               </template>
@@ -136,14 +136,14 @@
           <div
             v-else
             class="flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-slate-400 cursor-not-allowed select-none"
-            title="Coming soon"
+            :title="$t('common.comingSoon')"
           >
             <span class="flex h-5 w-5 shrink-0 items-center justify-center text-slate-300">
               <component :is="item.icon" class="h-5 w-5" :stroke-width="1.8" />
             </span>
             <span class="flex-1">{{ item.label }}</span>
             <span class="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-500">
-              Soon
+              {{ $t('common.soon') }}
             </span>
           </div>
         </template>
@@ -166,7 +166,7 @@
           </div>
           <div class="min-w-0 flex-1">
             <p class="truncate text-sm font-semibold text-slate-900">
-              {{ user?.name || 'Admin User' }}
+              {{ user?.name || $t('common.adminUser') }}
             </p>
             <p class="truncate text-xs text-slate-500">
               @{{ user?.username || 'admin' }}
@@ -175,8 +175,8 @@
           <button
             type="button"
             class="rounded-lg p-1.5 text-slate-500 transition hover:bg-red-50 hover:text-red-600"
-            title="Sign out"
-            aria-label="Sign out"
+            :title="$t('common.signOut')"
+            :aria-label="$t('common.signOut')"
             @click="handleLogout"
           >
             <LogOut class="h-4 w-4" />
@@ -189,12 +189,12 @@
     <div class="flex min-w-0 flex-1 flex-col">
       <!-- Top Bar -->
       <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-3 min-w-0">
           <button
             v-if="!isSidebarHidden"
             type="button"
             class="rounded-lg border border-slate-200 p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
-            aria-label="Open navigation"
+            :aria-label="$t('common.openNavigation')"
             @click="isSidebarOpen = true"
           >
             <Menu class="h-5 w-5" />
@@ -206,20 +206,22 @@
             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
           >
             <ArrowLeft class="h-3.5 w-3.5" />
-            <span>Back to Admin</span>
+            <span>{{ $t('common.backToAdmin') }}</span>
           </NuxtLink>
 
-          <div class="flex items-center gap-2 text-sm">
-            <span class="font-medium text-slate-400">Admin</span>
-            <span class="text-slate-300">/</span>
-            <span class="font-semibold text-slate-900">{{ pageTitle }}</span>
+          <div class="flex items-center gap-2 text-sm min-w-0">
+            <span class="font-medium text-slate-400 shrink-0">{{ $t('common.admin') }}</span>
+            <span class="text-slate-300 shrink-0">/</span>
+            <span class="font-semibold text-slate-900 truncate">{{ pageTitle }}</span>
           </div>
         </div>
 
-        <div class="flex items-center gap-3">
+        <div class="flex items-center gap-2.5 shrink-0">
+          <LanguageSwitcher />
+
           <span class="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-700 sm:inline-flex">
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-            System Live
+            {{ $t('common.systemLive') }}
           </span>
 
           <button
@@ -234,7 +236,7 @@
             @click="isSellCartOpen = !isSellCartOpen"
           >
             <ShoppingCart class="h-3.5 w-3.5" />
-            <span>{{ isSellCartOpen ? 'Hide Cart' : 'Open Cart' }}</span>
+            <span>{{ isSellCartOpen ? $t('common.hideCart') : $t('common.openCart') }}</span>
             <span
               class="rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums"
               :class="isSellCartOpen ? 'bg-indigo-600 text-white' : 'bg-white/20 text-white'"
@@ -248,7 +250,7 @@
             class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
             @click="handleLogout"
           >
-            Sign out
+            {{ $t('common.signOut') }}
           </button>
         </div>
       </header>
@@ -280,18 +282,21 @@ import {
 } from '@lucide/vue'
 
 interface NavSubItem {
+  id: string
   label: string
   to: string | null
   icon?: Component
 }
 
 interface NavItem {
+  id: string
   label: string
   to?: string | null
   icon: Component
   children?: NavSubItem[]
 }
 
+const { t } = useI18n()
 const route = useRoute()
 const { user, logout } = useAuth()
 
@@ -304,74 +309,79 @@ const isSidebarHidden = computed(
 )
 const isSellCartOpen = useState<boolean>('sell_cart_open', () => false)
 const sellCartCount = useState<number>('sell_cart_count', () => 0)
-const openMenus = reactive<Record<string, boolean>>({
-  Campaigns: true,
-})
+const openMenus = reactive<Record<string, boolean>>({})
 
-const navItems: NavItem[] = [
+const navItems = computed<NavItem[]>(() => [
   {
-    label: 'Dashboard',
+    id: 'dashboard',
+    label: t('nav.dashboard'),
     to: '/dashboard',
     icon: LayoutDashboard,
   },
   {
-    label: 'Product',
+    id: 'product',
+    label: t('nav.productGroup'),
     icon: Megaphone,
     children: [
-      { label: 'Category', to: '/dashboard/product/category' },
-      { label: 'Product', to: '/dashboard/product' },
-      { label: 'Option', to: '/dashboard/product/option' },
-      { label: 'Unit Name', to: '/dashboard/product/unit_name' },
-      { label: 'Unit Type', to: '/dashboard/product/unit_type' },
+      { id: 'category', label: t('nav.category'), to: '/dashboard/product/category' },
+      { id: 'product', label: t('nav.product'), to: '/dashboard/product' },
+      { id: 'option', label: t('nav.option'), to: '/dashboard/product/option' },
+      { id: 'unit_name', label: t('nav.unitName'), to: '/dashboard/product/unit_name' },
+      { id: 'unit_type', label: t('nav.unitType'), to: '/dashboard/product/unit_type' },
     ],
   },
   {
-    label: 'Stock',
+    id: 'stock',
+    label: t('nav.stockGroup'),
     icon: Image,
     children: [
-      { label: 'Stock In', to: '/dashboard/stock/in_stock' },
-      { label: 'Transtfer Stock', to: null },
+      { id: 'in_stock', label: t('nav.stockIn'), to: '/dashboard/stock/in_stock' },
+      { id: 'transfer_stock', label: t('nav.transferStock'), to: null },
     ],
   },
   {
-    label: 'Post',
+    id: 'post',
+    label: t('nav.postGroup'),
     icon: Image,
     children: [
-      { label: 'Telegram Post', to: '/dashboard/post/telegram' },
-      { label: 'Facebook Post', to: '/dashboard/post/facebook' },
-      { label: 'Facebook Live', to: '/dashboard/post/facebook_live' },
+      { id: 'telegram_post', label: t('nav.telegramPost'), to: '/dashboard/post/telegram' },
+      { id: 'facebook_post', label: t('nav.facebookPost'), to: '/dashboard/post/facebook' },
+      { id: 'facebook_live', label: t('nav.facebookLive'), to: '/dashboard/post/facebook_live' },
     ],
   },
   {
-    label: 'Sell',
+    id: 'sell',
+    label: t('nav.sellGroup'),
     icon: ShoppingCart,
     children: [
-      { label: 'POS / Sell', to: '/dashboard/sell' },
-      { label: 'Order History', to: '/dashboard/sell/history' },
+      { id: 'pos_sell', label: t('nav.posSell'), to: '/dashboard/sell' },
+      { id: 'order_history', label: t('nav.orderHistory'), to: '/dashboard/sell/history' },
     ],
   },
   {
-    label: 'User',
+    id: 'user',
+    label: t('nav.userGroup'),
     icon: UserCog,
     children: [
-      { label: 'User List', to: '/dashboard/user' },
+      { id: 'user_list', label: t('nav.userList'), to: '/dashboard/user' },
     ],
   },
   {
-    label: 'Settings',
+    id: 'settings',
+    label: t('nav.settingsGroup'),
     icon: Settings,
     children: [
-      { label: 'Telegram Bot', to: '/dashboard/settings/telegram' },
-      { label: 'Facebook Page', to: '/dashboard/settings/facebook' },
-      { label: 'General', to: null },
-      { label: 'Team & Roles', to: null },
-      { label: 'Billing', to: null },
+      { id: 'telegram_bot', label: t('nav.telegramBot'), to: '/dashboard/settings/telegram' },
+      { id: 'facebook_page', label: t('nav.facebookPage'), to: '/dashboard/settings/facebook' },
+      { id: 'general', label: t('nav.general'), to: null },
+      { id: 'team_roles', label: t('nav.teamRoles'), to: null },
+      { id: 'billing', label: t('nav.billing'), to: null },
     ],
   },
-]
+])
 
-function toggleMenu(label: string) {
-  openMenus[label] = !openMenus[label]
+function toggleMenu(id: string) {
+  openMenus[id] = !openMenus[id]
 }
 
 function isParentActive(item: NavItem): boolean {
@@ -379,18 +389,38 @@ function isParentActive(item: NavItem): boolean {
 }
 
 function syncOpenMenus() {
-  for (const item of navItems) {
+  for (const item of navItems.value) {
     if (isParentActive(item)) {
-      openMenus[item.label] = true
+      openMenus[item.id] = true
     }
   }
 }
 
+const routeTitleKeyMap: Record<string, string> = {
+  '/dashboard': 'nav.dashboard',
+  '/dashboard/product': 'nav.product',
+  '/dashboard/product/category': 'nav.category',
+  '/dashboard/product/option': 'nav.option',
+  '/dashboard/product/max_option': 'nav.maxOption',
+  '/dashboard/product/unit_name': 'nav.unitName',
+  '/dashboard/product/unit_type': 'nav.unitType',
+  '/dashboard/stock/in_stock': 'nav.stockIn',
+  '/dashboard/stock/transfter_stock': 'nav.transferStock',
+  '/dashboard/post/telegram': 'nav.telegramPost',
+  '/dashboard/post/facebook': 'nav.facebookPost',
+  '/dashboard/post/facebook_live': 'nav.facebookLive',
+  '/dashboard/sell': 'nav.posSell',
+  '/dashboard/sell/history': 'nav.orderHistory',
+  '/dashboard/user': 'nav.userList',
+  '/dashboard/settings/telegram': 'nav.telegramBot',
+  '/dashboard/settings/facebook': 'nav.facebookPage',
+}
+
 const pageTitle = computed(() => {
-  if (typeof route.meta.title === 'string' && route.meta.title) {
-    return route.meta.title
-  }
-  return route.path === '/dashboard' || route.path === '/dashboard/' ? 'Dashboard' : 'Workspace'
+  const normalized = route.path.replace(/\/+$/, '') || '/dashboard'
+  const key = routeTitleKeyMap[normalized]
+  if (key) return t(key)
+  return t('nav.workspace')
 })
 
 const userInitials = computed(() => {

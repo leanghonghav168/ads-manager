@@ -4,10 +4,10 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-          Facebook Page Integration
+          {{ $t('fbSettings.heading') }}
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Manage your Facebook Page ID, Page Access Token, and optional App keys to publish products from the system.
+          {{ $t('fbSettings.subheading') }}
         </p>
       </div>
 
@@ -19,7 +19,7 @@
           @click="loadSettings"
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isLoading }" />
-          <span>Refresh</span>
+          <span>{{ $t('common.refresh') }}</span>
         </button>
 
         <button
@@ -28,7 +28,7 @@
           @click="openCreateModal"
         >
           <Plus class="h-4 w-4" />
-          <span>Add Facebook Page</span>
+          <span>{{ $t('fbSettings.addBtn') }}</span>
         </button>
       </div>
     </div>
@@ -40,20 +40,32 @@
           <KeyRound class="h-4 w-4" />
         </div>
         <div class="min-w-0 flex-1">
-          <h2 class="text-sm font-bold text-slate-900">Required Keys & Meta Setup Steps</h2>
+          <h2 class="text-sm font-bold text-slate-900">{{ $t('fbSettings.checklistTitle') }}</h2>
           <ol class="mt-1.5 grid gap-1.5 text-xs text-slate-600 sm:grid-cols-3 sm:gap-4">
             <li>
-              <span class="font-semibold text-slate-800">1. App Keys &amp; User Token:</span>
-              Copy <span class="font-mono font-semibold">App ID</span> &amp; <span class="font-mono font-semibold">App Secret</span> from Meta App Settings → Basic, and a User Token (<span class="font-mono">pages_show_list</span>, <span class="font-mono">pages_read_engagement</span>, <span class="font-mono">pages_manage_posts</span>, <span class="font-mono">pages_read_user_content</span>, <span class="font-mono">pages_manage_engagement</span>).
+              <span class="font-semibold text-slate-800">{{ $t('fbSettings.step1Title') }}</span>
+              {{ $t('fbSettings.step1Pre') }}
+              <span class="font-mono font-semibold">App ID</span>
+              {{ $t('fbSettings.step1And') }}
+              <span class="font-mono font-semibold">App Secret</span>
+              {{ $t('fbSettings.step1Mid') }}
+              (<span class="font-mono">pages_show_list</span>, <span class="font-mono">pages_read_engagement</span>, <span class="font-mono">pages_manage_posts</span>, <span class="font-mono">pages_read_user_content</span>, <span class="font-mono">pages_manage_engagement</span>).
             </li>
             <li>
-              <span class="font-semibold text-slate-800">2. Generate Permanent Token:</span>
-              Paste them in the modal's <span class="font-semibold">Permanent Page Token Generator</span> to convert into a never-expiring <span class="font-mono font-semibold">Page Access Token</span> and select your Page.
+              <span class="font-semibold text-slate-800">{{ $t('fbSettings.step2Title') }}</span>
+              {{ $t('fbSettings.step2Pre') }}
+              <span class="font-semibold">{{ $t('fbSettings.step2Gen') }}</span>
+              {{ $t('fbSettings.step2Mid') }}
+              <span class="font-mono font-semibold">Page Access Token</span>
+              {{ $t('fbSettings.step2End') }}
             </li>
             <li>
-              <span class="font-semibold text-slate-800">3. Verify &amp; Publish:</span>
-              Click <span class="font-semibold">Test Connection</span> → <span class="font-semibold">Save Page</span>, then post products from
-              <NuxtLink to="/dashboard/post/facebook" class="font-semibold text-indigo-700 underline">Post → Facebook Post</NuxtLink>.
+              <span class="font-semibold text-slate-800">{{ $t('fbSettings.step3Title') }}</span>
+              {{ $t('fbSettings.step3Click') }}
+              <span class="font-semibold">{{ $t('fbSettings.step3Test') }}</span> →
+              <span class="font-semibold">{{ $t('fbSettings.step3Save') }}</span>,
+              {{ $t('fbSettings.step3Then') }}
+              <NuxtLink to="/dashboard/post/facebook" class="font-semibold text-indigo-700 underline">{{ $t('fbSettings.step3Link') }}</NuxtLink>.
             </li>
           </ol>
         </div>
@@ -87,8 +99,8 @@
             <input
               v-model.trim="searchQuery"
               type="search"
-              placeholder="Search page name or ID..."
-              aria-label="Search Facebook Page settings"
+              :placeholder="$t('fbSettings.searchPlaceholder')"
+              :aria-label="$t('fbSettings.searchAria')"
               class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
           </div>
@@ -112,8 +124,7 @@
         </div>
 
         <p class="text-xs font-medium text-slate-500">
-          Showing <span class="font-semibold text-slate-700">{{ filteredSettings.length }}</span> of
-          <span class="font-semibold text-slate-700">{{ settings.length }}</span> configurations
+          {{ $t('fbSettings.showingCount', { shown: filteredSettings.length, total: settings.length }) }}
         </p>
       </div>
 
@@ -122,19 +133,19 @@
         <table class="w-full min-w-[920px] border-collapse text-left text-sm">
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <th class="px-5 py-3.5">Page Name</th>
-              <th class="px-4 py-3.5">Page ID &amp; Graph</th>
-              <th class="px-4 py-3.5">Access Token / App Keys</th>
-              <th class="px-4 py-3.5">Connection</th>
-              <th class="px-4 py-3.5">Active</th>
-              <th class="w-56 px-5 py-3.5 text-right">Actions</th>
+              <th class="px-5 py-3.5">{{ $t('fbSettings.colPageName') }}</th>
+              <th class="px-4 py-3.5">{{ $t('fbSettings.colPageIdGraph') }}</th>
+              <th class="px-4 py-3.5">{{ $t('fbSettings.colTokens') }}</th>
+              <th class="px-4 py-3.5">{{ $t('fbSettings.colConnection') }}</th>
+              <th class="px-4 py-3.5">{{ $t('fbSettings.colActive') }}</th>
+              <th class="w-56 px-5 py-3.5 text-right">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-slate-100">
             <tr v-if="isLoading && settings.length === 0">
               <td colspan="6" class="px-5 py-12 text-center text-sm text-slate-500">
-                Loading Facebook Page configurations...
+                {{ $t('fbSettings.loading') }}
               </td>
             </tr>
 
@@ -152,7 +163,7 @@
                     class="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700"
                   >
                     <Star class="h-3 w-3 fill-indigo-600 text-indigo-600" />
-                    Default
+                    {{ $t('common.default') }}
                   </span>
                 </div>
                 <p v-if="item.page_name" class="mt-0.5 text-xs text-slate-500">
@@ -175,23 +186,23 @@
                     v-if="isRowTokenExpired(item)"
                     class="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700"
                   >
-                    Expired
+                    {{ $t('fbSettings.expired') }}
                   </span>
                   <span
                     v-else-if="item.is_long_lived_token && !item.token_expires_at"
                     class="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-700"
                   >
-                    Permanent
+                    {{ $t('fbSettings.permanent') }}
                   </span>
                   <span
                     v-else-if="item.token_expires_at"
                     class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-800"
                   >
-                    Expires {{ formatDate(item.token_expires_at) }}
+                    {{ $t('fbSettings.expiresAt', { date: formatDate(item.token_expires_at) }) }}
                   </span>
                 </div>
                 <p v-if="item.app_id" class="mt-0.5 font-mono text-[11px] text-slate-400">
-                  App: {{ item.app_id }}
+                  {{ $t('fbSettings.appPrefix', { id: item.app_id }) }}
                   <span v-if="item.app_secret_masked"> · {{ item.app_secret_masked }}</span>
                 </p>
               </td>
@@ -200,7 +211,7 @@
                 <div v-if="item.last_test_status === 'connected'" class="space-y-0.5">
                   <span class="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                     <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Connected
+                    {{ $t('fbSettings.connected') }}
                   </span>
                   <p v-if="item.last_tested_at" class="text-[11px] text-slate-400">
                     {{ formatDate(item.last_tested_at) }}
@@ -210,10 +221,10 @@
                 <div v-else-if="item.last_test_status === 'failed'" class="space-y-0.5">
                   <span
                     class="inline-flex items-center gap-1 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700"
-                    :title="item.last_test_error || 'Connection failed'"
+                    :title="item.last_test_error || $t('fbSettings.connectionFailed')"
                   >
                     <span class="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                    Failed
+                    {{ $t('common.failed') }}
                   </span>
                   <p v-if="item.last_test_error" class="max-w-44 truncate text-[11px] text-rose-600">
                     {{ item.last_test_error }}
@@ -224,7 +235,7 @@
                   v-else
                   class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-500"
                 >
-                  Not Tested
+                  {{ $t('fbSettings.notTested') }}
                 </span>
               </td>
 
@@ -234,7 +245,7 @@
                     type="button"
                     role="switch"
                     :aria-checked="item.is_active"
-                    :aria-label="`Toggle active status for ${item.name}`"
+                    :aria-label="$t('fbSettings.toggleActiveAria', { name: item.name })"
                     class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-600/25"
                     :class="item.is_active ? 'bg-emerald-500' : 'bg-slate-300'"
                     @click="handleToggleActive(item.id)"
@@ -248,7 +259,7 @@
                     class="text-xs font-semibold"
                     :class="item.is_active ? 'text-emerald-700' : 'text-slate-500'"
                   >
-                    {{ item.is_active ? 'Active' : 'Inactive' }}
+                    {{ item.is_active ? $t('common.active') : $t('common.inactive') }}
                   </span>
                 </div>
               </td>
@@ -263,19 +274,19 @@
                         ? 'border-amber-300 bg-amber-50 text-amber-800 hover:bg-amber-100'
                         : 'border-slate-200 text-slate-600 hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700'
                     "
-                    title="Renew / add long-lived token"
-                    aria-label="Renew token"
+                    :title="$t('fbSettings.renewTitle')"
+                    :aria-label="$t('fbSettings.renewAria')"
                     :disabled="busyRowId === item.id"
                     @click="openRenewModal(item)"
                   >
                     <KeyRound class="h-3.5 w-3.5" />
-                    <span v-if="isRowTokenExpired(item)">Renew</span>
+                    <span v-if="isRowTokenExpired(item)">{{ $t('fbSettings.renewBtn') }}</span>
                   </button>
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
-                    title="Verify Facebook Page connection"
-                    aria-label="Test connection"
+                    :title="$t('fbSettings.verifyTitle')"
+                    :aria-label="$t('fbSettings.testConnectionAria')"
                     :disabled="busyRowId === item.id"
                     @click="handleTestRow(item)"
                   >
@@ -284,8 +295,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700 disabled:opacity-50"
-                    title="Publish test post to Facebook Page"
-                    aria-label="Send test post"
+                    :title="$t('fbSettings.sendTestTitle')"
+                    :aria-label="$t('fbSettings.sendTestAria')"
                     :disabled="busyRowId === item.id"
                     @click="handleSendTestPost(item)"
                   >
@@ -295,8 +306,8 @@
                     v-if="!item.is_default"
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-amber-200 hover:bg-amber-50 hover:text-amber-600 disabled:opacity-50"
-                    title="Set as default Facebook Page"
-                    aria-label="Set as default Facebook Page"
+                    :title="$t('fbSettings.setDefaultTitle')"
+                    :aria-label="$t('fbSettings.setDefaultTitle')"
                     :disabled="busyRowId === item.id"
                     @click="handleSetDefault(item)"
                   >
@@ -305,8 +316,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
-                    title="Edit Facebook Page setting"
-                    aria-label="Edit Facebook Page setting"
+                    :title="$t('fbSettings.editTitle')"
+                    :aria-label="$t('fbSettings.editTitle')"
                     @click="openEditModal(item)"
                   >
                     <Pencil class="h-4 w-4" />
@@ -314,8 +325,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                    title="Delete Facebook Page setting"
-                    aria-label="Delete Facebook Page setting"
+                    :title="$t('fbSettings.deleteTitle')"
+                    :aria-label="$t('fbSettings.deleteTitle')"
                     @click="requestDelete(item)"
                   >
                     <Trash2 class="h-4 w-4" />
@@ -326,9 +337,9 @@
 
             <tr v-if="!isLoading && filteredSettings.length === 0">
               <td colspan="6" class="px-5 py-12 text-center">
-                <p class="text-sm font-medium text-slate-600">No Facebook Page configurations found</p>
+                <p class="text-sm font-medium text-slate-600">{{ $t('fbSettings.emptyTitle') }}</p>
                 <p class="mt-1 text-xs text-slate-400">
-                  Add a Facebook Page ID &amp; Page Access Token to start posting products.
+                  {{ $t('fbSettings.emptyHint') }}
                 </p>
               </td>
             </tr>
@@ -352,12 +363,12 @@
       <div class="max-h-[92vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
         <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
           <h2 class="text-lg font-semibold text-slate-900">
-            {{ editingId !== null ? 'Edit Facebook Page Key' : 'Add Facebook Page Key' }}
+            {{ editingId !== null ? $t('fbSettings.modalEditTitle') : $t('fbSettings.modalAddTitle') }}
           </h2>
           <button
             type="button"
             class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close modal"
+            :aria-label="$t('fbSettings.closeModalAria')"
             @click="closeModal"
           >
             <X class="h-5 w-5" />
@@ -383,14 +394,14 @@
 
           <div>
             <label for="fb-name" class="block text-sm font-semibold text-slate-700">
-              Configuration Name
+              {{ $t('fbSettings.configName') }}
             </label>
             <input
               id="fb-name"
               v-model.trim="form.name"
               type="text"
               required
-              placeholder="e.g. Main Store Facebook Page"
+              :placeholder="$t('fbSettings.configNamePlaceholder')"
               class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
           </div>
@@ -400,10 +411,10 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
                 <p class="text-xs font-bold text-indigo-950">
-                  Permanent Page Token Generator (Meta Setup)
+                  {{ $t('fbSettings.genTitle') }}
                 </p>
                 <p class="text-[11px] text-indigo-700">
-                  Enter App ID + App Secret + short-lived User Token to generate a permanent Page Access Token and auto-fill Page ID.
+                  {{ $t('fbSettings.genSubtitle') }}
                 </p>
               </div>
               <button
@@ -411,14 +422,14 @@
                 @click="showUserTokenLookup = !showUserTokenLookup"
                 class="text-xs font-semibold text-indigo-700 hover:text-indigo-900 underline shrink-0"
               >
-                {{ showUserTokenLookup ? 'Collapse Generator' : 'Expand Generator' }}
+                {{ showUserTokenLookup ? $t('fbSettings.collapseGen') : $t('fbSettings.expandGen') }}
               </button>
             </div>
 
             <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label for="fb-app-id" class="block text-xs font-semibold text-slate-700">
-                  Meta App ID
+                  {{ $t('fbSettings.metaAppId') }}
                 </label>
                 <input
                   id="fb-app-id"
@@ -432,13 +443,13 @@
               <div>
                 <div class="flex items-center justify-between gap-1">
                   <label for="fb-app-secret" class="block text-xs font-semibold text-slate-700">
-                    Meta App Secret
+                    {{ $t('fbSettings.metaAppSecret') }}
                   </label>
                   <span
                     v-if="editingId !== null && editingHasAppSecret"
                     class="text-[10px] text-indigo-700"
                   >
-                    Saved (leave blank to reuse)
+                    {{ $t('fbSettings.savedLeaveBlank') }}
                   </span>
                 </div>
                 <div class="relative mt-1">
@@ -446,13 +457,13 @@
                     id="fb-app-secret"
                     v-model.trim="form.app_secret"
                     :type="showAppSecret ? 'text' : 'password'"
-                    :placeholder="editingId !== null && editingHasAppSecret ? 'Saved secret kept if blank' : 'Paste Meta App Secret...'"
+                    :placeholder="editingId !== null && editingHasAppSecret ? $t('fbSettings.savedSecretPlaceholder') : $t('fbSettings.pasteSecretPlaceholder')"
                     class="w-full rounded-lg border border-indigo-200 bg-white py-1.5 pr-9 pl-3 font-mono text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
                   >
                   <button
                     type="button"
                     class="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-700"
-                    :aria-label="showAppSecret ? 'Hide secret' : 'Show secret'"
+                    :aria-label="showAppSecret ? $t('fbSettings.hideSecretAria') : $t('fbSettings.showSecretAria')"
                     @click="showAppSecret = !showAppSecret"
                   >
                     <EyeOff v-if="showAppSecret" class="h-3.5 w-3.5" />
@@ -465,7 +476,8 @@
             <div v-if="showUserTokenLookup" class="space-y-2.5 border-t border-indigo-200/80 pt-3">
               <div>
                 <label for="fb-user-token-lookup" class="block text-xs font-semibold text-slate-700">
-                  Short-Lived User Access Token <span class="font-normal text-slate-500">(from Graph API Explorer)</span>
+                  {{ $t('fbSettings.shortUserToken') }}
+                  <span class="font-normal text-slate-500">{{ $t('fbSettings.fromGraphExplorer') }}</span>
                 </label>
                 <div class="relative mt-1">
                   <input
@@ -473,13 +485,13 @@
                     v-model.trim="userTokenLookup"
                     :type="showUserTokenInput ? 'text' : 'password'"
                     autocomplete="off"
-                    placeholder="Paste short-lived User Access Token (pages_show_list + pages_manage_posts)..."
+                    :placeholder="$t('fbSettings.shortUserTokenPlaceholder')"
                     class="w-full rounded-lg border border-indigo-200 bg-white py-1.5 pr-9 pl-3 text-xs font-mono text-slate-900 outline-none focus:border-indigo-500"
                   >
                   <button
                     type="button"
                     class="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-700"
-                    :aria-label="showUserTokenInput ? 'Hide user token' : 'Show user token'"
+                    :aria-label="showUserTokenInput ? $t('fbSettings.hideUserTokenAria') : $t('fbSettings.showUserTokenAria')"
                     @click="showUserTokenInput = !showUserTokenInput"
                   >
                     <EyeOff v-if="showUserTokenInput" class="h-3.5 w-3.5" />
@@ -497,7 +509,7 @@
                 >
                   <RefreshCw v-if="isGeneratingLongToken" class="h-3.5 w-3.5 animate-spin" />
                   <KeyRound v-else class="h-3.5 w-3.5" />
-                  <span>{{ isGeneratingLongToken ? 'Generating...' : 'Generate Permanent Page Token' }}</span>
+                  <span>{{ isGeneratingLongToken ? $t('fbSettings.generating') : $t('fbSettings.generatePermanentBtn') }}</span>
                 </button>
 
                 <button
@@ -508,13 +520,13 @@
                 >
                   <RefreshCw v-if="isDiscovering" class="h-3.5 w-3.5 animate-spin" />
                   <Search v-else class="h-3.5 w-3.5" />
-                  <span>{{ isDiscovering ? 'Loading...' : 'Find Pages Only' }}</span>
+                  <span>{{ isDiscovering ? $t('common.loading') : $t('fbSettings.findPagesOnlyBtn') }}</span>
                 </button>
               </div>
 
               <div v-if="discoveredPages.length > 0" class="space-y-1.5 pt-1">
                 <p class="text-[11px] font-medium text-indigo-900">
-                  Click a Page below to populate Page ID and Page Access Token:
+                  {{ $t('fbSettings.selectDiscoveredHint') }}
                 </p>
                 <button
                   v-for="page in discoveredPages"
@@ -530,7 +542,7 @@
                         v-if="discoveredTokenIsPermanent"
                         class="rounded-full bg-emerald-100 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700"
                       >
-                        Permanent
+                        {{ $t('fbSettings.permanent') }}
                       </span>
                     </div>
                     <p class="text-[11px] text-slate-500 font-mono truncate">
@@ -538,7 +550,7 @@
                     </p>
                   </div>
                   <span class="rounded bg-indigo-100 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 shrink-0">
-                    Use Page
+                    {{ $t('fbSettings.usePageBtn') }}
                   </span>
                 </button>
               </div>
@@ -548,7 +560,7 @@
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div class="sm:col-span-2">
               <label for="fb-page-id" class="block text-sm font-semibold text-slate-700">
-                Facebook Page ID
+                {{ $t('fbSettings.pageIdLabel') }}
               </label>
               <input
                 id="fb-page-id"
@@ -562,7 +574,7 @@
 
             <div>
               <label for="fb-graph-version" class="block text-sm font-semibold text-slate-700">
-                Graph Version
+                {{ $t('fbSettings.graphVersionLabel') }}
               </label>
               <select
                 id="fb-graph-version"
@@ -579,10 +591,10 @@
           <div>
             <div class="flex items-center justify-between">
               <label for="fb-page-token" class="block text-sm font-semibold text-slate-700">
-                Page Access Token
+                {{ $t('fbSettings.pageTokenLabel') }}
               </label>
               <span v-if="editingId !== null" class="text-[11px] text-slate-400">
-                Leave blank to keep existing encrypted token
+                {{ $t('fbSettings.keepEncryptedToken') }}
               </span>
             </div>
             <div class="relative mt-1">
@@ -597,7 +609,7 @@
               <button
                 type="button"
                 class="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-700"
-                :aria-label="showToken ? 'Hide token' : 'Show token'"
+                :aria-label="showToken ? $t('fbSettings.hideTokenAria') : $t('fbSettings.showTokenAria')"
                 @click="showToken = !showToken"
               >
                 <EyeOff v-if="showToken" class="h-4 w-4" />
@@ -608,13 +620,14 @@
 
           <div>
             <label for="fb-footer" class="block text-sm font-semibold text-slate-700">
-              Default Post Footer <span class="text-xs font-normal text-slate-400">(Optional)</span>
+              {{ $t('fbSettings.defaultFooterLabel') }}
+              <span class="text-xs font-normal text-slate-400">({{ $t('common.optional') }})</span>
             </label>
             <textarea
               id="fb-footer"
               v-model="form.default_footer"
               rows="2"
-              placeholder="e.g. Message us to order! #ShopNow #Delivery"
+              :placeholder="$t('fbSettings.defaultFooterPlaceholder')"
               class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             />
           </div>
@@ -626,7 +639,7 @@
                 type="checkbox"
                 class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
               >
-              <span>Active</span>
+              <span>{{ $t('common.active') }}</span>
             </label>
 
             <label class="inline-flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
@@ -635,7 +648,7 @@
                 type="checkbox"
                 class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
               >
-              <span>Set as default Page</span>
+              <span>{{ $t('fbSettings.setDefaultCheckbox') }}</span>
             </label>
           </div>
 
@@ -647,7 +660,7 @@
               @click="handleTestInModal"
             >
               <PlugZap class="h-4 w-4" />
-              <span>{{ isTestingModal ? 'Testing...' : 'Test Connection' }}</span>
+              <span>{{ isTestingModal ? $t('fbSettings.testing') : $t('fbSettings.testConnection') }}</span>
             </button>
 
             <div class="flex items-center gap-3">
@@ -656,14 +669,14 @@
                 class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
                 @click="closeModal"
               >
-                Cancel
+                {{ $t('common.cancel') }}
               </button>
               <button
                 type="submit"
                 class="rounded-lg bg-indigo-600 px-5 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-60"
                 :disabled="isSaving"
               >
-                {{ isSaving ? 'Saving...' : editingId !== null ? 'Update Keys' : 'Save Page' }}
+                {{ isSaving ? $t('common.saving') : editingId !== null ? $t('fbSettings.updateKeys') : $t('fbSettings.savePage') }}
               </button>
             </div>
           </div>
@@ -681,7 +694,7 @@
         <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
             <h2 class="text-lg font-semibold text-slate-900">
-              Renew with Long-Lived Token
+              {{ $t('fbSettings.renewModalTitle') }}
             </h2>
             <p class="text-xs text-slate-500">
               {{ renewTarget.name }} · Page ID: <span class="font-mono">{{ renewTarget.page_id }}</span>
@@ -690,7 +703,7 @@
           <button
             type="button"
             class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close renew modal"
+            :aria-label="$t('fbSettings.closeRenewAria')"
             @click="closeRenewModal"
           >
             <X class="h-5 w-5" />
@@ -702,7 +715,7 @@
             v-if="renewTarget.last_test_error"
             class="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900"
           >
-            <span class="font-semibold">Last Error:</span> {{ renewTarget.last_test_error }}
+            <span class="font-semibold">{{ $t('fbSettings.lastError') }}</span> {{ renewTarget.last_test_error }}
           </div>
 
           <div
@@ -715,10 +728,10 @@
 
           <div>
             <label for="fb-renew-token" class="block text-sm font-semibold text-slate-700">
-              Fresh User Access Token (or Page Token)
+              {{ $t('fbSettings.freshTokenLabel') }}
             </label>
             <p class="mt-0.5 text-[11px] text-slate-500">
-              Paste a newly generated User Token from Graph API Explorer when the previous token expires.
+              {{ $t('fbSettings.freshTokenHint') }}
             </p>
             <div class="relative mt-1.5">
               <input
@@ -733,7 +746,7 @@
               <button
                 type="button"
                 class="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-700"
-                :aria-label="showRenewToken ? 'Hide token' : 'Show token'"
+                :aria-label="showRenewToken ? $t('fbSettings.hideTokenAria') : $t('fbSettings.showTokenAria')"
                 @click="showRenewToken = !showRenewToken"
               >
                 <EyeOff v-if="showRenewToken" class="h-4 w-4" />
@@ -745,7 +758,7 @@
           <div class="grid grid-cols-1 gap-3 rounded-xl border border-indigo-200 bg-indigo-50/70 p-3.5 sm:grid-cols-2">
             <div>
               <label for="fb-renew-app-id" class="block text-xs font-semibold text-slate-700">
-                Meta App ID
+                {{ $t('fbSettings.metaAppId') }}
               </label>
               <input
                 id="fb-renew-app-id"
@@ -759,10 +772,10 @@
             <div>
               <div class="flex items-center justify-between gap-1">
                 <label for="fb-renew-app-secret" class="block text-xs font-semibold text-slate-700">
-                  Meta App Secret
+                  {{ $t('fbSettings.metaAppSecret') }}
                 </label>
                 <span v-if="renewTarget.has_app_secret" class="text-[10px] text-indigo-700">
-                  Saved
+                  {{ $t('fbSettings.savedBadge') }}
                 </span>
               </div>
               <div class="relative mt-1">
@@ -770,13 +783,13 @@
                   id="fb-renew-app-secret"
                   v-model.trim="renewForm.app_secret"
                   :type="showRenewSecret ? 'text' : 'password'"
-                  :placeholder="renewTarget.has_app_secret ? 'Leave blank to reuse saved' : 'Paste Meta App Secret...'"
+                  :placeholder="renewTarget.has_app_secret ? $t('fbSettings.leaveBlankReuse') : $t('fbSettings.pasteSecretPlaceholder')"
                   class="w-full rounded-lg border border-indigo-200 bg-white py-1.5 pr-9 pl-3 font-mono text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
                 >
                 <button
                   type="button"
                   class="absolute inset-y-0 right-2.5 flex items-center text-slate-400 hover:text-slate-700"
-                  :aria-label="showRenewSecret ? 'Hide secret' : 'Show secret'"
+                  :aria-label="showRenewSecret ? $t('fbSettings.hideSecretAria') : $t('fbSettings.showSecretAria')"
                   @click="showRenewSecret = !showRenewSecret"
                 >
                   <EyeOff v-if="showRenewSecret" class="h-3.5 w-3.5" />
@@ -792,12 +805,12 @@
                   type="checkbox"
                   class="h-4 w-4 rounded border-indigo-300 text-indigo-600 focus:ring-indigo-600"
                 >
-                <span>Exchange User Token for Permanent Page Token</span>
+                <span>{{ $t('fbSettings.exchangePermanentCheckbox') }}</span>
               </label>
 
               <select
                 v-model="renewForm.graph_api_version"
-                aria-label="Graph API Version"
+                :aria-label="$t('fbSettings.graphApiVersionAria')"
                 class="rounded-lg border border-indigo-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
               >
                 <option v-for="ver in BASE_GRAPH_API_VERSIONS" :key="ver" :value="ver">
@@ -813,7 +826,7 @@
               class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
               @click="closeRenewModal"
             >
-              Cancel
+              {{ $t('common.cancel') }}
             </button>
             <button
               type="submit"
@@ -822,7 +835,7 @@
             >
               <RefreshCw v-if="isRenewing" class="h-4 w-4 animate-spin" />
               <KeyRound v-else class="h-4 w-4" />
-              <span>{{ isRenewing ? 'Renewing...' : 'Renew & Save Long-Lived Token' }}</span>
+              <span>{{ isRenewing ? $t('fbSettings.renewing') : $t('fbSettings.renewSaveBtn') }}</span>
             </button>
           </div>
         </form>
@@ -832,10 +845,10 @@
     <!-- Delete Confirmation Modal -->
     <ConfirmModal
       :open="Boolean(pendingDelete)"
-      title="Delete Facebook Page"
+      :title="$t('fbSettings.deleteModalTitle')"
       :message="deleteModalMessage"
-      confirm-text="Delete"
-      cancel-text="Cancel"
+      :confirm-text="$t('common.delete')"
+      :cancel-text="$t('common.cancel')"
       variant="danger"
       @confirm="confirmDelete"
       @cancel="pendingDelete = null"
@@ -863,12 +876,13 @@ import type { DiscoveredFacebookPage, FacebookSetting } from '~/composables/useF
 definePageMeta({
   layout: 'default',
   middleware: 'auth',
-  title: 'Facebook Page',
 })
 
-useHead({
-  title: 'Facebook Page Settings | Ads Management',
-})
+const { t, locale } = useI18n()
+
+useHead(() => ({
+  title: t('fbSettings.pageTitle'),
+}))
 
 const {
   settings,
@@ -908,7 +922,7 @@ async function loadSettings() {
   try {
     await fetchFacebookSettings()
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Unable to load Facebook Page configurations.')
+    pageError.value = extractApiError(err, t('fbSettings.errLoad'))
   }
 }
 
@@ -917,11 +931,11 @@ onMounted(loadSettings)
 // Search & Filter
 const searchQuery = ref('')
 const statusFilter = ref<'all' | 'active' | 'inactive'>('all')
-const statusTabs: Array<{ label: string; value: 'all' | 'active' | 'inactive' }> = [
-  { label: 'All', value: 'all' },
-  { label: 'Active', value: 'active' },
-  { label: 'Inactive', value: 'inactive' },
-]
+const statusTabs = computed<Array<{ label: string; value: 'all' | 'active' | 'inactive' }>>(() => [
+  { label: t('common.all'), value: 'all' },
+  { label: t('common.active'), value: 'active' },
+  { label: t('common.inactive'), value: 'inactive' },
+])
 
 const filteredSettings = computed(() => {
   const query = searchQuery.value.toLowerCase()
@@ -952,7 +966,7 @@ watch([searchQuery, statusFilter], resetPage)
 function formatDate(value: string): string {
   const parsed = new Date(value)
   if (Number.isNaN(parsed.getTime())) return value
-  return parsed.toLocaleString([], {
+  return parsed.toLocaleString(locale.value === 'km' ? 'km-KH' : 'en-US', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -966,7 +980,7 @@ async function handleToggleActive(id: number) {
   try {
     await toggleFacebookActive(id)
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to toggle Facebook Page status.')
+    pageError.value = extractApiError(err, t('fbSettings.errToggle'))
   }
 }
 
@@ -976,9 +990,9 @@ async function handleSetDefault(item: FacebookSetting) {
   busyRowId.value = item.id
   try {
     await setDefaultFacebook(item.id)
-    pageSuccess.value = `"${item.name}" is now the default Facebook Page.`
+    pageSuccess.value = t('fbSettings.msgSetDefault', { name: item.name })
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to set default Facebook Page.')
+    pageError.value = extractApiError(err, t('fbSettings.errSetDefault'))
   } finally {
     busyRowId.value = null
   }
@@ -990,9 +1004,12 @@ async function handleTestRow(item: FacebookSetting) {
   busyRowId.value = item.id
   try {
     const res = await testSavedFacebookConnection(item.id)
-    pageSuccess.value = `Connected to "${res.verification.page_name || res.verification.page_id}" (${res.verification.page_category || 'Facebook Page'}).`
+    pageSuccess.value = t('fbSettings.msgConnected', {
+      page: res.verification.page_name || res.verification.page_id,
+      category: res.verification.page_category || t('fbSettings.fbPageFallback'),
+    })
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Facebook Page connection test failed.')
+    pageError.value = extractApiError(err, t('fbSettings.errTest'))
     await loadSettings()
   } finally {
     busyRowId.value = null
@@ -1005,9 +1022,12 @@ async function handleSendTestPost(item: FacebookSetting) {
   busyRowId.value = item.id
   try {
     const res = await sendFacebookTestPost(item.id)
-    pageSuccess.value = `Test post #${res.post_id} published to ${item.page_name || item.page_id}.`
+    pageSuccess.value = t('fbSettings.msgTestPostSent', {
+      id: res.post_id,
+      page: item.page_name || item.page_id,
+    })
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to publish test post to Facebook Page.')
+    pageError.value = extractApiError(err, t('fbSettings.errSendTest'))
     await loadSettings()
   } finally {
     busyRowId.value = null
@@ -1126,8 +1146,7 @@ function closeModal() {
 async function handleGenerateLongLivedTokens() {
   if (!userTokenLookup.value) return
   if (!canGenerateLongLived.value) {
-    modalError.value =
-      'Enter both Meta App ID and Meta App Secret to generate a permanent Page Access Token.'
+    modalError.value = t('fbSettings.errNeedAppKeys')
     return
   }
 
@@ -1147,15 +1166,15 @@ async function handleGenerateLongLivedTokens() {
     })
     discoveredPages.value = res.pages
     discoveredTokenIsPermanent.value = true
-    const daysText = res.expires_in
-      ? ` (long-lived User Token valid ~${Math.round(res.expires_in / 86400)} days)`
+    const daysNote = res.expires_in
+      ? t('fbSettings.validDaysNote', { days: Math.round(res.expires_in / 86400) })
       : ''
-    modalTestMessage.value = `Generated permanent Page token(s) for ${res.pages.length} Page(s)${daysText}. Click "Use Page" below.`
+    modalTestMessage.value = t('fbSettings.msgGeneratedTokens', {
+      count: res.pages.length,
+      daysNote,
+    })
   } catch (err: unknown) {
-    modalError.value = extractApiError(
-      err,
-      'Failed to exchange token for permanent Page Access Token.',
-    )
+    modalError.value = extractApiError(err, t('fbSettings.errGenerateTokens'))
   } finally {
     isGeneratingLongToken.value = false
   }
@@ -1173,9 +1192,11 @@ async function handleDiscoverPages() {
       userTokenLookup.value,
       form.graph_api_version,
     )
-    modalTestMessage.value = `Found ${discoveredPages.value.length} Facebook Page(s). Select one below to auto-fill.`
+    modalTestMessage.value = t('fbSettings.msgFoundPages', {
+      count: discoveredPages.value.length,
+    })
   } catch (err: unknown) {
-    modalError.value = extractApiError(err, 'Failed to load managed Facebook Pages from token.')
+    modalError.value = extractApiError(err, t('fbSettings.errDiscoverPages'))
   } finally {
     isDiscovering.value = false
   }
@@ -1190,8 +1211,8 @@ function applyDiscoveredPage(page: DiscoveredFacebookPage) {
   form.is_long_lived_token = discoveredTokenIsPermanent.value
   modalError.value = ''
   modalTestMessage.value = discoveredTokenIsPermanent.value
-    ? `Loaded permanent Page Access Token for "${page.page_name}" (${page.page_id}).`
-    : `Loaded Page "${page.page_name}" (${page.page_id}) and its Page Access Token.`
+    ? t('fbSettings.msgLoadedPermanent', { name: page.page_name, id: page.page_id })
+    : t('fbSettings.msgLoadedPage', { name: page.page_name, id: page.page_id })
 }
 
 // Renew / Long-Lived Token Modal State
@@ -1258,12 +1279,16 @@ async function submitRenewToken() {
       graph_api_version: renewForm.graph_api_version,
     })
     const modeLabel = res.exchanged_long_lived
-      ? 'Permanent Long-Lived Page Access Token'
-      : 'Page Access Token'
-    pageSuccess.value = `Renewed "${target.name}" (${res.verification.page_name || res.verification.page_id}) with a ${modeLabel}.`
+      ? t('fbSettings.modePermanentToken')
+      : t('fbSettings.modeStandardToken')
+    pageSuccess.value = t('fbSettings.msgRenewed', {
+      name: target.name,
+      page: res.verification.page_name || res.verification.page_id,
+      mode: modeLabel,
+    })
     closeRenewModal()
   } catch (err: unknown) {
-    renewError.value = extractApiError(err, 'Failed to renew Facebook Page token.')
+    renewError.value = extractApiError(err, t('fbSettings.errRenew'))
   } finally {
     isRenewing.value = false
   }
@@ -1274,7 +1299,7 @@ async function handleTestInModal() {
   modalTestMessage.value = ''
 
   if (!form.page_id) {
-    modalError.value = 'Facebook Page ID is required before testing.'
+    modalError.value = t('fbSettings.errPageIdRequired')
     return
   }
 
@@ -1286,13 +1311,19 @@ async function handleTestInModal() {
         form.page_access_token,
         form.graph_api_version,
       )
-      modalTestMessage.value = `Verified Page "${verification.page_name || verification.page_id}" (${verification.page_category || 'Facebook Page'})`
+      modalTestMessage.value = t('fbSettings.msgVerified', {
+        page: verification.page_name || verification.page_id,
+        category: verification.page_category || t('fbSettings.fbPageFallback'),
+      })
     } else if (editingId.value !== null) {
       const res = await testSavedFacebookConnection(editingId.value)
-      modalTestMessage.value = `Verified Page "${res.verification.page_name || res.verification.page_id}" (${res.verification.page_category || 'Facebook Page'})`
+      modalTestMessage.value = t('fbSettings.msgVerified', {
+        page: res.verification.page_name || res.verification.page_id,
+        category: res.verification.page_category || t('fbSettings.fbPageFallback'),
+      })
     }
   } catch (err: unknown) {
-    modalError.value = extractApiError(err, 'Facebook Page connection test failed.')
+    modalError.value = extractApiError(err, t('fbSettings.errTest'))
   } finally {
     isTestingModal.value = false
   }
@@ -1301,7 +1332,7 @@ async function handleTestInModal() {
 async function saveSetting() {
   if (!form.name || !form.page_id) return
   if (editingId.value === null && !form.page_access_token) {
-    modalError.value = 'Page Access Token is required.'
+    modalError.value = t('fbSettings.errTokenRequired')
     return
   }
 
@@ -1323,7 +1354,7 @@ async function saveSetting() {
         is_active: form.is_active,
         is_default: form.is_default,
       })
-      pageSuccess.value = `Updated "${form.name}".`
+      pageSuccess.value = t('fbSettings.msgUpdated', { name: form.name })
     } else {
       await createFacebookSetting({
         name: form.name,
@@ -1337,11 +1368,11 @@ async function saveSetting() {
         is_active: form.is_active,
         is_default: form.is_default,
       })
-      pageSuccess.value = `Saved "${form.name}".`
+      pageSuccess.value = t('fbSettings.msgSaved', { name: form.name })
     }
     closeModal()
   } catch (err: unknown) {
-    modalError.value = extractApiError(err, 'Failed to save Facebook Page configuration.')
+    modalError.value = extractApiError(err, t('fbSettings.errSave'))
   } finally {
     isSaving.value = false
   }
@@ -1351,7 +1382,10 @@ async function saveSetting() {
 const pendingDelete = ref<FacebookSetting | null>(null)
 const deleteModalMessage = computed(() =>
   pendingDelete.value
-    ? `Delete "${pendingDelete.value.name}" (${pendingDelete.value.page_id})? Future Facebook posts using this key will stop working.`
+    ? t('fbSettings.deleteModalMsg', {
+        name: pendingDelete.value.name,
+        pageId: pendingDelete.value.page_id,
+      })
     : '',
 )
 
@@ -1367,9 +1401,9 @@ async function confirmDelete() {
   pageSuccess.value = ''
   try {
     await deleteFacebookSetting(target.id)
-    pageSuccess.value = `Deleted "${target.name}".`
+    pageSuccess.value = t('fbSettings.msgDeleted', { name: target.name })
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to delete Facebook Page setting.')
+    pageError.value = extractApiError(err, t('fbSettings.errDelete'))
   }
 }
 </script>

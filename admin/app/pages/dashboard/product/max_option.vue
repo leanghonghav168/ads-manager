@@ -3,9 +3,9 @@
     <!-- Header -->
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Product Max Options</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ $t('maxOptions.title') }}</h1>
         <p class="mt-1 text-sm text-slate-500">
-          Manage multi-option combinations, stock quantities, and auto-calculated or custom total prices.
+          {{ $t('maxOptions.subtitle') }}
         </p>
       </div>
 
@@ -16,7 +16,7 @@
           @click="openGenerateModal"
         >
           <Sparkles class="h-4 w-4" />
-          <span>Generate Matrix</span>
+          <span>{{ $t('maxOptions.generateMatrix') }}</span>
         </button>
 
         <button
@@ -25,7 +25,7 @@
           @click="openCreateModal"
         >
           <Plus class="h-4 w-4" />
-          <span>Add Max Option</span>
+          <span>{{ $t('maxOptions.addMaxOption') }}</span>
         </button>
       </div>
     </div>
@@ -33,19 +33,19 @@
     <!-- KPI Cards -->
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Combinations</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('maxOptions.kpiCombinations') }}</p>
         <p class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">{{ maxOptions.length }}</p>
       </div>
       <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Total Stock</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('maxOptions.kpiTotalStock') }}</p>
         <p class="mt-2 text-2xl font-bold text-emerald-600 tabular-nums">{{ summaryTotalStock }}</p>
       </div>
       <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Out of Stock</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('maxOptions.kpiOutOfStock') }}</p>
         <p class="mt-2 text-2xl font-bold text-rose-600 tabular-nums">{{ summaryOutOfStock }}</p>
       </div>
       <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-sm">
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Stock Value</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('maxOptions.kpiStockValue') }}</p>
         <p class="mt-2 text-2xl font-bold text-indigo-600 tabular-nums">
           {{ formatCurrency(summaryInventoryValue) }}
         </p>
@@ -59,7 +59,7 @@
     >
       <span>{{ pageSuccess }}</span>
       <button type="button" class="text-xs font-semibold underline" @click="pageSuccess = ''">
-        Dismiss
+        {{ $t('maxOptions.dismiss') }}
       </button>
     </div>
 
@@ -69,7 +69,7 @@
     >
       <span>{{ pageError }}</span>
       <button type="button" class="text-xs font-semibold underline" @click="pageError = ''">
-        Dismiss
+        {{ $t('maxOptions.dismiss') }}
       </button>
     </div>
 
@@ -82,7 +82,7 @@
           <input
             v-model.trim="searchQuery"
             type="text"
-            placeholder="Search product, option, or SKU..."
+            :placeholder="$t('maxOptions.searchPlaceholder')"
             class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
           >
         </div>
@@ -90,10 +90,10 @@
         <div class="flex flex-wrap items-center gap-3">
           <select
             v-model="selectedProductFilter"
-            aria-label="Filter by product"
+            :aria-label="$t('maxOptions.allProducts')"
             class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-600 focus:outline-none"
           >
-            <option value="all">All Products</option>
+            <option value="all">{{ $t('maxOptions.allProducts') }}</option>
             <option v-for="prod in products" :key="prod.id" :value="String(prod.id)">
               {{ prod.name }}
             </option>
@@ -101,17 +101,17 @@
 
           <select
             v-model="stockFilter"
-            aria-label="Filter by stock status"
+            :aria-label="$t('maxOptions.allStock')"
             class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 focus:border-indigo-600 focus:outline-none"
           >
-            <option value="all">All Stock</option>
-            <option value="in_stock">In Stock (&gt; 0)</option>
-            <option value="low_stock">Low Stock (1–5)</option>
-            <option value="out_of_stock">Out of Stock (0)</option>
+            <option value="all">{{ $t('maxOptions.allStock') }}</option>
+            <option value="in_stock">{{ $t('maxOptions.inStock') }}</option>
+            <option value="low_stock">{{ $t('maxOptions.lowStock') }}</option>
+            <option value="out_of_stock">{{ $t('maxOptions.outOfStock') }}</option>
           </select>
 
           <span class="text-xs font-medium text-slate-500">
-            Showing <span class="font-semibold text-slate-800">{{ filteredItems.length }}</span> combinations
+            {{ $t('maxOptions.showingSummary', { count: filteredItems.length }) }}
           </span>
         </div>
       </div>
@@ -122,25 +122,25 @@
           <thead class="bg-slate-50/80">
             <tr>
               <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Product
+                {{ $t('maxOptions.colProduct') }}
               </th>
               <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Max Option Combination
+                {{ $t('maxOptions.colCombination') }}
               </th>
               <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                SKU
+                {{ $t('maxOptions.colSku') }}
               </th>
               <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Stock
+                {{ $t('maxOptions.colStock') }}
               </th>
               <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Auto Calc
+                {{ $t('maxOptions.colAutoCalc') }}
               </th>
               <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Total Price
+                {{ $t('maxOptions.colTotalPrice') }}
               </th>
               <th class="px-5 py-3 text-right text-xs font-semibold uppercase tracking-wider text-slate-500">
-                Actions
+                {{ $t('common.actions') }}
               </th>
             </tr>
           </thead>
@@ -148,7 +148,7 @@
           <tbody class="divide-y divide-slate-100 bg-white">
             <tr v-if="isLoading && maxOptions.length === 0">
               <td colspan="7" class="px-6 py-12 text-center text-sm text-slate-500">
-                Loading product max options...
+                {{ $t('maxOptions.loading') }}
               </td>
             </tr>
 
@@ -174,7 +174,7 @@
                   <div>
                     <p class="text-sm font-semibold text-slate-900">{{ item.product_name }}</p>
                     <p class="text-xs text-slate-500 tabular-nums">
-                      Base: {{ formatCurrency(discountedPrice(item.product_base_price, item.product_discount)) }}
+                      {{ $t('maxOptions.basePriceLabel', { price: formatCurrency(discountedPrice(item.product_base_price, item.product_discount)) }) }}
                       <span v-if="item.product_discount > 0" class="text-rose-500">
                         (-{{ item.product_discount }}%)
                       </span>
@@ -218,7 +218,7 @@
                     type="button"
                     class="inline-flex h-6 w-6 items-center justify-center rounded border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:opacity-40"
                     :disabled="item.stock <= 0 || adjustingStockId === item.id"
-                    aria-label="Decrease stock"
+                    :aria-label="$t('maxOptions.decreaseStockAria')"
                     @click="adjustStock(item, -1)"
                   >
                     <Minus class="h-3 w-3" />
@@ -241,7 +241,7 @@
                     type="button"
                     class="inline-flex h-6 w-6 items-center justify-center rounded border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-100 disabled:opacity-40"
                     :disabled="adjustingStockId === item.id"
-                    aria-label="Increase stock"
+                    :aria-label="$t('maxOptions.increaseStockAria')"
                     @click="adjustStock(item, 1)"
                   >
                     <Plus class="h-3 w-3" />
@@ -268,7 +268,7 @@
                         : 'bg-indigo-50 text-indigo-700'
                     "
                   >
-                    {{ item.is_custom_price ? 'Custom' : 'Auto' }}
+                    {{ item.is_custom_price ? $t('maxOptions.customBadge') : $t('maxOptions.autoBadge') }}
                   </span>
                 </div>
               </td>
@@ -279,8 +279,8 @@
                   <button
                     type="button"
                     class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
-                    title="Edit max option"
-                    aria-label="Edit max option"
+                    :title="$t('maxOptions.editMaxOption')"
+                    :aria-label="$t('maxOptions.editMaxOption')"
                     @click="openEditModal(item)"
                   >
                     <Pencil class="h-3.5 w-3.5" />
@@ -288,8 +288,8 @@
                   <button
                     type="button"
                     class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                    title="Delete max option"
-                    aria-label="Delete max option"
+                    :title="$t('maxOptions.deleteConfirmTitle')"
+                    :aria-label="$t('maxOptions.deleteConfirmTitle')"
                     @click="requestDelete(item)"
                   >
                     <Trash2 class="h-3.5 w-3.5" />
@@ -300,9 +300,9 @@
 
             <tr v-if="!isLoading && filteredItems.length === 0">
               <td colspan="7" class="px-6 py-12 text-center">
-                <p class="text-sm font-medium text-slate-600">No max option combinations found</p>
+                <p class="text-sm font-medium text-slate-600">{{ $t('maxOptions.emptyTitle') }}</p>
                 <p class="mt-1 text-xs text-slate-400">
-                  Click "Generate Matrix" to build option combinations for a product, or "Add Max Option" manually.
+                  {{ $t('maxOptions.emptyDesc') }}
                 </p>
               </td>
             </tr>
@@ -327,12 +327,12 @@
       <div class="max-h-[90vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
         <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
           <h2 class="text-lg font-semibold text-slate-900">
-            {{ editingId !== null ? 'Edit Max Option' : 'Add Max Option' }}
+            {{ editingId !== null ? $t('maxOptions.editMaxOption') : $t('maxOptions.addMaxOption') }}
           </h2>
           <button
             type="button"
             class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close modal"
+            :aria-label="$t('common.close')"
             @click="closeModal"
           >
             <X class="h-5 w-5" />
@@ -349,7 +349,7 @@
 
           <!-- Product Selector -->
           <div>
-            <label class="mb-1.5 block text-sm font-medium text-slate-700">Product</label>
+            <label class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('maxOptions.colProduct') }}</label>
             <select
               v-model.number="form.product_id"
               :disabled="editingId !== null"
@@ -357,9 +357,9 @@
               class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15 disabled:bg-slate-100 disabled:text-slate-600"
               @change="handleProductSelectChange"
             >
-              <option :value="0" disabled>Select a product...</option>
+              <option :value="0" disabled>{{ $t('maxOptions.selectProduct') }}</option>
               <option v-for="prod in products" :key="prod.id" :value="prod.id">
-                {{ prod.name }} ({{ prod.option.length }} option groups)
+                {{ prod.name }} ({{ $t('maxOptions.optionGroupsCount', { count: prod.option.length }) }})
               </option>
             </select>
           </div>
@@ -368,10 +368,10 @@
           <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
             <div class="flex items-center justify-between">
               <p class="text-xs font-semibold uppercase tracking-wider text-slate-600">
-                Select Option Variants
+                {{ $t('maxOptions.selectVariantsHeading') }}
               </p>
               <span v-if="selectedProduct" class="text-xs text-slate-500 tabular-nums">
-                Base: {{ formatCurrency(discountedPrice(selectedProduct.price, selectedProduct.discount)) }}
+                {{ $t('maxOptions.basePriceLabel', { price: formatCurrency(discountedPrice(selectedProduct.price, selectedProduct.discount)) }) }}
               </span>
             </div>
 
@@ -381,8 +381,8 @@
             >
               {{
                 selectedProduct
-                  ? 'This product has no option groups yet. Add options on the Products page first.'
-                  : 'Select a product to pick option combinations.'
+                  ? $t('maxOptions.noProductOptionsHint')
+                  : $t('maxOptions.pickProductFirstHint')
               }}
             </div>
 
@@ -398,7 +398,7 @@
                 v-model="form.selectedByGroup[opt.name]"
                 class="sm:col-span-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
-                <option :value="0">— Not selected —</option>
+                <option :value="0">{{ $t('maxOptions.notSelected') }}</option>
                 <option
                   v-for="variant in opt.product_items"
                   :key="variant.id"
@@ -413,7 +413,7 @@
           <!-- Stock & SKU -->
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label class="mb-1.5 block text-sm font-medium text-slate-700">Stock</label>
+              <label class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('maxOptions.colStock') }}</label>
               <input
                 v-model.number="form.stock"
                 type="number"
@@ -425,12 +425,12 @@
             </div>
 
             <div>
-              <label class="mb-1.5 block text-sm font-medium text-slate-700">SKU (Optional)</label>
+              <label class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('maxOptions.skuOptional') }}</label>
               <input
                 v-model.trim="form.sku"
                 type="text"
                 maxlength="120"
-                placeholder="e.g. WH-BLK-PRO"
+                :placeholder="$t('maxOptions.skuPlaceholder')"
                 class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
             </div>
@@ -440,7 +440,7 @@
           <div class="space-y-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4">
             <div class="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <p class="text-xs font-medium text-slate-600">Auto-Calculated Total Price</p>
+                <p class="text-xs font-medium text-slate-600">{{ $t('maxOptions.autoCalculatedTotal') }}</p>
                 <p class="text-lg font-bold text-indigo-700 tabular-nums">
                   {{ formatCurrency(previewCalculatedPrice) }}
                 </p>
@@ -452,13 +452,13 @@
                   type="checkbox"
                   class="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
                 >
-                <span>Auto-calculate price</span>
+                <span>{{ $t('maxOptions.autoCalculateToggle') }}</span>
               </label>
             </div>
 
             <div v-if="!form.use_auto_price">
               <label class="mb-1.5 block text-xs font-medium text-slate-700">
-                Custom Total Price ($)
+                {{ $t('maxOptions.customTotalPrice') }}
               </label>
               <input
                 v-model.number="form.total_price"
@@ -478,14 +478,14 @@
               class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
               @click="closeModal"
             >
-              Cancel
+              {{ $t('common.cancel') }}
             </button>
             <button
               type="submit"
               :disabled="isSaving"
               class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
             >
-              {{ isSaving ? 'Saving...' : editingId !== null ? 'Save Changes' : 'Create Max Option' }}
+              {{ isSaving ? $t('common.saving') : editingId !== null ? $t('maxOptions.saveChanges') : $t('maxOptions.createMaxOption') }}
             </button>
           </div>
         </form>
@@ -500,11 +500,11 @@
     >
       <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-2xl">
         <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
-          <h2 class="text-lg font-semibold text-slate-900">Generate Option Matrix</h2>
+          <h2 class="text-lg font-semibold text-slate-900">{{ $t('maxOptions.generateModalTitle') }}</h2>
           <button
             type="button"
             class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close generate modal"
+            :aria-label="$t('common.close')"
             @click="isGenerateOpen = false"
           >
             <X class="h-5 w-5" />
@@ -520,22 +520,22 @@
           </div>
 
           <div>
-            <label class="mb-1.5 block text-sm font-medium text-slate-700">Product</label>
+            <label class="mb-1.5 block text-sm font-medium text-slate-700">{{ $t('maxOptions.colProduct') }}</label>
             <select
               v-model.number="generateForm.product_id"
               required
               class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
-              <option :value="0" disabled>Select a product...</option>
+              <option :value="0" disabled>{{ $t('maxOptions.selectProduct') }}</option>
               <option v-for="prod in products" :key="prod.id" :value="prod.id">
-                {{ prod.name }} ({{ estimateComboCount(prod) }} combinations)
+                {{ prod.name }} ({{ $t('maxOptions.combinationsEstimate', { count: estimateComboCount(prod) }) }})
               </option>
             </select>
           </div>
 
           <div>
             <label class="mb-1.5 block text-sm font-medium text-slate-700">
-              Default Stock for New Combinations
+              {{ $t('maxOptions.defaultStockLabel') }}
             </label>
             <input
               v-model.number="generateForm.default_stock"
@@ -546,7 +546,7 @@
               class="w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
             <p class="mt-1 text-xs text-slate-500">
-              Existing combinations for this product keep their current stock and custom prices.
+              {{ $t('maxOptions.defaultStockHint') }}
             </p>
           </div>
 
@@ -556,14 +556,14 @@
               class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
               @click="isGenerateOpen = false"
             >
-              Cancel
+              {{ $t('common.cancel') }}
             </button>
             <button
               type="submit"
               :disabled="isGenerating"
               class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-indigo-700 disabled:opacity-60"
             >
-              {{ isGenerating ? 'Generating...' : 'Generate Combinations' }}
+              {{ isGenerating ? $t('maxOptions.generating') : $t('maxOptions.generateBtn') }}
             </button>
           </div>
         </form>
@@ -573,10 +573,10 @@
     <!-- Delete Confirmation Modal -->
     <ConfirmModal
       :open="Boolean(pendingDelete)"
-      title="Delete Max Option"
+      :title="$t('maxOptions.deleteConfirmTitle')"
       :message="deleteModalMessage"
-      confirm-text="Delete"
-      cancel-text="Cancel"
+      :confirm-text="$t('common.delete')"
+      :cancel-text="$t('common.cancel')"
       variant="danger"
       @confirm="confirmDelete"
       @cancel="pendingDelete = null"
@@ -595,8 +595,10 @@ definePageMeta({
   title: 'Product Max Option',
 })
 
+const { t } = useI18n()
+
 useHead({
-  title: 'Product Max Options | Ads Management',
+  title: computed(() => t('maxOptions.headTitle')),
 })
 
 const {
@@ -618,7 +620,7 @@ onMounted(async () => {
   try {
     await Promise.all([fetchProducts(), fetchMaxOptions()])
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to load product max options.')
+    pageError.value = extractApiError(err, t('maxOptions.loadFailed'))
   }
 })
 
@@ -718,7 +720,7 @@ async function adjustStock(item: ProductMaxOptionDTO, delta: number) {
   try {
     await updateMaxOption(item.id, { stock: nextStock })
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to update stock.')
+    pageError.value = extractApiError(err, t('maxOptions.stockUpdateFailed'))
   } finally {
     adjustingStockId.value = null
   }
@@ -832,13 +834,13 @@ function closeModal() {
 
 async function saveMaxOption() {
   if (!form.product_id) {
-    modalError.value = 'Please select a product.'
+    modalError.value = t('maxOptions.errSelectProduct')
     return
   }
 
   const variantIds = Object.values(form.selectedByGroup).filter((id) => Number(id) > 0)
   if (variantIds.length === 0) {
-    modalError.value = 'Please select at least one option variant.'
+    modalError.value = t('maxOptions.errSelectVariant')
     return
   }
 
@@ -865,7 +867,7 @@ async function saveMaxOption() {
     }
     closeModal()
   } catch (err: unknown) {
-    modalError.value = extractApiError(err, 'Failed to save max option.')
+    modalError.value = extractApiError(err, t('maxOptions.saveFailed'))
   } finally {
     isSaving.value = false
   }
@@ -890,7 +892,7 @@ function openGenerateModal() {
 
 async function submitGenerate() {
   if (!generateForm.product_id) {
-    generateError.value = 'Please select a product.'
+    generateError.value = t('maxOptions.errSelectProduct')
     return
   }
   generateError.value = ''
@@ -901,9 +903,15 @@ async function submitGenerate() {
       default_stock: Math.max(0, Math.floor(Number(generateForm.default_stock) || 0)),
     })
     isGenerateOpen.value = false
-    pageSuccess.value = `Generated ${result.created_count} combination(s)${result.skipped_count > 0 ? ` (${result.skipped_count} existing preserved)` : ''}.`
+    pageSuccess.value =
+      result.skipped_count > 0
+        ? t('maxOptions.generatedWithSkipped', {
+            created: result.created_count,
+            skipped: result.skipped_count,
+          })
+        : t('maxOptions.generatedSuccess', { created: result.created_count })
   } catch (err: unknown) {
-    generateError.value = extractApiError(err, 'Failed to generate combinations.')
+    generateError.value = extractApiError(err, t('maxOptions.generateFailed'))
   } finally {
     isGenerating.value = false
   }
@@ -913,7 +921,10 @@ async function submitGenerate() {
 const pendingDelete = ref<ProductMaxOptionDTO | null>(null)
 const deleteModalMessage = computed(() => {
   if (!pendingDelete.value) return ''
-  return `Are you sure you want to delete "${pendingDelete.value.product_name} (${pendingDelete.value.label})"? This action cannot be undone.`
+  return t('maxOptions.deleteConfirmMsg', {
+    product: pendingDelete.value.product_name,
+    label: pendingDelete.value.label,
+  })
 })
 
 function requestDelete(item: ProductMaxOptionDTO) {
@@ -927,7 +938,7 @@ async function confirmDelete() {
   try {
     await deleteMaxOption(targetId)
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to delete max option.')
+    pageError.value = extractApiError(err, t('maxOptions.deleteFailed'))
   }
   pendingDelete.value = null
 }

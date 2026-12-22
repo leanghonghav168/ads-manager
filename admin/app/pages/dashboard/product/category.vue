@@ -4,10 +4,10 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-          Categories
+          {{ $t('categories.title') }}
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Manage product categories, thumbnails, and catalog organization.
+          {{ $t('categories.subtitle') }}
         </p>
       </div>
 
@@ -19,7 +19,7 @@
           @click="loadCategories"
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isLoading }" />
-          <span>Refresh</span>
+          <span>{{ $t('common.refresh') }}</span>
         </button>
 
         <button
@@ -28,7 +28,7 @@
           @click="openCreateModal"
         >
           <Plus class="h-4 w-4" />
-          <span>Add Category</span>
+          <span>{{ $t('categories.addCategory') }}</span>
         </button>
       </div>
     </div>
@@ -51,15 +51,14 @@
           <input
             v-model.trim="searchQuery"
             type="search"
-            placeholder="Search categories..."
-            aria-label="Search categories"
+            :placeholder="$t('categories.searchPlaceholder')"
+            :aria-label="$t('categories.searchAria')"
             class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
           >
         </div>
 
         <p class="text-xs font-medium text-slate-500">
-          Showing <span class="font-semibold text-slate-700">{{ filteredList.length }}</span> of
-          <span class="font-semibold text-slate-700">{{ categories.length }}</span> categories
+          {{ $t('categories.showingSummary', { shown: filteredList.length, total: categories.length }) }}
         </p>
       </div>
 
@@ -68,17 +67,17 @@
         <table class="w-full min-w-[560px] border-collapse text-left text-sm">
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <th class="w-20 px-5 py-3.5">ID</th>
-              <th class="w-28 px-4 py-3.5">Image</th>
-              <th class="px-4 py-3.5">Category Name</th>
-              <th class="w-32 px-5 py-3.5 text-right">Actions</th>
+              <th class="w-20 px-5 py-3.5">{{ $t('categories.colId') }}</th>
+              <th class="w-28 px-4 py-3.5">{{ $t('categories.colImage') }}</th>
+              <th class="px-4 py-3.5">{{ $t('categories.colName') }}</th>
+              <th class="w-32 px-5 py-3.5 text-right">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-slate-100">
             <tr v-if="isLoading && categories.length === 0">
               <td colspan="4" class="px-5 py-12 text-center text-sm text-slate-500">
-                Loading categories...
+                {{ $t('categories.loading') }}
               </td>
             </tr>
 
@@ -114,8 +113,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
-                    title="Edit category"
-                    aria-label="Edit category"
+                    :title="$t('categories.editCategory')"
+                    :aria-label="$t('categories.editCategory')"
                     @click="openEditModal(item)"
                   >
                     <Pencil class="h-4 w-4" />
@@ -123,8 +122,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                    title="Delete category"
-                    aria-label="Delete category"
+                    :title="$t('categories.deleteCategory')"
+                    :aria-label="$t('categories.deleteCategory')"
                     @click="requestDelete(item)"
                   >
                     <Trash2 class="h-4 w-4" />
@@ -135,9 +134,9 @@
 
             <tr v-if="!isLoading && filteredList.length === 0">
               <td colspan="4" class="px-5 py-12 text-center">
-                <p class="text-sm font-medium text-slate-600">No categories found</p>
+                <p class="text-sm font-medium text-slate-600">{{ $t('categories.emptyTitle') }}</p>
                 <p class="mt-1 text-xs text-slate-400">
-                  Try another search term or add a new category.
+                  {{ $t('categories.emptyDesc') }}
                 </p>
               </td>
             </tr>
@@ -164,12 +163,12 @@
       <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
         <div class="flex items-center justify-between">
           <h2 id="category-modal-title" class="text-lg font-bold text-slate-900">
-            {{ editingId !== null ? 'Edit Category' : 'Add Category' }}
+            {{ editingId !== null ? $t('categories.editCategory') : $t('categories.addCategory') }}
           </h2>
           <button
             type="button"
             class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close modal"
+            :aria-label="$t('common.close')"
             @click="closeModal"
           >
             <X class="h-5 w-5" />
@@ -187,14 +186,14 @@
 
           <div>
             <label for="category-name" class="block text-sm font-semibold text-slate-700">
-              Category Name
+              {{ $t('categories.nameLabel') }}
             </label>
             <input
               id="category-name"
               v-model.trim="form.name"
               type="text"
               required
-              placeholder="e.g. Electronics"
+              :placeholder="$t('categories.namePlaceholder')"
               class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               @input="modalError = ''"
             >
@@ -203,7 +202,7 @@
           <Base64ImageUpload
             v-model="form.image"
             input-id="category-image-file"
-            label="Category Image"
+            :label="$t('categories.imageLabel')"
             :error="imageError"
             @clear-error="imageError = ''"
           />
@@ -215,14 +214,14 @@
               :disabled="isSaving"
               @click="closeModal"
             >
-              Cancel
+              {{ $t('common.cancel') }}
             </button>
             <button
               type="submit"
               class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-70"
               :disabled="isSaving"
             >
-              {{ isSaving ? 'Saving...' : editingId !== null ? 'Save Changes' : 'Create Category' }}
+              {{ isSaving ? $t('common.saving') : editingId !== null ? $t('categories.saveChanges') : $t('categories.createCategory') }}
             </button>
           </div>
         </form>
@@ -232,10 +231,10 @@
     <!-- Delete Confirmation Modal -->
     <ConfirmModal
       :open="Boolean(pendingDelete)"
-      title="Delete Category"
-      :message="`Are you sure you want to delete &quot;${pendingDelete?.name ?? ''}&quot;? This action cannot be undone.`"
-      confirm-text="Delete"
-      cancel-text="Cancel"
+      :title="$t('categories.deleteConfirmTitle')"
+      :message="pendingDelete ? $t('categories.deleteConfirmMsg', { name: pendingDelete.name }) : ''"
+      :confirm-text="$t('common.delete')"
+      :cancel-text="$t('common.cancel')"
       variant="danger"
       @confirm="confirmDelete"
       @cancel="cancelDelete"
@@ -253,8 +252,10 @@ definePageMeta({
   title: 'Category',
 })
 
+const { t } = useI18n()
+
 useHead({
-  title: 'Categories | Ads Management',
+  title: computed(() => t('categories.headTitle')),
 })
 
 const {
@@ -286,7 +287,7 @@ async function loadCategories() {
   try {
     await fetchCategories()
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Unable to load categories from the backend API.')
+    pageError.value = extractApiError(err, t('categories.loadFailed'))
   }
 }
 
@@ -345,7 +346,7 @@ function closeModal() {
 async function saveCategory() {
   if (!form.name) return
   if (!form.image) {
-    imageError.value = 'Please upload a category image.'
+    imageError.value = t('categories.imageRequired')
     return
   }
 
@@ -367,7 +368,7 @@ async function saveCategory() {
 
     closeModal()
   } catch (err: unknown) {
-    modalError.value = extractApiError(err, 'Failed to save category.')
+    modalError.value = extractApiError(err, t('categories.saveFailed'))
   } finally {
     isSaving.value = false
   }
@@ -391,7 +392,7 @@ async function confirmDelete() {
   try {
     await deleteCategory(targetId)
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to delete category.')
+    pageError.value = extractApiError(err, t('categories.deleteFailed'))
   } finally {
     pendingDelete.value = null
   }

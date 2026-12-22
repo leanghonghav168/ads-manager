@@ -4,10 +4,10 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-          Products
+          {{ $t('products.title') }}
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Manage product catalog, pricing, discounts, options, and max option combinations.
+          {{ $t('products.subtitle') }}
         </p>
       </div>
 
@@ -19,7 +19,7 @@
           @click="loadAllData"
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isLoading }" />
-          <span>Refresh</span>
+          <span>{{ $t('common.refresh') }}</span>
         </button>
 
         <button
@@ -28,7 +28,7 @@
           @click="openCreateModal"
         >
           <Plus class="h-4 w-4" />
-          <span>Add Product</span>
+          <span>{{ $t('products.addProduct') }}</span>
         </button>
       </div>
     </div>
@@ -52,18 +52,18 @@
             <input
               v-model.trim="searchQuery"
               type="search"
-              placeholder="Search products, barcode, or category..."
-              aria-label="Search products"
+              :placeholder="$t('products.searchPlaceholder')"
+              :aria-label="$t('products.searchAria')"
               class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
           </div>
 
           <select
             v-model="selectedCategoryFilter"
-            aria-label="Filter by category"
+            :aria-label="$t('products.allCategories')"
             class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
           >
-            <option value="all">All Categories</option>
+            <option value="all">{{ $t('products.allCategories') }}</option>
             <option v-for="cat in categories" :key="cat.id" :value="cat.id">
               {{ cat.name }}
             </option>
@@ -71,13 +71,13 @@
 
           <select
             v-model="selectedUnitTypeFilter"
-            aria-label="Filter by unit type"
+            :aria-label="$t('products.allUnitTypes')"
             class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
           >
-            <option value="all">All Unit Types</option>
-            <option value="none">No Unit Type</option>
+            <option value="all">{{ $t('products.allUnitTypes') }}</option>
+            <option value="none">{{ $t('products.noUnitType') }}</option>
             <option v-for="unit in unitTypes" :key="unit.id" :value="unit.id">
-              {{ unit.name }} ({{ unit.item }} {{ unit.item_name || (unit.item === 1 ? 'item' : 'items') }})
+              {{ unit.name }} ({{ unit.item }} {{ unit.item_name || $t('unitTypes.itemsFallback') }})
             </option>
           </select>
 
@@ -100,8 +100,7 @@
         </div>
 
         <p class="text-xs font-medium text-slate-500">
-          Showing <span class="font-semibold text-slate-700">{{ filteredProducts.length }}</span> of
-          <span class="font-semibold text-slate-700">{{ products.length }}</span> products
+          {{ $t('products.showingSummary', { shown: filteredProducts.length, total: products.length }) }}
         </p>
       </div>
 
@@ -110,22 +109,22 @@
         <table class="w-full min-w-[1000px] border-collapse text-left text-sm">
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <th class="w-16 px-5 py-3.5">ID</th>
-              <th class="px-4 py-3.5">Product</th>
-              <th class="px-4 py-3.5">Barcode</th>
-              <th class="px-4 py-3.5">Category</th>
-              <th class="px-4 py-3.5">Unit Type</th>
-              <th class="px-4 py-3.5">Price & Discount</th>
-              <th class="px-4 py-3.5">Max Options</th>
-              <th class="px-4 py-3.5 whitespace-nowrap">On Sell</th>
-              <th class="w-36 px-5 py-3.5 text-right">Actions</th>
+              <th class="w-16 px-5 py-3.5">{{ $t('products.colId') }}</th>
+              <th class="px-4 py-3.5">{{ $t('products.colProduct') }}</th>
+              <th class="px-4 py-3.5">{{ $t('products.colBarcode') }}</th>
+              <th class="px-4 py-3.5">{{ $t('products.colCategory') }}</th>
+              <th class="px-4 py-3.5">{{ $t('products.colUnitType') }}</th>
+              <th class="px-4 py-3.5">{{ $t('products.colPriceDiscount') }}</th>
+              <th class="px-4 py-3.5">{{ $t('products.colMaxOptions') }}</th>
+              <th class="px-4 py-3.5 whitespace-nowrap">{{ $t('products.colOnSell') }}</th>
+              <th class="w-36 px-5 py-3.5 text-right">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-slate-100">
             <tr v-if="isLoading && products.length === 0">
               <td colspan="9" class="px-5 py-12 text-center text-sm text-slate-500">
-                Loading products...
+                {{ $t('products.loading') }}
               </td>
             </tr>
 
@@ -150,8 +149,7 @@
                     <div class="min-w-0">
                       <p class="truncate font-semibold text-slate-900">{{ item.name }}</p>
                       <p class="text-xs text-slate-500">
-                        {{ item.option.length }} option{{ item.option.length === 1 ? '' : 's' }} ·
-                        {{ totalOptionItems(item) }} variant{{ totalOptionItems(item) === 1 ? '' : 's' }}
+                        {{ $t('products.optionsVariantsSummary', { options: item.option.length, variants: totalOptionItems(item) }) }}
                       </p>
                     </div>
                   </div>
@@ -181,7 +179,7 @@
                   >
                     <span>{{ findUnitTypeById(item.unittype_id)?.name }}</span>
                     <span class="text-indigo-500 tabular-nums">
-                      ({{ findUnitTypeById(item.unittype_id)?.item }} {{ findUnitTypeById(item.unittype_id)?.item_name || (findUnitTypeById(item.unittype_id)?.item === 1 ? 'item' : 'items') }})
+                      ({{ findUnitTypeById(item.unittype_id)?.item }} {{ findUnitTypeById(item.unittype_id)?.item_name || $t('unitTypes.itemsFallback') }})
                     </span>
                   </span>
                   <span v-else class="text-xs text-slate-400">—</span>
@@ -211,7 +209,7 @@
                     @click="toggleExpand(item.id)"
                   >
                     <span class="tabular-nums font-semibold">
-                      {{ (item.max_options ?? []).length }} combination{{ (item.max_options ?? []).length === 1 ? '' : 's' }}
+                      {{ $t('products.combinationsCount', { count: (item.max_options ?? []).length }) }}
                     </span>
                     <ChevronDown
                       class="mt-0.5 h-3.5 w-3.5 text-slate-400 transition-transform duration-150"
@@ -226,7 +224,7 @@
                       type="button"
                       role="switch"
                       :aria-checked="item.on_sell"
-                      :aria-label="`Toggle sell status for ${item.name}`"
+                      :aria-label="$t('products.toggleSellAria', { name: item.name })"
                       class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-600/25"
                       :class="item.on_sell ? 'bg-emerald-500' : 'bg-slate-300'"
                       @click="toggleOnSell(item.id)"
@@ -240,7 +238,7 @@
                       class="text-xs font-semibold"
                       :class="item.on_sell ? 'text-emerald-700' : 'text-slate-500'"
                     >
-                      {{ item.on_sell ? 'On' : 'Off' }}
+                      {{ item.on_sell ? $t('products.on') : $t('products.off') }}
                     </span>
                   </div>
                 </td>
@@ -250,8 +248,8 @@
                     <button
                       type="button"
                       class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
-                      title="Edit product"
-                      aria-label="Edit product"
+                      :title="$t('products.editProduct')"
+                      :aria-label="$t('products.editProduct')"
                       @click="openEditModal(item)"
                     >
                       <Pencil class="h-4 w-4" />
@@ -259,8 +257,8 @@
                     <button
                       type="button"
                       class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                      title="Delete product"
-                      aria-label="Delete product"
+                      :title="$t('products.deleteProductTitle')"
+                      :aria-label="$t('products.deleteProductTitle')"
                       @click="requestDeleteProduct(item)"
                     >
                       <Trash2 class="h-4 w-4" />
@@ -275,7 +273,7 @@
                   <div class="mb-2.5 flex items-center justify-between gap-3">
                     <div class="flex items-center gap-2">
                       <h3 class="text-xs font-semibold uppercase tracking-wider text-slate-700">
-                        Product Max Options
+                        {{ $t('products.expandedHeading') }}
                       </h3>
                       <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700 tabular-nums">
                         {{ (item.max_options ?? []).length }}
@@ -285,7 +283,7 @@
                       to="/dashboard/stock/in_stock"
                       class="text-xs font-semibold text-indigo-600 transition hover:text-indigo-700 hover:underline"
                     >
-                      Manage Stock In →
+                      {{ $t('products.manageStockInLink') }}
                     </NuxtLink>
                   </div>
 
@@ -296,10 +294,9 @@
                     <table class="w-full border-collapse text-left text-xs">
                       <thead class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                         <tr>
-                          <th class="px-4 py-2.5">Option Combination</th>
-                          <th class="px-4 py-2.5">SKU</th>
-                          <th class="px-4 py-2.5">Total Price</th>
-                          <!-- <th class="px-4 py-2.5 text-right">Stock</th> -->
+                          <th class="px-4 py-2.5">{{ $t('products.colOptionCombination') }}</th>
+                          <th class="px-4 py-2.5">{{ $t('maxOptions.colSku') }}</th>
+                          <th class="px-4 py-2.5">{{ $t('maxOptions.colTotalPrice') }}</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-slate-100">
@@ -323,7 +320,7 @@
                               v-else
                               class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-xs font-semibold text-slate-700"
                             >
-                              {{ maxOpt.label || 'Default' }}
+                              {{ maxOpt.label || $t('products.defaultLabel') }}
                             </span>
                           </td>
                           <td class="px-4 py-2.5 whitespace-nowrap">
@@ -348,29 +345,17 @@
                                     : 'bg-indigo-50 text-indigo-700'
                                 "
                               >
-                                {{ maxOpt.is_custom_price ? 'Custom' : 'Auto' }}
+                                {{ maxOpt.is_custom_price ? $t('maxOptions.customBadge') : $t('maxOptions.autoBadge') }}
                               </span>
                             </div>
                           </td>
-                          <!-- <td class="px-4 py-2.5 text-right whitespace-nowrap">
-                            <span
-                              class="inline-flex rounded-full px-2.5 py-0.5 font-semibold tabular-nums"
-                              :class="
-                                maxOpt.stock > 0
-                                  ? 'bg-emerald-50 text-emerald-700'
-                                  : 'bg-rose-50 text-rose-700'
-                              "
-                            >
-                              {{ maxOpt.stock }}
-                            </span>
-                          </td> -->
                         </tr>
                       </tbody>
                     </table>
                   </div>
 
                   <p v-else class="rounded-xl border border-dashed border-slate-200 bg-white px-4 py-3 text-xs text-slate-500">
-                    No product max options generated yet.
+                    {{ $t('products.noMaxOptionsYet') }}
                   </p>
                 </td>
               </tr>
@@ -378,9 +363,9 @@
 
             <tr v-if="!isLoading && filteredProducts.length === 0">
               <td colspan="9" class="px-5 py-12 text-center">
-                <p class="text-sm font-medium text-slate-600">No products found</p>
+                <p class="text-sm font-medium text-slate-600">{{ $t('products.emptyTitle') }}</p>
                 <p class="mt-1 text-xs text-slate-400">
-                  Adjust your filters or create a new product.
+                  {{ $t('products.emptyDesc') }}
                 </p>
               </td>
             </tr>
@@ -407,12 +392,12 @@
       <div class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white shadow-xl">
         <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <h2 id="product-modal-title" class="text-lg font-bold text-slate-900">
-            {{ editingId !== null ? 'Edit Product' : 'Add Product' }}
+            {{ editingId !== null ? $t('products.editProduct') : $t('products.addProduct') }}
           </h2>
           <button
             type="button"
             class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close modal"
+            :aria-label="$t('common.close')"
             @click="closeModal"
           >
             <X class="h-5 w-5" />
@@ -432,21 +417,21 @@
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label for="product-name" class="block text-sm font-semibold text-slate-700">
-                Product Name
+                {{ $t('products.nameLabel') }}
               </label>
               <input
                 id="product-name"
                 v-model.trim="form.name"
                 type="text"
                 required
-                placeholder="e.g. Wireless Noise-Canceling Headphones"
+                :placeholder="$t('products.namePlaceholder')"
                 class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
             </div>
 
             <div>
               <label for="product-barcode" class="block text-sm font-semibold text-slate-700">
-                Barcode
+                {{ $t('products.barcodeLabel') }}
               </label>
               <div class="mt-1 flex items-center gap-2">
                 <div class="relative flex-1">
@@ -456,7 +441,7 @@
                     v-model.trim="form.barcode"
                     type="text"
                     maxlength="120"
-                    placeholder="e.g. 8901234567890"
+                    :placeholder="$t('products.barcodePlaceholder')"
                     class="w-full rounded-lg border border-slate-300 py-2 pr-3 pl-9 font-mono text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                   >
                 </div>
@@ -465,21 +450,21 @@
                   class="shrink-0 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
                   @click="generateBarcode"
                 >
-                  Generate
+                  {{ $t('products.generateBarcode') }}
                 </button>
               </div>
             </div>
 
             <div>
               <label for="product-category" class="block text-sm font-semibold text-slate-700">
-                Category
+                {{ $t('products.colCategory') }}
               </label>
               <select
                 id="product-category"
                 v-model="form.category_id"
                 class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
-                <option :value="null">No category</option>
+                <option :value="null">{{ $t('products.noCategory') }}</option>
                 <option v-for="cat in categories" :key="cat.id" :value="cat.id">
                   {{ cat.name }}
                 </option>
@@ -488,16 +473,16 @@
 
             <div>
               <label for="product-unit-type" class="block text-sm font-semibold text-slate-700">
-                Unit Type
+                {{ $t('products.colUnitType') }}
               </label>
               <select
                 id="product-unit-type"
                 v-model="form.unittype_id"
                 class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
-                <option :value="null">No unit type</option>
+                <option :value="null">{{ $t('products.noUnitType') }}</option>
                 <option v-for="unit in availableUnitTypesForForm" :key="unit.id" :value="unit.id">
-                  {{ unit.name }} ({{ unit.item }} {{ unit.item_name || (unit.item === 1 ? 'item' : 'items') }}){{ unit.active ? '' : ' — Inactive' }}
+                  {{ unit.name }} ({{ unit.item }} {{ unit.item_name || $t('unitTypes.itemsFallback') }}){{ unit.active ? '' : $t('unitTypes.inactiveSuffix') }}
                 </option>
               </select>
             </div>
@@ -506,14 +491,14 @@
               v-model="form.image"
               class="sm:col-span-2"
               input-id="product-image-file"
-              label="Product Image"
+              :label="$t('products.imageLabel')"
               :error="imageError"
               @clear-error="imageError = ''"
             />
 
             <div>
               <label for="product-price" class="block text-sm font-semibold text-slate-700">
-                Base Price (USD)
+                {{ $t('products.basePriceUsd') }}
               </label>
               <input
                 id="product-price"
@@ -528,7 +513,7 @@
 
             <div>
               <label for="product-discount" class="block text-sm font-semibold text-slate-700">
-                Discount (%)
+                {{ $t('products.discountPercent') }}
               </label>
               <input
                 id="product-discount"
@@ -546,7 +531,7 @@
           <div class="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
             <div class="flex flex-wrap items-center gap-4 text-xs">
               <div>
-                <span class="text-slate-500">Final Price: </span>
+                <span class="text-slate-500">{{ $t('products.finalPrice') }} </span>
                 <span class="font-bold text-slate-900 tabular-nums">
                   {{ formatCurrency(discountedPrice(form.price || 0, form.discount || 0)) }}
                 </span>
@@ -558,7 +543,7 @@
                 type="button"
                 role="switch"
                 :aria-checked="form.on_sell"
-                aria-label="Publish product on sell"
+                :aria-label="$t('products.colOnSell')"
                 class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-600/25"
                 :class="form.on_sell ? 'bg-emerald-500' : 'bg-slate-300'"
                 @click="form.on_sell = !form.on_sell"
@@ -569,7 +554,7 @@
                 />
               </button>
               <span class="text-sm font-medium text-slate-700">
-                {{ form.on_sell ? 'On Sell' : 'Off Sell' }}
+                {{ form.on_sell ? $t('products.onSellTab') : $t('products.offSellTab') }}
               </span>
             </div>
           </div>
@@ -578,8 +563,8 @@
           <div class="space-y-3 border-t border-slate-200 pt-4">
             <div class="flex items-center justify-between">
               <div>
-                <h3 class="text-sm font-semibold text-slate-900">Product Options</h3>
-                <p class="text-xs text-slate-500">Add option groups and variant prices.</p>
+                <h3 class="text-sm font-semibold text-slate-900">{{ $t('products.optionsSectionTitle') }}</h3>
+                <p class="text-xs text-slate-500">{{ $t('products.optionsSectionDesc') }}</p>
               </div>
               <button
                 type="button"
@@ -587,12 +572,12 @@
                 @click="addOption"
               >
                 <Plus class="h-3.5 w-3.5" />
-                <span>Add Option</span>
+                <span>{{ $t('products.addOptionBtn') }}</span>
               </button>
             </div>
 
             <div v-if="form.option.length === 0" class="rounded-xl border border-dashed border-slate-200 py-5 text-center text-xs text-slate-400">
-              No options yet. Click "Add Option" to add variants.
+              {{ $t('products.noOptionsHint') }}
             </div>
 
             <div
@@ -605,19 +590,19 @@
                   v-if="optionsList.length > 0"
                   v-model="opt.name"
                   required
-                  aria-label="Option name"
+                  :aria-label="$t('options.nameLabel')"
                   class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                   @change="handleOptionChange(optIdx)"
                 >
-                  <option value="" disabled>Select an option...</option>
+                  <option value="" disabled>{{ $t('products.selectOptionPlaceholder') }}</option>
                   <option v-for="masterOpt in optionsList" :key="masterOpt.id" :value="masterOpt.name">
-                    {{ masterOpt.name }} ({{ masterOpt.product_items.length }} variants)
+                    {{ masterOpt.name }} ({{ $t('options.variantCount', { count: masterOpt.product_items.length }) }})
                   </option>
                   <option
                     v-if="opt.name && !findOptionByName(opt.name)"
                     :value="opt.name"
                   >
-                    {{ opt.name }} (Custom)
+                    {{ opt.name }} {{ $t('unitTypes.customSuffix') }}
                   </option>
                 </select>
                 <input
@@ -625,25 +610,25 @@
                   v-model.trim="opt.name"
                   type="text"
                   required
-                  placeholder="Option name (e.g. Size, Color)"
-                  aria-label="Option name"
+                  :placeholder="$t('products.optionNameInputPlaceholder')"
+                  :aria-label="$t('options.nameLabel')"
                   class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                 >
                 <button
                   v-if="optionsList.length > 0"
                   type="button"
                   class="inline-flex items-center gap-1 rounded-lg border border-indigo-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50"
-                  title="Fetch all variants for this option"
+                  :title="$t('products.fetchItemsHint')"
                   @click="fetchVariantsIntoOption(optIdx)"
                 >
                   <RefreshCw class="h-3.5 w-3.5" />
-                  <span>Fetch Items</span>
+                  <span>{{ $t('products.fetchItems') }}</span>
                 </button>
                 <button
                   type="button"
                   class="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-500 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                  title="Remove option"
-                  aria-label="Remove option"
+                  :title="$t('products.removeOption')"
+                  :aria-label="$t('products.removeOption')"
                   @click="requestRemoveOption(optIdx)"
                 >
                   <Trash2 class="h-4 w-4" />
@@ -652,13 +637,13 @@
 
               <div class="space-y-2">
                 <div class="flex items-center justify-between text-xs font-medium text-slate-500">
-                  <span>Variant Items</span>
+                  <span>{{ $t('products.variantItems') }}</span>
                   <button
                     type="button"
                     class="font-semibold text-indigo-600 hover:text-indigo-700"
                     @click="addOptionItem(optIdx)"
                   >
-                    + Add Item
+                    {{ $t('products.addItemBtn') }}
                   </button>
                 </div>
 
@@ -669,17 +654,17 @@
                 >
                   <div class="grid grid-cols-12 items-end gap-2.5">
                     <div class="col-span-12 sm:col-span-3">
-                      <label class="mb-1 block text-[11px] font-medium text-slate-500">Variant Image</label>
+                      <label class="mb-1 block text-[11px] font-medium text-slate-500">{{ $t('products.variantImage') }}</label>
                       <div class="flex items-center gap-2">
                         <label
                           :for="`variant-image-${opt.id}-${sub.id}`"
                           class="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-slate-50 transition hover:border-indigo-400"
-                          title="Upload variant image"
+                          :title="$t('products.variantImage')"
                         >
                           <img
                             v-if="sub.image"
                             :src="sub.image"
-                            :alt="sub.name || 'Variant image'"
+                            :alt="sub.name || $t('products.variantImage')"
                             class="h-full w-full object-cover"
                           >
                           <Upload v-else class="h-4 w-4 text-slate-400" />
@@ -696,7 +681,7 @@
                             :for="`variant-image-${opt.id}-${sub.id}`"
                             class="cursor-pointer text-[11px] font-semibold text-indigo-600 hover:text-indigo-700"
                           >
-                            {{ sub.image ? 'Change' : 'Upload' }}
+                            {{ sub.image ? $t('common.change') : $t('products.upload') }}
                           </label>
                           <button
                             v-if="sub.image"
@@ -704,21 +689,21 @@
                             class="text-left text-[11px] font-medium text-red-600 hover:text-red-700"
                             @click="clearVariantImage(optIdx, subIdx)"
                           >
-                            Remove
+                            {{ $t('common.remove') }}
                           </button>
                         </div>
                       </div>
                     </div>
 
                     <div class="col-span-12 sm:col-span-5">
-                      <label class="mb-1 block text-[11px] font-medium text-slate-500">Variant Name</label>
+                      <label class="mb-1 block text-[11px] font-medium text-slate-500">{{ $t('products.variantName') }}</label>
                       <select
                         v-if="getVariantChoices(opt.name, sub.name).length > 0"
                         v-model="sub.name"
                         required
                         class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
                       >
-                        <option value="" disabled>Select variant...</option>
+                        <option value="" disabled>{{ $t('products.selectVariantPlaceholder') }}</option>
                         <option
                           v-for="variantName in getVariantChoices(opt.name, sub.name)"
                           :key="variantName"
@@ -732,13 +717,13 @@
                         v-model.trim="sub.name"
                         type="text"
                         required
-                        placeholder="e.g. Small, Red"
+                        :placeholder="$t('products.variantNamePlaceholder')"
                         class="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
                       >
                     </div>
 
                     <div class="col-span-10 sm:col-span-3">
-                      <label class="mb-1 block text-[11px] font-medium text-slate-500">Price ($)</label>
+                      <label class="mb-1 block text-[11px] font-medium text-slate-500">{{ $t('products.priceUsdShort') }}</label>
                       <input
                         v-model.number="sub.price"
                         type="number"
@@ -753,8 +738,8 @@
                       <button
                         type="button"
                         class="rounded-md p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                        title="Remove item"
-                        aria-label="Remove item"
+                        :title="$t('products.removeItem')"
+                        :aria-label="$t('products.removeItem')"
                         @click="removeOptionItem(optIdx, subIdx)"
                       >
                         <X class="h-4 w-4" />
@@ -777,14 +762,14 @@
               :disabled="isSaving"
               @click="closeModal"
             >
-              Cancel
+              {{ $t('common.cancel') }}
             </button>
             <button
               type="submit"
               class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-70"
               :disabled="isSaving"
             >
-              {{ isSaving ? 'Saving...' : editingId !== null ? 'Save Changes' : 'Create Product' }}
+              {{ isSaving ? $t('common.saving') : editingId !== null ? $t('products.saveChanges') : $t('products.createProduct') }}
             </button>
           </div>
         </form>
@@ -796,8 +781,8 @@
       :open="Boolean(pendingDelete)"
       :title="deleteModalTitle"
       :message="deleteModalMessage"
-      confirm-text="Delete"
-      cancel-text="Cancel"
+      :confirm-text="$t('common.delete')"
+      :cancel-text="$t('common.cancel')"
       variant="danger"
       @confirm="confirmDelete"
       @cancel="cancelDelete"
@@ -826,8 +811,10 @@ definePageMeta({
   title: 'Product',
 })
 
+const { t } = useI18n()
+
 useHead({
-  title: 'Products | Ads Management',
+  title: computed(() => t('products.headTitle')),
 })
 
 const {
@@ -861,7 +848,7 @@ async function loadAllData() {
   try {
     await Promise.all([fetchProducts(), fetchCategories(), fetchUnitTypes(), fetchOptions()])
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Unable to load products from the backend API.')
+    pageError.value = extractApiError(err, t('products.loadFailed'))
   }
 }
 
@@ -871,11 +858,11 @@ const searchQuery = ref('')
 const selectedCategoryFilter = ref<'all' | number>('all')
 const selectedUnitTypeFilter = ref<'all' | 'none' | number>('all')
 const sellFilter = ref<'all' | 'on' | 'off'>('all')
-const sellTabs: Array<{ label: string; value: 'all' | 'on' | 'off' }> = [
-  { label: 'All', value: 'all' },
-  { label: 'On Sell', value: 'on' },
-  { label: 'Off Sell', value: 'off' },
-]
+const sellTabs = computed<Array<{ label: string; value: 'all' | 'on' | 'off' }>>(() => [
+  { label: t('common.all'), value: 'all' },
+  { label: t('products.onSellTab'), value: 'on' },
+  { label: t('products.offSellTab'), value: 'off' },
+])
 
 const brokenImages = reactive<Record<number, boolean>>({})
 const expandedRows = reactive<Record<number, boolean>>({})
@@ -948,7 +935,7 @@ async function toggleOnSell(id: number) {
   try {
     await toggleProductSell(id)
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to update product sell status.')
+    pageError.value = extractApiError(err, t('products.toggleFailed'))
   }
 }
 
@@ -959,16 +946,18 @@ type PendingDelete =
 const pendingDelete = ref<PendingDelete | null>(null)
 
 const deleteModalTitle = computed(() => {
-  if (!pendingDelete.value) return 'Confirm Delete'
-  return pendingDelete.value.type === 'product' ? 'Delete Product' : 'Delete Product Option'
+  if (!pendingDelete.value) return t('confirm.defaultTitle')
+  return pendingDelete.value.type === 'product'
+    ? t('products.deleteProductTitle')
+    : t('products.deleteOptionTitle')
 })
 
 const deleteModalMessage = computed(() => {
   if (!pendingDelete.value) return ''
   if (pendingDelete.value.type === 'product') {
-    return `Are you sure you want to delete "${pendingDelete.value.label}"? This action cannot be undone.`
+    return t('products.deleteProductMsg', { label: pendingDelete.value.label })
   }
-  return `Are you sure you want to remove "${pendingDelete.value.label}" and all its variant items?`
+  return t('products.deleteOptionMsg', { label: pendingDelete.value.label })
 })
 
 function requestDeleteProduct(item: ProductDTO) {
@@ -984,7 +973,7 @@ function requestRemoveOption(index: number) {
   pendingDelete.value = {
     type: 'option',
     index,
-    label: opt?.name || `Option #${index + 1}`,
+    label: opt?.name || t('products.optionFallbackLabel', { num: index + 1 }),
   }
 }
 
@@ -1001,7 +990,7 @@ async function confirmDelete() {
     try {
       await deleteProduct(targetId)
     } catch (err: unknown) {
-      pageError.value = extractApiError(err, 'Failed to delete product.')
+      pageError.value = extractApiError(err, t('products.deleteFailed'))
     }
   } else {
     form.option.splice(pendingDelete.value.index, 1)
@@ -1072,14 +1061,14 @@ function handleVariantImageChange(event: Event, optionIndex: number, itemIndex: 
   variantImageErrors[sub.id] = ''
 
   if (!file.type.startsWith('image/')) {
-    variantImageErrors[sub.id] = 'Please select a valid image file (PNG, JPG, WEBP, GIF).'
+    variantImageErrors[sub.id] = t('upload.invalidType')
     input.value = ''
     return
   }
 
   const maxBytes = 5 * 1024 * 1024
   if (file.size > maxBytes) {
-    variantImageErrors[sub.id] = 'Variant image must be 5 MB or smaller.'
+    variantImageErrors[sub.id] = t('products.variantImgTooLarge')
     input.value = ''
     return
   }
@@ -1091,7 +1080,7 @@ function handleVariantImageChange(event: Event, optionIndex: number, itemIndex: 
     }
   }
   reader.onerror = () => {
-    variantImageErrors[sub.id] = 'Failed to read the selected image.'
+    variantImageErrors[sub.id] = t('upload.readFailed')
   }
   reader.readAsDataURL(file)
 }
@@ -1301,7 +1290,7 @@ function removeOptionItem(optionIndex: number, itemIndex: number) {
 async function saveProduct() {
   if (!form.name) return
   if (!form.image) {
-    imageError.value = 'Please upload a product image.'
+    imageError.value = t('products.imageRequired')
     return
   }
 
@@ -1339,7 +1328,7 @@ async function saveProduct() {
 
     closeModal()
   } catch (err: unknown) {
-    modalError.value = extractApiError(err, 'Failed to save product.')
+    modalError.value = extractApiError(err, t('products.saveFailed'))
   } finally {
     isSaving.value = false
   }

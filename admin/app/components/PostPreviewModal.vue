@@ -13,7 +13,7 @@
         <div class="min-w-0">
           <div class="flex flex-wrap items-center gap-2">
             <h2 id="old-post-preview-title" class="truncate text-lg font-bold text-slate-900">
-              Post Preview
+              {{ $t('postPreview.title') }}
             </h2>
             <span
               class="rounded-full px-2.5 py-0.5 text-[11px] font-semibold"
@@ -23,7 +23,7 @@
                   : 'bg-rose-50 text-rose-700'
               "
             >
-              {{ status === 'sent' ? 'Sent' : 'Failed' }}
+              {{ status === 'sent' ? $t('common.sent') : $t('common.failed') }}
             </span>
             <span class="rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold text-slate-600">
               {{ mediaBadgeLabel }}
@@ -37,7 +37,7 @@
         <button
           type="button"
           class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-          aria-label="Close preview"
+          :aria-label="$t('postPreview.closeAria')"
           @click="emit('close')"
         >
           <X class="h-5 w-5" />
@@ -58,7 +58,7 @@
           v-if="loading"
           class="rounded-2xl border border-slate-200 bg-white px-6 py-14 text-center text-xs text-slate-500"
         >
-          Loading saved post preview &amp; media...
+          {{ $t('postPreview.loading') }}
         </div>
 
         <!-- Facebook Card Preview -->
@@ -75,8 +75,8 @@
                 {{ authorTitle }}
               </p>
               <p class="truncate text-[11px] text-slate-400">
-                {{ formattedDate || 'Draft' }} · Public
-                <span v-if="externalId" class="font-mono"> · Post #{{ externalId }}</span>
+                {{ formattedDate || $t('common.draft') }} · {{ $t('common.public') }}
+                <span v-if="externalId" class="font-mono"> · {{ $t('postPreview.postNumber', { id: externalId }) }}</span>
               </p>
             </div>
           </div>
@@ -109,7 +109,7 @@
             <img
               v-else
               :src="media[0]"
-              alt="Facebook post media"
+              :alt="$t('postPreview.title')"
               class="h-full max-h-96 w-full bg-slate-100 object-contain"
             >
           </div>
@@ -133,7 +133,7 @@
               <img
                 v-else
                 :src="mediaUrl"
-                :alt="`Post media ${idx + 1}`"
+                :alt="`${$t('postPreview.title')} ${idx + 1}`"
                 class="h-full w-full object-cover"
               >
             </div>
@@ -144,21 +144,21 @@
             <div class="flex flex-wrap items-center gap-3 font-semibold text-slate-600 tabular-nums">
               <span class="inline-flex items-center gap-1 text-sky-700">
                 <ThumbsUp class="h-3.5 w-3.5" />
-                {{ likesCount ?? 0 }} likes
+                {{ $t('postPreview.likes', { count: likesCount ?? 0 }) }}
               </span>
               <span class="inline-flex items-center gap-1 text-indigo-700">
                 <MessageSquare class="h-3.5 w-3.5" />
-                {{ commentsCount ?? 0 }} comments
+                {{ $t('postPreview.comments', { count: commentsCount ?? 0 }) }}
               </span>
               <span class="inline-flex items-center gap-1 text-violet-700">
                 <Share2 class="h-3.5 w-3.5" />
-                {{ sharesCount ?? 0 }} shares
+                {{ $t('postPreview.shares', { count: sharesCount ?? 0 }) }}
               </span>
             </div>
 
             <span v-if="sellStats" class="inline-flex items-center gap-1 font-semibold text-emerald-700 tabular-nums">
               <ShoppingBag class="h-3.5 w-3.5" />
-              {{ formatCurrency(sellStats.revenue) }} ({{ sellStats.units_sold }} sold · {{ sellStats.orders_count }} orders)
+              {{ formatCurrency(sellStats.revenue) }} ({{ $t('postPreview.soldOrders', { sold: sellStats.units_sold, orders: sellStats.orders_count }) }})
             </span>
           </div>
         </div>
@@ -176,7 +176,7 @@
               <p class="truncate text-sm font-bold text-slate-900">{{ authorTitle }}</p>
               <p class="truncate text-[11px] text-slate-500">
                 {{ subtitle }}
-                <span v-if="externalId" class="font-mono"> · Msg #{{ externalId }}</span>
+                <span v-if="externalId" class="font-mono"> · {{ $t('postPreview.msgNumber', { id: externalId }) }}</span>
               </p>
             </div>
           </div>
@@ -194,7 +194,7 @@
                 <img
                   v-else
                   :src="media[0]"
-                  alt="Telegram post preview"
+                  :alt="$t('postPreview.title')"
                   class="h-full max-h-96 w-full bg-slate-100 object-contain"
                 >
               </div>
@@ -218,7 +218,7 @@
                   <img
                     v-else
                     :src="mediaUrl"
-                    :alt="`Media ${idx + 1}`"
+                    :alt="`${$t('postPreview.title')} ${idx + 1}`"
                     class="h-full w-full object-cover"
                   >
                 </div>
@@ -259,7 +259,7 @@
           @click="emit('reuse')"
         >
           <Copy class="h-3.5 w-3.5" />
-          <span>Reuse in New Post</span>
+          <span>{{ $t('postPreview.reuseBtn') }}</span>
         </button>
         <div v-else />
 
@@ -268,7 +268,7 @@
           class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
           @click="emit('close')"
         >
-          Close
+          {{ $t('common.close') }}
         </button>
       </div>
     </div>
@@ -316,6 +316,8 @@ const emit = defineEmits<{
   reuse: []
 }>()
 
+const { t } = useI18n()
+
 function isVideoMedia(url: string): boolean {
   const trimmed = url.trim()
   if (trimmed.startsWith('data:video/')) return true
@@ -323,15 +325,15 @@ function isVideoMedia(url: string): boolean {
 }
 
 const mediaBadgeLabel = computed(() => {
-  if (props.media.length === 0) return 'Text Post'
+  if (props.media.length === 0) return t('postPreview.textPost')
   if (props.media.length === 1) {
-    return isVideoMedia(props.media[0]!) ? 'Single Video' : 'Single Photo'
+    return isVideoMedia(props.media[0]!) ? t('postPreview.singleVideo') : t('postPreview.singlePhoto')
   }
   const videoCount = props.media.filter((u) => isVideoMedia(u)).length
   const photoCount = props.media.length - videoCount
   const parts: string[] = []
-  if (photoCount > 0) parts.push(`${photoCount} photo${photoCount === 1 ? '' : 's'}`)
-  if (videoCount > 0) parts.push(`${videoCount} video${videoCount === 1 ? '' : 's'}`)
+  if (photoCount > 0) parts.push(t('postPreview.photoCount', { count: photoCount }))
+  if (videoCount > 0) parts.push(t('postPreview.videoCount', { count: videoCount }))
   return parts.join(', ')
 })
 

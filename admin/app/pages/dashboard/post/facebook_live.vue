@@ -5,7 +5,7 @@
       <div>
         <div class="flex flex-wrap items-center gap-2.5">
           <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-            Facebook Live
+            {{ $t('fbLive.heading') }}
           </h1>
 
           <span
@@ -20,7 +20,7 @@
               class="h-2 w-2 rounded-full"
               :class="isSocketConnected ? 'bg-emerald-500 animate-pulse' : 'bg-amber-500'"
             />
-            <span>{{ isSocketConnected ? 'Socket Connected' : 'Socket Disconnected' }}</span>
+            <span>{{ isSocketConnected ? $t('fbLive.socketConnected') : $t('fbLive.socketDisconnected') }}</span>
           </span>
 
           <span
@@ -28,11 +28,11 @@
             class="inline-flex items-center gap-1.5 rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700"
           >
             <Radio class="h-3.5 w-3.5" />
-            <span>Mode: {{ streamModeLabel }}</span>
+            <span>{{ $t('fbLive.modeBadge', { mode: streamModeLabel }) }}</span>
           </span>
         </div>
         <p class="mt-1 text-sm text-slate-500">
-          Monitor Facebook Live &amp; post comments in real time over WebSocket, highlight buyers, quick-reply, and moderate.
+          {{ $t('fbLive.subheading') }}
         </p>
       </div>
 
@@ -42,7 +42,7 @@
           class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
         >
           <MessageSquare class="h-4 w-4" />
-          <span>Facebook Post</span>
+          <span>{{ $t('fbLive.facebookPostBtn') }}</span>
         </NuxtLink>
 
         <NuxtLink
@@ -50,7 +50,7 @@
           class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
         >
           <Settings class="h-4 w-4" />
-          <span>Page Settings</span>
+          <span>{{ $t('fbLive.pageSettingsBtn') }}</span>
         </NuxtLink>
 
         <button
@@ -60,7 +60,7 @@
           @click="loadLiveVideos"
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isLoadingVideos }" />
-          <span>{{ isLoadingVideos ? 'Refreshing...' : 'Refresh Live Videos' }}</span>
+          <span>{{ isLoadingVideos ? $t('common.refreshing') : $t('fbLive.refreshLiveBtn') }}</span>
         </button>
       </div>
     </div>
@@ -71,7 +71,7 @@
       class="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800"
     >
       <AlertTriangle class="mt-0.5 h-4 w-4 shrink-0" />
-      <span>WebSocket notice: {{ socketError }}</span>
+      <span>{{ $t('fbLive.wsNotice', { error: socketError }) }}</span>
     </div>
 
     <div
@@ -95,7 +95,7 @@
         <!-- Page Selector -->
         <div class="lg:col-span-4">
           <label for="fb-live-page" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Facebook Page
+            {{ $t('fbLive.pageLabel') }}
           </label>
           <select
             id="fb-live-page"
@@ -104,7 +104,7 @@
             @change="handlePageChange"
           >
             <option v-if="activePages.length === 0" :value="null">
-              No active Facebook pages configured
+              {{ $t('fbLive.noActivePages') }}
             </option>
             <option v-for="page in activePages" :key="page.id" :value="page.id">
               {{ page.page_name || page.name }} ({{ page.page_id }})
@@ -115,7 +115,7 @@
         <!-- Discovered Live Videos -->
         <div class="lg:col-span-4">
           <label for="fb-live-video-select" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Page Live Broadcasts ({{ liveVideos.length }})
+            {{ $t('fbLive.broadcastsLabel', { count: liveVideos.length }) }}
           </label>
           <select
             id="fb-live-video-select"
@@ -124,11 +124,11 @@
             @change="handleVideoDropdownSelect"
           >
             <option value="">
-              {{ liveVideos.length > 0 ? 'Select a live or VOD broadcast...' : 'No live videos found on page' }}
+              {{ liveVideos.length > 0 ? $t('fbLive.selectBroadcastPlaceholder') : $t('fbLive.noLiveVideos') }}
             </option>
             <option v-for="video in liveVideos" :key="video.id" :value="video.id">
               [{{ video.status }}] {{ video.title || video.id }}
-              {{ typeof video.live_views === 'number' ? `(${video.live_views} watching)` : '' }}
+              {{ typeof video.live_views === 'number' ? $t('fbLive.watchingCount', { count: video.live_views }) : '' }}
             </option>
           </select>
         </div>
@@ -136,14 +136,14 @@
         <!-- Manual ID Quick Connect -->
         <div class="lg:col-span-4">
           <label for="fb-live-manual-id" class="block text-xs font-semibold uppercase tracking-wider text-slate-500">
-            Live Video or Post ID
+            {{ $t('fbLive.manualIdLabel') }}
           </label>
           <form class="mt-1.5 flex items-center gap-2" @submit.prevent="connectToStream(manualVideoId)">
             <input
               id="fb-live-manual-id"
               v-model.trim="manualVideoId"
               type="text"
-              placeholder="Paste Live Video ID or Post ID..."
+              :placeholder="$t('fbLive.manualIdPlaceholder')"
               class="min-w-0 flex-1 rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 font-mono text-sm text-slate-800 focus:border-indigo-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-500/15"
             >
             <button
@@ -152,13 +152,14 @@
               :disabled="!manualVideoId || isConnectingStream"
             >
               <Radio class="h-4 w-4" />
-              <span>{{ isConnectingStream ? 'Connecting...' : 'Connect' }}</span>
+              <span>{{ isConnectingStream ? $t('fbLive.connecting') : $t('fbLive.connectBtn') }}</span>
             </button>
             <button
               v-if="connectedLiveId"
               type="button"
               class="inline-flex shrink-0 items-center rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
-              title="Disconnect stream"
+              :title="$t('fbLive.disconnectTitle')"
+              :aria-label="$t('fbLive.disconnectTitle')"
               @click="disconnectCurrentStream"
             >
               <X class="h-4 w-4" />
@@ -201,7 +202,7 @@
         <div class="flex flex-col gap-3 border-b border-slate-200 bg-slate-50/70 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
           <div class="flex flex-wrap items-center gap-2">
             <h2 class="text-base font-bold text-slate-900">
-              Live Comment Feed
+              {{ $t('fbLive.feedTitle') }}
             </h2>
             <span class="rounded-full bg-slate-200/80 px-2.5 py-0.5 text-xs font-semibold text-slate-700 tabular-nums">
               {{ comments.length }}
@@ -211,7 +212,7 @@
               class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800"
             >
               <Sparkles class="h-3 w-3" />
-              <span>{{ buyerIntentCount }} buyer {{ buyerIntentCount === 1 ? 'intent' : 'intents' }}</span>
+              <span>{{ $t('fbLive.buyerIntentsCount', { count: buyerIntentCount }) }}</span>
             </span>
           </div>
 
@@ -223,7 +224,7 @@
                 :class="commentFilter === 'all' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'"
                 @click="commentFilter = 'all'"
               >
-                All
+                {{ $t('fbLive.filterAll') }}
               </button>
               <button
                 type="button"
@@ -231,7 +232,7 @@
                 :class="commentFilter === 'buyer' ? 'bg-amber-500 text-white' : 'text-slate-600 hover:bg-slate-50'"
                 @click="commentFilter = 'buyer'"
               >
-                Buyer Intent
+                {{ $t('fbLive.filterBuyer') }}
               </button>
               <button
                 type="button"
@@ -239,7 +240,7 @@
                 :class="commentFilter === 'hidden' ? 'bg-slate-700 text-white' : 'text-slate-600 hover:bg-slate-50'"
                 @click="commentFilter = 'hidden'"
               >
-                Hidden ({{ hiddenCommentIds.length }})
+                {{ $t('fbLive.filterHidden', { count: hiddenCommentIds.length }) }}
               </button>
             </div>
 
@@ -251,7 +252,7 @@
               @click="refreshCurrentSnapshot"
             >
               <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': isConnectingStream }" />
-              <span>Sync</span>
+              <span>{{ $t('common.sync') }}</span>
             </button>
           </div>
         </div>
@@ -273,10 +274,10 @@
           >
             <Radio class="h-10 w-10 text-slate-300" />
             <p class="mt-3 text-sm font-semibold text-slate-700">
-              No live stream selected
+              {{ $t('fbLive.noStreamTitle') }}
             </p>
             <p class="mt-1 max-w-md text-xs text-slate-500">
-              Choose an active broadcast from the dropdown above or paste any Facebook Live Video ID / Post ID and click Connect to watch comments arrive in real time.
+              {{ $t('fbLive.noStreamHint') }}
             </p>
           </div>
 
@@ -284,14 +285,14 @@
             v-else-if="isConnectingStream && comments.length === 0"
             class="flex items-center justify-center py-16 text-sm text-slate-500"
           >
-            Connecting to Facebook real-time stream...
+            {{ $t('fbLive.connectingStream') }}
           </div>
 
           <div
             v-else-if="filteredComments.length === 0"
             class="rounded-xl border border-dashed border-slate-200 py-14 text-center text-sm text-slate-500"
           >
-            Waiting for incoming comments in real time...
+            {{ $t('fbLive.waitingComments') }}
           </div>
 
           <div
@@ -317,13 +318,13 @@
                     class="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800"
                   >
                     <Sparkles class="h-3 w-3" />
-                    <span>Buyer Intent</span>
+                    <span>{{ $t('fbLive.buyerIntentBadge') }}</span>
                   </span>
                   <span
                     v-if="isCommentHidden(comment.id)"
                     class="rounded-full bg-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-700"
                   >
-                    Hidden on FB
+                    {{ $t('fbLive.hiddenOnFb') }}
                   </span>
                   <span v-if="comment.created_time" class="text-xs text-slate-400">
                     {{ formatDate(comment.created_time) }}
@@ -331,7 +332,7 @@
                 </div>
 
                 <p class="mt-1.5 whitespace-pre-wrap text-sm text-slate-800">
-                  {{ comment.message || '(No text)' }}
+                  {{ comment.message || $t('fbLive.noText') }}
                 </p>
               </div>
 
@@ -340,10 +341,10 @@
                 <NuxtLink
                   to="/dashboard/sell"
                   class="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-                  title="Open POS / Sell screen to record order"
+                  :title="$t('fbLive.openPosTitle')"
                 >
                   <ShoppingBag class="h-3.5 w-3.5" />
-                  <span>POS</span>
+                  <span>{{ $t('fbLive.posShort') }}</span>
                 </NuxtLink>
 
                 <button
@@ -354,7 +355,7 @@
                 >
                   <Eye v-if="isCommentHidden(comment.id)" class="h-3.5 w-3.5" />
                   <EyeOff v-else class="h-3.5 w-3.5" />
-                  <span>{{ isCommentHidden(comment.id) ? 'Unhide' : 'Hide' }}</span>
+                  <span>{{ isCommentHidden(comment.id) ? $t('fbLive.unhideBtn') : $t('fbLive.hideBtn') }}</span>
                 </button>
 
                 <button
@@ -363,7 +364,7 @@
                   @click="toggleReplyBox(comment.id)"
                 >
                   <CornerDownRight class="h-3.5 w-3.5" />
-                  <span>Reply</span>
+                  <span>{{ $t('fbLive.replyBtn') }}</span>
                 </button>
               </div>
             </div>
@@ -373,7 +374,7 @@
               v-if="hasBuyerIntent(comment.message) || activeReplyCommentId === comment.id"
               class="mt-2.5 flex flex-wrap items-center gap-1.5"
             >
-              <span class="text-[11px] font-semibold text-slate-400">Quick reply:</span>
+              <span class="text-[11px] font-semibold text-slate-400">{{ $t('fbLive.quickReplyLabel') }}</span>
               <button
                 v-for="preset in quickReplies"
                 :key="preset"
@@ -417,7 +418,7 @@
               <input
                 v-model.trim="replyText"
                 type="text"
-                placeholder="Write a reply as your Facebook Page..."
+                :placeholder="$t('fbLive.replyPlaceholder')"
                 class="flex-1 rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
               <button
@@ -426,7 +427,7 @@
                 :disabled="isSubmittingReply || !replyText"
               >
                 <Send class="h-3.5 w-3.5" />
-                <span>{{ isSubmittingReply ? 'Sending...' : 'Send' }}</span>
+                <span>{{ isSubmittingReply ? $t('fbLive.sending') : $t('fbLive.sendBtn') }}</span>
               </button>
             </form>
           </div>
@@ -441,7 +442,7 @@
           <input
             v-model.trim="newCommentText"
             type="text"
-            placeholder="Comment publicly on this Live stream as your Page (pin promo, price, link)..."
+            :placeholder="$t('fbLive.broadcastCommentPlaceholder')"
             class="flex-1 rounded-xl border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
           >
           <button
@@ -450,7 +451,7 @@
             :disabled="isSubmittingComment || !newCommentText"
           >
             <Send class="h-4 w-4" />
-            <span>{{ isSubmittingComment ? 'Posting...' : 'Comment as Page' }}</span>
+            <span>{{ isSubmittingComment ? $t('fbLive.posting') : $t('fbLive.commentAsPage') }}</span>
           </button>
         </form>
       </div>
@@ -461,7 +462,7 @@
         <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-bold text-slate-900">
-              Stream Telemetry
+              {{ $t('fbLive.telemetryTitle') }}
             </h3>
             <span
               class="rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase"
@@ -471,14 +472,14 @@
                   : 'bg-slate-100 text-slate-600'
               "
             >
-              {{ liveStatus || (connectedLiveId ? 'CONNECTED' : 'IDLE') }}
+              {{ liveStatus || (connectedLiveId ? $t('fbLive.statusConnected') : $t('fbLive.statusIdle')) }}
             </span>
           </div>
 
           <div class="grid grid-cols-2 gap-3">
             <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
               <div class="flex items-center justify-between text-xs text-slate-500">
-                <span>Live Views</span>
+                <span>{{ $t('fbLive.liveViewsLabel') }}</span>
                 <Users class="h-3.5 w-3.5 text-indigo-500" />
               </div>
               <p class="mt-1 text-xl font-bold text-slate-900 tabular-nums">
@@ -488,7 +489,7 @@
 
             <div class="rounded-xl border border-slate-100 bg-slate-50 p-3">
               <div class="flex items-center justify-between text-xs text-slate-500">
-                <span>Captured</span>
+                <span>{{ $t('fbLive.capturedLabel') }}</span>
                 <MessageSquare class="h-3.5 w-3.5 text-emerald-500" />
               </div>
               <p class="mt-1 text-xl font-bold text-slate-900 tabular-nums">
@@ -499,7 +500,7 @@
 
           <div v-if="connectedLiveId" class="space-y-1.5 rounded-xl border border-slate-100 bg-slate-50 p-3 text-xs">
             <p class="text-slate-500">
-              Target Object ID:
+              {{ $t('fbLive.targetObjectId') }}
               <span class="font-mono font-semibold text-slate-800 break-all">{{ connectedLiveId }}</span>
             </p>
             <p v-if="liveTitle" class="font-semibold text-slate-700">
@@ -513,7 +514,7 @@
               class="inline-flex items-center gap-1 font-semibold text-indigo-600 hover:text-indigo-700"
             >
               <ExternalLink class="h-3.5 w-3.5" />
-              <span>Open on Facebook</span>
+              <span>{{ $t('fbLive.openOnFacebook') }}</span>
             </a>
           </div>
         </div>
@@ -527,7 +528,7 @@
           >
             <div class="flex items-center gap-2">
               <ShieldCheck class="h-4 w-4 text-indigo-600" />
-              <span class="text-sm font-bold text-slate-900">Meta App &amp; Webhook Setup</span>
+              <span class="text-sm font-bold text-slate-900">{{ $t('fbLive.webhookSetupTitle') }}</span>
             </div>
             <ChevronDown
               class="h-4 w-4 text-slate-500 transition-transform"
@@ -537,9 +538,9 @@
 
           <div v-if="showWebhookGuide" class="space-y-4 p-5 text-xs text-slate-600">
             <div>
-              <p class="font-semibold text-slate-800">1. Webhook Callback Path</p>
+              <p class="font-semibold text-slate-800">{{ $t('fbLive.webhookStep1Title') }}</p>
               <p class="mt-0.5 text-slate-500">
-                Expose your backend via HTTPS (e.g. ngrok) and set Meta Callback URL to:
+                {{ $t('fbLive.webhookStep1Hint') }}
               </p>
               <div class="mt-1.5 flex items-center gap-1.5">
                 <code class="flex-1 truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] text-slate-800">
@@ -548,8 +549,9 @@
                 <button
                   type="button"
                   class="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
-                  title="Copy callback URL"
-                  @click="copyText(webhookFullUrl, 'Webhook URL copied.')"
+                  :title="$t('fbLive.copyCallbackTitle')"
+                  :aria-label="$t('fbLive.copyCallbackTitle')"
+                  @click="copyText(webhookFullUrl, $t('fbLive.msgWebhookCopied'))"
                 >
                   <Copy class="h-3.5 w-3.5" />
                 </button>
@@ -557,7 +559,7 @@
             </div>
 
             <div>
-              <p class="font-semibold text-slate-800">2. Verify Token</p>
+              <p class="font-semibold text-slate-800">{{ $t('fbLive.webhookStep2Title') }}</p>
               <div class="mt-1.5 flex items-center gap-1.5">
                 <code class="flex-1 truncate rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 font-mono text-[11px] text-slate-800">
                   {{ webhookConfig.verify_token }}
@@ -565,8 +567,9 @@
                 <button
                   type="button"
                   class="rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
-                  title="Copy verify token"
-                  @click="copyText(webhookConfig.verify_token, 'Verify token copied.')"
+                  :title="$t('fbLive.copyVerifyTitle')"
+                  :aria-label="$t('fbLive.copyVerifyTitle')"
+                  @click="copyText(webhookConfig.verify_token, $t('fbLive.msgVerifyCopied'))"
                 >
                   <Copy class="h-3.5 w-3.5" />
                 </button>
@@ -574,12 +577,24 @@
             </div>
 
             <div class="space-y-1.5 rounded-xl border border-indigo-100 bg-indigo-50/50 p-3">
-              <p class="font-semibold text-indigo-900">Meta Developer Checklist</p>
+              <p class="font-semibold text-indigo-900">{{ $t('fbLive.metaChecklistTitle') }}</p>
               <ul class="list-disc pl-4 space-y-1 text-indigo-800">
-                <li><strong>Page Permissions:</strong> <code>pages_read_engagement</code>, <code>pages_manage_engagement</code>, <code>pages_read_user_content</code></li>
-                <li><strong>Webhooks Product:</strong> Add <strong>Page</strong> object and subscribe to the <code>feed</code> field</li>
-                <li><strong>Security:</strong> Save your Meta <strong>App Secret</strong> in Page Settings for <code>X-Hub-Signature-256</code> verification</li>
-                <li><strong>Live SSE:</strong> Active <code>LIVE</code> videos stream from <code>streaming-graph.facebook.com</code> without needing a public webhook URL</li>
+                <li>
+                  <strong>{{ $t('fbLive.checkPermTitle') }}</strong>
+                  <code>pages_read_engagement</code>, <code>pages_manage_engagement</code>, <code>pages_read_user_content</code>
+                </li>
+                <li>
+                  <strong>{{ $t('fbLive.checkWebhookTitle') }}</strong>
+                  {{ $t('fbLive.checkWebhookDesc') }}
+                </li>
+                <li>
+                  <strong>{{ $t('fbLive.checkSecurityTitle') }}</strong>
+                  {{ $t('fbLive.checkSecurityDesc') }}
+                </li>
+                <li>
+                  <strong>{{ $t('fbLive.checkSseTitle') }}</strong>
+                  {{ $t('fbLive.checkSseDesc') }}
+                </li>
               </ul>
             </div>
           </div>
@@ -620,12 +635,13 @@ import type {
 definePageMeta({
   layout: 'default',
   middleware: 'auth',
-  title: 'Facebook Live',
 })
 
-useHead({
-  title: 'Facebook Live | Ads Management',
-})
+const { t, locale } = useI18n()
+
+useHead(() => ({
+  title: t('fbLive.pageTitle'),
+}))
 
 const config = useRuntimeConfig()
 const apiBaseUrl = config.public.apiBaseUrl.replace(/\/+$/, '')
@@ -689,34 +705,34 @@ const webhookConfig = ref({
   verify_token: 'ads-manager-fb-webhook',
 })
 
-const quickReplies = [
-  'Sent details to your inbox!',
-  'Confirmed! Check DM for order.',
-  'In stock! How many would you like?',
-]
+const quickReplies = computed(() => [
+  t('fbLive.quickReply1'),
+  t('fbLive.quickReply2'),
+  t('fbLive.quickReply3'),
+])
 
 const webhookFullUrl = computed(() => `${apiBaseUrl}${webhookConfig.value.webhook_path}`)
 
 const streamModeLabel = computed(() => {
   switch (streamMode.value) {
     case 'sse':
-      return 'Live SSE + Socket'
+      return t('fbLive.modeSse')
     case 'polling':
-      return 'Live Polling + Socket'
+      return t('fbLive.modePolling')
     case 'webhook':
-      return 'Webhook + Socket'
+      return t('fbLive.modeWebhook')
     case 'ended':
-      return 'Ended'
+      return t('fbLive.modeEnded')
     case 'error':
-      return 'Reconnecting'
+      return t('fbLive.modeError')
     default:
-      return 'Connected'
+      return t('fbLive.modeConnected')
   }
 })
 
 function hasBuyerIntent(message: string): boolean {
   if (!message) return false
-  return /(\b(price|buy|order|want|take|how much|available|cf|confirm|box|pcs|qty|book)\b|\$\s*\d|\+\s*\d|0[1-9]\d{6,9})/i.test(
+  return /(\b(price|buy|order|want|take|how much|available|cf|confirm|box|pcs|qty|book)\b|តម្លៃ|ប៉ុន្មាន|ទិញ|កម្មង់|កុម្ម៉ង់|យក|កេស|ប្រអប់|មានអត់|សុំតម្លៃ|\$\s*\d|\+\s*\d|0[1-9]\d{6,9})/i.test(
     message,
   )
 }
@@ -742,7 +758,11 @@ const filteredComments = computed(() => {
 function formatDate(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+  return date.toLocaleTimeString(locale.value === 'km' ? 'km-KH' : 'en-US', {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+  })
 }
 
 function extractApiError(err: unknown, fallback: string): string {
@@ -762,7 +782,7 @@ async function copyText(value: string, feedback: string) {
     await navigator.clipboard.writeText(value)
     actionSuccess.value = feedback
   } catch {
-    actionError.value = 'Clipboard copy failed.'
+    actionError.value = t('fbLive.errClipboard')
   }
 }
 
@@ -775,7 +795,7 @@ async function loadLiveVideos() {
     liveVideos.value = res.live_videos
   } catch (err: unknown) {
     liveVideos.value = []
-    actionError.value = extractApiError(err, 'Failed to fetch live videos from Facebook Page.')
+    actionError.value = extractApiError(err, t('fbLive.errLoadVideos'))
   } finally {
     isLoadingVideos.value = false
   }
@@ -824,7 +844,7 @@ async function refreshCurrentSnapshot() {
     streamGraphError.value = snapshot.facebook_error ?? ''
     comments.value = snapshot.comments
   } catch (err: unknown) {
-    actionError.value = extractApiError(err, 'Failed to load live comments.')
+    actionError.value = extractApiError(err, t('fbLive.errLoadComments'))
   } finally {
     isConnectingStream.value = false
   }
@@ -878,9 +898,9 @@ async function sendQuickReply(comment: FacebookCommentItem, text: string) {
       comment.replies.push(res.comment)
       comment.comment_count += 1
     }
-    actionSuccess.value = `Replied to ${comment.author_name}.`
+    actionSuccess.value = t('fbLive.msgRepliedTo', { name: comment.author_name })
   } catch (err: unknown) {
-    actionError.value = extractApiError(err, 'Failed to send quick reply.')
+    actionError.value = extractApiError(err, t('fbLive.errQuickReply'))
   } finally {
     isSubmittingReply.value = false
   }
@@ -910,13 +930,13 @@ async function toggleHideComment(comment: FacebookCommentItem) {
       if (!hiddenCommentIds.value.includes(comment.id)) {
         hiddenCommentIds.value.push(comment.id)
       }
-      actionSuccess.value = `Hidden comment by ${comment.author_name}.`
+      actionSuccess.value = t('fbLive.msgHiddenComment', { name: comment.author_name })
     } else {
       hiddenCommentIds.value = hiddenCommentIds.value.filter((id) => id !== comment.id)
-      actionSuccess.value = `Unhidden comment by ${comment.author_name}.`
+      actionSuccess.value = t('fbLive.msgUnhiddenComment', { name: comment.author_name })
     }
   } catch (err: unknown) {
-    actionError.value = extractApiError(err, 'Failed to update comment visibility.')
+    actionError.value = extractApiError(err, t('fbLive.errVisibility'))
   } finally {
     hidingCommentId.value = null
   }
@@ -941,9 +961,9 @@ async function submitBroadcastComment() {
       })
     }
     newCommentText.value = ''
-    actionSuccess.value = 'Comment posted to Live broadcast.'
+    actionSuccess.value = t('fbLive.msgCommentPosted')
   } catch (err: unknown) {
-    actionError.value = extractApiError(err, 'Failed to post live comment.')
+    actionError.value = extractApiError(err, t('fbLive.errPostComment'))
   } finally {
     isSubmittingComment.value = false
   }

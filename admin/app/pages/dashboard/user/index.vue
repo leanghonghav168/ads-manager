@@ -4,10 +4,10 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-          Users
+          {{ $t('users.title') }}
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Manage user accounts, profile avatars, roles, and access positions.
+          {{ $t('users.subtitle') }}
         </p>
       </div>
 
@@ -19,7 +19,7 @@
           @click="loadUsers"
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isLoading }" />
-          <span>Refresh</span>
+          <span>{{ $t('common.refresh') }}</span>
         </button>
 
         <button
@@ -28,7 +28,7 @@
           @click="openCreateModal"
         >
           <Plus class="h-4 w-4" />
-          <span>Add User</span>
+          <span>{{ $t('users.addUser') }}</span>
         </button>
       </div>
     </div>
@@ -52,18 +52,18 @@
             <input
               v-model.trim="searchQuery"
               type="search"
-              placeholder="Search name, username, email..."
-              aria-label="Search users"
+              :placeholder="$t('users.searchPlaceholder')"
+              :aria-label="$t('users.searchAria')"
               class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
           </div>
 
           <select
             v-model="roleFilter"
-            aria-label="Filter by role"
+            :aria-label="$t('users.filterRoleAria')"
             class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
           >
-            <option value="all">All Roles</option>
+            <option value="all">{{ $t('users.allRoles') }}</option>
             <option v-for="opt in roleOptions" :key="opt.value" :value="opt.value">
               {{ opt.label }}
             </option>
@@ -71,10 +71,10 @@
 
           <select
             v-model="positionFilter"
-            aria-label="Filter by position"
+            :aria-label="$t('users.filterPositionAria')"
             class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
           >
-            <option value="all">All Positions</option>
+            <option value="all">{{ $t('users.allPositions') }}</option>
             <option v-for="pos in positionOptions" :key="pos.value" :value="pos.value">
               {{ pos.value }}: {{ pos.label }}
             </option>
@@ -82,8 +82,7 @@
         </div>
 
         <p class="text-xs font-medium text-slate-500">
-          Showing <span class="font-semibold text-slate-700">{{ filteredUsers.length }}</span> of
-          <span class="font-semibold text-slate-700">{{ usersList.length }}</span> users
+          {{ $t('users.showingSummary', { shown: filteredUsers.length, total: usersList.length }) }}
         </p>
       </div>
 
@@ -92,19 +91,19 @@
         <table class="w-full min-w-[740px] border-collapse text-left text-sm">
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <th class="w-16 px-5 py-3.5">ID</th>
-              <th class="px-4 py-3.5">User</th>
-              <th class="px-4 py-3.5">Email</th>
-              <th class="px-4 py-3.5">Role</th>
-              <th class="px-4 py-3.5">Position</th>
-              <th class="w-32 px-5 py-3.5 text-right">Actions</th>
+              <th class="w-16 px-5 py-3.5">{{ $t('users.colId') }}</th>
+              <th class="px-4 py-3.5">{{ $t('users.colUser') }}</th>
+              <th class="px-4 py-3.5">{{ $t('users.colEmail') }}</th>
+              <th class="px-4 py-3.5">{{ $t('users.colRole') }}</th>
+              <th class="px-4 py-3.5">{{ $t('users.colPosition') }}</th>
+              <th class="w-32 px-5 py-3.5 text-right">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-slate-100">
             <tr v-if="isLoading && usersList.length === 0">
               <td colspan="6" class="px-5 py-12 text-center text-sm text-slate-500">
-                Loading users...
+                {{ $t('users.loading') }}
               </td>
             </tr>
 
@@ -137,7 +136,7 @@
                         v-if="item.id === currentUser?.id"
                         class="ml-1.5 rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700"
                       >
-                        You
+                        {{ $t('users.youBadge') }}
                       </span>
                     </p>
                     <p class="truncate text-xs text-slate-500">@{{ item.username }}</p>
@@ -151,10 +150,10 @@
 
               <td class="px-4 py-3.5">
                 <span
-                  class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold capitalize"
+                  class="inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold"
                   :class="roleBadgeClass(item.role)"
                 >
-                  {{ item.role }}
+                  {{ roleLabel(item.role) }}
                 </span>
               </td>
 
@@ -174,8 +173,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
-                    title="Edit user"
-                    aria-label="Edit user"
+                    :title="$t('users.editUser')"
+                    :aria-label="$t('users.editUser')"
                     @click="openEditModal(item)"
                   >
                     <Pencil class="h-4 w-4" />
@@ -184,8 +183,8 @@
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600 disabled:cursor-not-allowed disabled:opacity-40"
                     :disabled="item.id === currentUser?.id"
-                    :title="item.id === currentUser?.id ? 'Cannot delete active account' : 'Delete user'"
-                    aria-label="Delete user"
+                    :title="item.id === currentUser?.id ? $t('users.cannotDeleteSelf') : $t('users.deleteUser')"
+                    :aria-label="$t('users.deleteUser')"
                     @click="requestDelete(item)"
                   >
                     <Trash2 class="h-4 w-4" />
@@ -196,9 +195,9 @@
 
             <tr v-if="!isLoading && filteredUsers.length === 0">
               <td colspan="6" class="px-5 py-12 text-center">
-                <p class="text-sm font-medium text-slate-600">No users found</p>
+                <p class="text-sm font-medium text-slate-600">{{ $t('users.emptyTitle') }}</p>
                 <p class="mt-1 text-xs text-slate-400">
-                  Adjust your filters or create a new user account.
+                  {{ $t('users.emptyDesc') }}
                 </p>
               </td>
             </tr>
@@ -225,12 +224,12 @@
       <div class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl border border-slate-200 bg-white shadow-xl">
         <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <h2 id="user-modal-title" class="text-lg font-bold text-slate-900">
-            {{ editingId !== null ? 'Edit User' : 'Add User' }}
+            {{ editingId !== null ? $t('users.editUser') : $t('users.addUser') }}
           </h2>
           <button
             type="button"
             class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close modal"
+            :aria-label="$t('common.close')"
             @click="closeModal"
           >
             <X class="h-5 w-5" />
@@ -249,27 +248,27 @@
           <Base64ImageUpload
             v-model="form.image"
             input-id="user-image-file"
-            label="Profile Image (Base64)"
+            :label="$t('users.profileImage')"
           />
 
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div class="sm:col-span-2">
               <label for="user-name" class="block text-sm font-semibold text-slate-700">
-                Full Name
+                {{ $t('users.fullName') }}
               </label>
               <input
                 id="user-name"
                 v-model.trim="form.name"
                 type="text"
                 required
-                placeholder="e.g. Jane Doe"
+                :placeholder="$t('users.fullNamePlaceholder')"
                 class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
             </div>
 
             <div>
               <label for="user-username" class="block text-sm font-semibold text-slate-700">
-                Username
+                {{ $t('users.username') }}
               </label>
               <input
                 id="user-username"
@@ -277,28 +276,28 @@
                 type="text"
                 required
                 minlength="2"
-                placeholder="e.g. janedoe"
+                :placeholder="$t('users.usernamePlaceholder')"
                 class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
             </div>
 
             <div>
               <label for="user-email" class="block text-sm font-semibold text-slate-700">
-                Email
+                {{ $t('users.email') }}
               </label>
               <input
                 id="user-email"
                 v-model.trim="form.email"
                 type="email"
                 required
-                placeholder="jane@example.com"
+                :placeholder="$t('users.emailPlaceholder')"
                 class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
             </div>
 
             <div>
               <label for="user-role" class="block text-sm font-semibold text-slate-700">
-                Role
+                {{ $t('users.role') }}
               </label>
               <select
                 id="user-role"
@@ -314,7 +313,7 @@
 
             <div>
               <label for="user-position" class="block text-sm font-semibold text-slate-700">
-                Position
+                {{ $t('users.position') }}
               </label>
               <select
                 id="user-position"
@@ -330,9 +329,9 @@
 
             <div class="sm:col-span-2">
               <label for="user-password" class="block text-sm font-semibold text-slate-700">
-                Password
+                {{ $t('users.password') }}
                 <span v-if="editingId !== null" class="text-xs font-normal text-slate-400">
-                  (leave blank to keep current password)
+                  {{ $t('users.passwordKeepHint') }}
                 </span>
               </label>
               <div class="relative mt-1 flex items-center">
@@ -343,13 +342,13 @@
                   :required="editingId === null"
                   :minlength="editingId === null ? 6 : undefined"
                   autocomplete="new-password"
-                  :placeholder="editingId === null ? 'Minimum 6 characters' : 'Optional new password'"
+                  :placeholder="editingId === null ? $t('users.passwordMinPlaceholder') : $t('users.passwordOptionalPlaceholder')"
                   class="w-full rounded-lg border border-slate-300 py-2 pr-10 pl-3.5 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                 >
                 <button
                   type="button"
                   class="absolute right-2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                  :aria-label="showPassword ? 'Hide password' : 'Show password'"
+                  :aria-label="showPassword ? $t('login.hidePassword') : $t('login.showPassword')"
                   @click="showPassword = !showPassword"
                 >
                   <EyeOff v-if="showPassword" class="h-4 w-4" />
@@ -366,14 +365,14 @@
               :disabled="isSaving"
               @click="closeModal"
             >
-              Cancel
+              {{ $t('common.cancel') }}
             </button>
             <button
               type="submit"
               class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-70"
               :disabled="isSaving"
             >
-              {{ isSaving ? 'Saving...' : editingId !== null ? 'Save Changes' : 'Create User' }}
+              {{ isSaving ? $t('common.saving') : editingId !== null ? $t('users.saveChanges') : $t('users.createUser') }}
             </button>
           </div>
         </form>
@@ -383,10 +382,10 @@
     <!-- Delete Confirmation Modal -->
     <ConfirmModal
       :open="Boolean(pendingDelete)"
-      title="Delete User"
-      :message="`Are you sure you want to delete &quot;${pendingDelete?.name ?? ''}&quot; (@${pendingDelete?.username ?? ''})? This action cannot be undone.`"
-      confirm-text="Delete"
-      cancel-text="Cancel"
+      :title="$t('users.deleteConfirmTitle')"
+      :message="pendingDelete ? $t('users.deleteConfirmMsg', { name: pendingDelete.name, handle: `@${pendingDelete.username}` }) : ''"
+      :confirm-text="$t('common.delete')"
+      :cancel-text="$t('common.cancel')"
       variant="danger"
       @confirm="confirmDelete"
       @cancel="cancelDelete"
@@ -404,21 +403,23 @@ definePageMeta({
   title: 'User List',
 })
 
+const { t } = useI18n()
+
 useHead({
-  title: 'Users | Ads Management',
+  title: computed(() => t('users.headTitle')),
 })
 
-const roleOptions: Array<{ value: UserRole; label: string }> = [
-  { value: 'developer', label: 'Developer' },
-  { value: 'admin', label: 'Admin' },
-  { value: 'client', label: 'Client' },
-]
+const roleOptions = computed<Array<{ value: UserRole; label: string }>>(() => [
+  { value: 'developer', label: t('users.roleDeveloper') },
+  { value: 'admin', label: t('users.roleAdmin') },
+  { value: 'client', label: t('users.roleClient') },
+])
 
-const positionOptions: Array<{ value: UserPositionCode; label: string }> = [
-  { value: 1, label: 'Superadmin' },
-  { value: 2, label: 'Admin' },
-  { value: 3, label: 'User' },
-]
+const positionOptions = computed<Array<{ value: UserPositionCode; label: string }>>(() => [
+  { value: 1, label: t('users.posSuperadmin') },
+  { value: 2, label: t('users.posAdmin') },
+  { value: 3, label: t('users.posUser') },
+])
 
 const config = useRuntimeConfig()
 const apiBaseUrl = config.public.apiBaseUrl.replace(/\/+$/, '')
@@ -492,7 +493,7 @@ async function loadUsers() {
     })
     usersList.value = res.users
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Unable to load users from the backend API.')
+    pageError.value = extractApiError(err, t('users.loadFailed'))
   } finally {
     isLoading.value = false
   }
@@ -609,7 +610,7 @@ async function saveUser() {
 
     closeModal()
   } catch (err: unknown) {
-    modalError.value = extractApiError(err, 'Failed to save user.')
+    modalError.value = extractApiError(err, t('users.saveFailed'))
   } finally {
     isSaving.value = false
   }
@@ -638,7 +639,7 @@ async function confirmDelete() {
     })
     usersList.value = usersList.value.filter((item) => item.id !== targetId)
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to delete user.')
+    pageError.value = extractApiError(err, t('users.deleteFailed'))
   } finally {
     pendingDelete.value = null
   }
@@ -653,10 +654,16 @@ function getInitials(name: string): string {
     .toUpperCase()
 }
 
+function roleLabel(role: UserRole): string {
+  if (role === 'developer') return t('users.roleDeveloper')
+  if (role === 'admin') return t('users.roleAdmin')
+  return t('users.roleClient')
+}
+
 function positionLabel(position: UserPositionCode | number): string {
-  if (Number(position) === 1) return 'Superadmin'
-  if (Number(position) === 2) return 'Admin'
-  return 'User'
+  if (Number(position) === 1) return t('users.posSuperadmin')
+  if (Number(position) === 2) return t('users.posAdmin')
+  return t('users.posUser')
 }
 
 function roleBadgeClass(role: UserRole): string {

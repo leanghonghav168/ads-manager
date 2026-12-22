@@ -4,10 +4,10 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-          Telegram Bot Settings
+          {{ $t('tgSettings.heading') }}
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Configure your Telegram Bot token and target channel before posting products.
+          {{ $t('tgSettings.subheading') }}
         </p>
       </div>
 
@@ -19,7 +19,7 @@
           @click="loadSettings"
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isLoading }" />
-          <span>Refresh</span>
+          <span>{{ $t('common.refresh') }}</span>
         </button>
 
         <button
@@ -28,7 +28,7 @@
           @click="openCreateModal"
         >
           <Plus class="h-4 w-4" />
-          <span>Add Telegram Bot</span>
+          <span>{{ $t('tgSettings.addBtn') }}</span>
         </button>
       </div>
     </div>
@@ -40,22 +40,30 @@
           <KeyRound class="h-4 w-4" />
         </div>
         <div class="min-w-0 flex-1">
-          <h2 class="text-sm font-bold text-slate-900">Required Keys & Setup Steps</h2>
+          <h2 class="text-sm font-bold text-slate-900">{{ $t('tgSettings.checklistTitle') }}</h2>
           <ol class="mt-1.5 grid gap-1.5 text-xs text-slate-600 sm:grid-cols-3 sm:gap-4">
             <li>
-              <span class="font-semibold text-slate-800">1. Bot Token:</span>
-              Open <span class="font-mono font-semibold">@BotFather</span> on Telegram, run
-              <span class="font-mono">/newbot</span>, and copy the token (<span class="font-mono">123456:ABC...</span>).
+              <span class="font-semibold text-slate-800">{{ $t('tgSettings.step1Title') }}</span>
+              {{ $t('tgSettings.step1Open') }}
+              <span class="font-mono font-semibold">@BotFather</span>
+              {{ $t('tgSettings.step1Mid') }}
+              <span class="font-mono">/newbot</span>,
+              {{ $t('tgSettings.step1End') }} (<span class="font-mono">123456:ABC...</span>).
             </li>
             <li>
-              <span class="font-semibold text-slate-800">2. Channel Admin:</span>
-              Add your bot as an <span class="font-semibold">Administrator</span> in your Telegram Channel with
-              <span class="font-semibold">Post Messages</span> permission.
+              <span class="font-semibold text-slate-800">{{ $t('tgSettings.step2Title') }}</span>
+              {{ $t('tgSettings.step2Pre') }}
+              <span class="font-semibold">{{ $t('tgSettings.step2Admin') }}</span>
+              {{ $t('tgSettings.step2Mid') }}
+              <span class="font-semibold">{{ $t('tgSettings.step2Perm') }}</span>{{ $t('tgSettings.step2End') }}
             </li>
             <li>
-              <span class="font-semibold text-slate-800">3. Channel ID & Test:</span>
-              Enter <span class="font-mono">@channel_username</span> or numeric ID (<span class="font-mono">-100...</span>) and click
-              <span class="font-semibold">Test Connection</span>.
+              <span class="font-semibold text-slate-800">{{ $t('tgSettings.step3Title') }}</span>
+              {{ $t('tgSettings.step3Pre') }}
+              <span class="font-mono">@channel_username</span>
+              {{ $t('tgSettings.step3Mid') }} (<span class="font-mono">-100...</span>)
+              {{ $t('tgSettings.step3AndClick') }}
+              <span class="font-semibold">{{ $t('tgSettings.step3TestBtn') }}</span>.
             </li>
           </ol>
         </div>
@@ -89,8 +97,8 @@
             <input
               v-model.trim="searchQuery"
               type="search"
-              placeholder="Search bot or channel..."
-              aria-label="Search telegram settings"
+              :placeholder="$t('tgSettings.searchPlaceholder')"
+              :aria-label="$t('tgSettings.searchAria')"
               class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
           </div>
@@ -114,8 +122,7 @@
         </div>
 
         <p class="text-xs font-medium text-slate-500">
-          Showing <span class="font-semibold text-slate-700">{{ filteredSettings.length }}</span> of
-          <span class="font-semibold text-slate-700">{{ settings.length }}</span> configurations
+          {{ $t('tgSettings.showingCount', { shown: filteredSettings.length, total: settings.length }) }}
         </p>
       </div>
 
@@ -124,20 +131,20 @@
         <table class="w-full min-w-[880px] border-collapse text-left text-sm">
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <th class="w-20 px-5 py-3.5">ID</th>
-              <th class="px-4 py-3.5">Bot Configuration</th>
-              <th class="px-4 py-3.5">Target Channel</th>
-              <th class="px-4 py-3.5">Bot Token</th>
-              <th class="px-4 py-3.5">Connection</th>
-              <th class="w-36 px-4 py-3.5 whitespace-nowrap">Active</th>
-              <th class="w-52 px-5 py-3.5 text-right">Actions</th>
+              <th class="w-20 px-5 py-3.5">{{ $t('tgSettings.colId') }}</th>
+              <th class="px-4 py-3.5">{{ $t('tgSettings.colBotConfig') }}</th>
+              <th class="px-4 py-3.5">{{ $t('tgSettings.colChannel') }}</th>
+              <th class="px-4 py-3.5">{{ $t('tgSettings.colToken') }}</th>
+              <th class="px-4 py-3.5">{{ $t('tgSettings.colConnection') }}</th>
+              <th class="w-36 px-4 py-3.5 whitespace-nowrap">{{ $t('tgSettings.colActive') }}</th>
+              <th class="w-52 px-5 py-3.5 text-right">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-slate-100">
             <tr v-if="isLoading && settings.length === 0">
               <td colspan="7" class="px-5 py-12 text-center text-sm text-slate-500">
-                Loading Telegram configurations...
+                {{ $t('tgSettings.loading') }}
               </td>
             </tr>
 
@@ -159,12 +166,12 @@
                     class="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2 py-0.5 text-[11px] font-semibold text-indigo-700"
                   >
                     <Star class="h-3 w-3 fill-indigo-600 text-indigo-600" />
-                    Default
+                    {{ $t('common.default') }}
                   </span>
                 </div>
                 <p class="mt-0.5 text-xs text-slate-500">
                   <span v-if="item.bot_username" class="font-mono text-slate-600">{{ item.bot_username }}</span>
-                  <span v-else>Bot not verified yet</span>
+                  <span v-else>{{ $t('tgSettings.botNotVerified') }}</span>
                   · {{ item.parse_mode }}
                 </p>
               </td>
@@ -172,7 +179,7 @@
               <td class="px-4 py-3.5">
                 <p class="font-mono text-xs font-semibold text-slate-800">{{ item.channel_id }}</p>
                 <p class="mt-0.5 text-xs text-slate-500">
-                  {{ item.channel_title || 'Channel title pending test' }}
+                  {{ item.channel_title || $t('tgSettings.channelPendingTest') }}
                 </p>
               </td>
 
@@ -187,7 +194,7 @@
                 <div v-if="item.last_test_status === 'connected'" class="space-y-0.5">
                   <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                     <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Connected
+                    {{ $t('tgSettings.connected') }}
                   </span>
                   <p v-if="item.last_tested_at" class="text-[11px] text-slate-400">
                     {{ formatDate(item.last_tested_at) }}
@@ -197,10 +204,10 @@
                 <div v-else-if="item.last_test_status === 'failed'" class="space-y-0.5">
                   <span
                     class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700"
-                    :title="item.last_test_error || 'Connection failed'"
+                    :title="item.last_test_error || $t('tgSettings.connectionFailed')"
                   >
                     <span class="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                    Failed
+                    {{ $t('common.failed') }}
                   </span>
                   <p v-if="item.last_test_error" class="max-w-[200px] truncate text-[11px] text-rose-600" :title="item.last_test_error">
                     {{ item.last_test_error }}
@@ -211,7 +218,7 @@
                   v-else
                   class="inline-flex items-center rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-600"
                 >
-                  Not tested
+                  {{ $t('tgSettings.notTested') }}
                 </span>
               </td>
 
@@ -221,7 +228,7 @@
                     type="button"
                     role="switch"
                     :aria-checked="item.is_active"
-                    :aria-label="`Toggle active status for ${item.name}`"
+                    :aria-label="$t('tgSettings.toggleActiveAria', { name: item.name })"
                     class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-600/25"
                     :class="item.is_active ? 'bg-emerald-500' : 'bg-slate-300'"
                     @click="handleToggleActive(item)"
@@ -235,7 +242,7 @@
                     class="text-xs font-semibold"
                     :class="item.is_active ? 'text-emerald-700' : 'text-slate-500'"
                   >
-                    {{ item.is_active ? 'Active' : 'Inactive' }}
+                    {{ item.is_active ? $t('common.active') : $t('common.inactive') }}
                   </span>
                 </div>
               </td>
@@ -245,8 +252,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-emerald-200 hover:bg-emerald-50 hover:text-emerald-700 disabled:opacity-50"
-                    title="Verify bot & channel connection"
-                    aria-label="Test connection"
+                    :title="$t('tgSettings.verifyConnectionTitle')"
+                    :aria-label="$t('tgSettings.testConnectionAria')"
                     :disabled="busyRowId === item.id"
                     @click="handleTestRow(item)"
                   >
@@ -255,8 +262,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700 disabled:opacity-50"
-                    title="Send test message to channel"
-                    aria-label="Send test message"
+                    :title="$t('tgSettings.sendTestTitle')"
+                    :aria-label="$t('tgSettings.sendTestAria')"
                     :disabled="busyRowId === item.id"
                     @click="handleSendTestMessage(item)"
                   >
@@ -266,8 +273,8 @@
                     v-if="!item.is_default"
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-amber-200 hover:bg-amber-50 hover:text-amber-600 disabled:opacity-50"
-                    title="Set as default bot"
-                    aria-label="Set as default bot"
+                    :title="$t('tgSettings.setDefaultTitle')"
+                    :aria-label="$t('tgSettings.setDefaultTitle')"
                     :disabled="busyRowId === item.id"
                     @click="handleSetDefault(item)"
                   >
@@ -276,8 +283,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
-                    title="Edit Telegram bot"
-                    aria-label="Edit Telegram bot"
+                    :title="$t('tgSettings.editTitle')"
+                    :aria-label="$t('tgSettings.editTitle')"
                     @click="openEditModal(item)"
                   >
                     <Pencil class="h-4 w-4" />
@@ -285,8 +292,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                    title="Delete Telegram bot"
-                    aria-label="Delete Telegram bot"
+                    :title="$t('tgSettings.deleteTitle')"
+                    :aria-label="$t('tgSettings.deleteTitle')"
                     @click="requestDelete(item)"
                   >
                     <Trash2 class="h-4 w-4" />
@@ -297,9 +304,9 @@
 
             <tr v-if="!isLoading && filteredSettings.length === 0">
               <td colspan="7" class="px-5 py-12 text-center">
-                <p class="text-sm font-medium text-slate-600">No Telegram bots configured</p>
+                <p class="text-sm font-medium text-slate-600">{{ $t('tgSettings.emptyTitle') }}</p>
                 <p class="mt-1 text-xs text-slate-400">
-                  Add your BotFather token and channel ID to get started.
+                  {{ $t('tgSettings.emptyHint') }}
                 </p>
               </td>
             </tr>
@@ -326,12 +333,12 @@
       <div class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl border border-slate-200 bg-white shadow-xl">
         <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <h2 id="telegram-modal-title" class="text-lg font-bold text-slate-900">
-            {{ editingId !== null ? 'Edit Telegram Bot' : 'Add Telegram Bot' }}
+            {{ editingId !== null ? $t('tgSettings.modalEditTitle') : $t('tgSettings.modalAddTitle') }}
           </h2>
           <button
             type="button"
             class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close modal"
+            :aria-label="$t('tgSettings.closeModalAria')"
             @click="closeModal"
           >
             <X class="h-5 w-5" />
@@ -357,14 +364,14 @@
 
           <div>
             <label for="tg-name" class="block text-sm font-semibold text-slate-700">
-              Configuration Name
+              {{ $t('tgSettings.configName') }}
             </label>
             <input
               id="tg-name"
               v-model.trim="form.name"
               type="text"
               required
-              placeholder="e.g. Main Store Channel"
+              :placeholder="$t('tgSettings.configNamePlaceholder')"
               class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
           </div>
@@ -372,10 +379,10 @@
           <div>
             <div class="flex items-center justify-between">
               <label for="tg-bot-token" class="block text-sm font-semibold text-slate-700">
-                Bot Token
+                {{ $t('tgSettings.botToken') }}
               </label>
               <span v-if="editingId !== null" class="text-[11px] text-slate-400">
-                Leave blank to keep existing token
+                {{ $t('tgSettings.keepExistingToken') }}
               </span>
             </div>
             <div class="relative mt-1 flex items-center">
@@ -385,13 +392,13 @@
                 :type="showToken ? 'text' : 'password'"
                 :required="editingId === null"
                 autocomplete="off"
-                :placeholder="editingId !== null ? 'Enter new token to replace stored key' : '123456789:ABCdefGHIjklMNOpqrsTUVwxyz...'"
+                :placeholder="editingId !== null ? $t('tgSettings.replaceTokenPlaceholder') : '123456789:ABCdefGHIjklMNOpqrsTUVwxyz...'"
                 class="w-full rounded-lg border border-slate-300 py-2 pr-10 pl-3.5 font-mono text-xs text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
               <button
                 type="button"
                 class="absolute right-2 rounded-md p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                :aria-label="showToken ? 'Hide token' : 'Show token'"
+                :aria-label="showToken ? $t('tgSettings.hideTokenAria') : $t('tgSettings.showTokenAria')"
                 @click="showToken = !showToken"
               >
                 <EyeOff v-if="showToken" class="h-4 w-4" />
@@ -403,28 +410,28 @@
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label for="tg-channel-id" class="block text-sm font-semibold text-slate-700">
-                Channel ID / Username
+                {{ $t('tgSettings.channelIdLabel') }}
               </label>
               <input
                 id="tg-channel-id"
                 v-model.trim="form.channel_id"
                 type="text"
                 required
-                placeholder="@your_channel or -1001234567890"
+                :placeholder="$t('tgSettings.channelIdPlaceholder', { handle: '@your_channel' })"
                 class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 font-mono text-xs text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
             </div>
 
             <div>
               <label for="tg-parse-mode" class="block text-sm font-semibold text-slate-700">
-                Message Parse Mode
+                {{ $t('tgSettings.parseModeLabel') }}
               </label>
               <select
                 id="tg-parse-mode"
                 v-model="form.parse_mode"
                 class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               >
-                <option value="HTML">HTML (Recommended)</option>
+                <option value="HTML">{{ $t('tgSettings.htmlRecommended') }}</option>
                 <option value="MarkdownV2">MarkdownV2</option>
               </select>
             </div>
@@ -432,13 +439,14 @@
 
           <div>
             <label for="tg-footer" class="block text-sm font-semibold text-slate-700">
-              Default Post Footer <span class="font-normal text-slate-400">(Optional)</span>
+              {{ $t('tgSettings.defaultFooterLabel') }}
+              <span class="font-normal text-slate-400">({{ $t('common.optional') }})</span>
             </label>
             <textarea
               id="tg-footer"
               v-model="form.default_footer"
               rows="2"
-              placeholder="e.g. Order via inbox or call 012-345-678"
+              :placeholder="$t('tgSettings.defaultFooterPlaceholder')"
               class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             />
           </div>
@@ -446,14 +454,14 @@
           <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
               <div>
-                <p class="text-sm font-semibold text-slate-700">Active</p>
-                <p class="text-[11px] text-slate-500">Allow posting to this channel</p>
+                <p class="text-sm font-semibold text-slate-700">{{ $t('common.active') }}</p>
+                <p class="text-[11px] text-slate-500">{{ $t('tgSettings.allowPostingHint') }}</p>
               </div>
               <button
                 type="button"
                 role="switch"
                 :aria-checked="form.is_active"
-                aria-label="Toggle active status"
+                :aria-label="$t('tgSettings.toggleActiveSwitchAria')"
                 class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-600/25"
                 :class="form.is_active ? 'bg-emerald-500' : 'bg-slate-300'"
                 @click="form.is_active = !form.is_active"
@@ -467,14 +475,14 @@
 
             <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
               <div>
-                <p class="text-sm font-semibold text-slate-700">Default</p>
-                <p class="text-[11px] text-slate-500">Pre-select for product posts</p>
+                <p class="text-sm font-semibold text-slate-700">{{ $t('common.default') }}</p>
+                <p class="text-[11px] text-slate-500">{{ $t('tgSettings.preselectHint') }}</p>
               </div>
               <button
                 type="button"
                 role="switch"
                 :aria-checked="form.is_default"
-                aria-label="Toggle default status"
+                :aria-label="$t('tgSettings.toggleDefaultSwitchAria')"
                 class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-600/25"
                 :class="form.is_default ? 'bg-indigo-600' : 'bg-slate-300'"
                 @click="form.is_default = !form.is_default"
@@ -495,7 +503,7 @@
               @click="handleTestInModal"
             >
               <PlugZap class="h-3.5 w-3.5" />
-              <span>{{ isTestingModal ? 'Testing...' : 'Test Connection' }}</span>
+              <span>{{ isTestingModal ? $t('tgSettings.testing') : $t('tgSettings.testConnection') }}</span>
             </button>
 
             <div class="flex items-center gap-2">
@@ -504,7 +512,7 @@
                 class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 @click="closeModal"
               >
-                Cancel
+                {{ $t('common.cancel') }}
               </button>
               <button
                 type="submit"
@@ -513,10 +521,10 @@
               >
                 {{
                   isSaving
-                    ? 'Saving...'
+                    ? $t('common.saving')
                     : editingId !== null
-                      ? 'Save Changes'
-                      : 'Save Bot Setting'
+                      ? $t('tgSettings.saveChanges')
+                      : $t('tgSettings.saveBotSetting')
                 }}
               </button>
             </div>
@@ -528,10 +536,10 @@
     <!-- Delete Confirmation Modal -->
     <ConfirmModal
       :open="Boolean(pendingDelete)"
-      title="Delete Telegram Bot Setting"
-      :message="`Are you sure you want to delete &quot;${pendingDelete?.name ?? ''}&quot; (${pendingDelete?.channel_id ?? ''})?`"
-      confirm-text="Delete"
-      cancel-text="Cancel"
+      :title="$t('tgSettings.deleteModalTitle')"
+      :message="$t('tgSettings.deleteModalMsg', { name: pendingDelete?.name ?? '', channel: pendingDelete?.channel_id ?? '' })"
+      :confirm-text="$t('common.delete')"
+      :cancel-text="$t('common.cancel')"
       variant="danger"
       @confirm="confirmDelete"
       @cancel="cancelDelete"
@@ -559,12 +567,13 @@ import {
 definePageMeta({
   layout: 'default',
   middleware: 'auth',
-  title: 'Telegram Bot',
 })
 
-useHead({
-  title: 'Telegram Bot Settings | Ads Management',
-})
+const { t, locale } = useI18n()
+
+useHead(() => ({
+  title: t('tgSettings.pageTitle'),
+}))
 
 const {
   settings,
@@ -586,11 +595,11 @@ const pageError = ref('')
 const pageSuccess = ref('')
 const busyRowId = ref<number | null>(null)
 
-const statusTabs: Array<{ label: string; value: 'all' | 'active' | 'inactive' }> = [
-  { label: 'All', value: 'all' },
-  { label: 'Active', value: 'active' },
-  { label: 'Inactive', value: 'inactive' },
-]
+const statusTabs = computed<Array<{ label: string; value: 'all' | 'active' | 'inactive' }>>(() => [
+  { label: t('common.all'), value: 'all' },
+  { label: t('common.active'), value: 'active' },
+  { label: t('common.inactive'), value: 'inactive' },
+])
 
 const filteredSettings = computed(() => {
   const query = searchQuery.value.toLowerCase()
@@ -634,7 +643,7 @@ async function loadSettings() {
   try {
     await fetchTelegramSettings()
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to load Telegram bot settings.')
+    pageError.value = extractApiError(err, t('tgSettings.errLoad'))
   }
 }
 
@@ -643,7 +652,7 @@ onMounted(loadSettings)
 function formatDate(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString()
+  return date.toLocaleString(locale.value === 'km' ? 'km-KH' : 'en-US')
 }
 
 async function handleToggleActive(item: TelegramSetting) {
@@ -652,7 +661,7 @@ async function handleToggleActive(item: TelegramSetting) {
   try {
     await toggleTelegramActive(item.id)
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to update status.')
+    pageError.value = extractApiError(err, t('tgSettings.errToggle'))
   }
 }
 
@@ -662,9 +671,9 @@ async function handleSetDefault(item: TelegramSetting) {
   busyRowId.value = item.id
   try {
     await setDefaultTelegram(item.id)
-    pageSuccess.value = `"${item.name}" is now set as the default Telegram bot.`
+    pageSuccess.value = t('tgSettings.msgSetDefault', { name: item.name })
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to set default bot.')
+    pageError.value = extractApiError(err, t('tgSettings.errSetDefault'))
   } finally {
     busyRowId.value = null
   }
@@ -676,9 +685,12 @@ async function handleTestRow(item: TelegramSetting) {
   busyRowId.value = item.id
   try {
     const res = await testSavedTelegramConnection(item.id)
-    pageSuccess.value = `Connected: ${res.verification.bot_username} → ${res.verification.channel_title || res.verification.channel_id}`
+    pageSuccess.value = t('tgSettings.msgConnected', {
+      bot: res.verification.bot_username,
+      channel: res.verification.channel_title || res.verification.channel_id,
+    })
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Telegram connection test failed.')
+    pageError.value = extractApiError(err, t('tgSettings.errTest'))
     await loadSettings()
   } finally {
     busyRowId.value = null
@@ -691,9 +703,12 @@ async function handleSendTestMessage(item: TelegramSetting) {
   busyRowId.value = item.id
   try {
     const res = await sendTelegramTestMessage(item.id)
-    pageSuccess.value = `Test message #${res.message_id} sent to ${item.channel_title || item.channel_id}.`
+    pageSuccess.value = t('tgSettings.msgTestSent', {
+      id: res.message_id,
+      channel: item.channel_title || item.channel_id,
+    })
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to send test message.')
+    pageError.value = extractApiError(err, t('tgSettings.errSendTest'))
     await loadSettings()
   } finally {
     busyRowId.value = null
@@ -766,7 +781,7 @@ async function handleTestInModal() {
   modalTestMessage.value = ''
 
   if (!form.channel_id) {
-    modalError.value = 'Channel ID is required before testing.'
+    modalError.value = t('tgSettings.errChannelRequired')
     return
   }
 
@@ -774,13 +789,21 @@ async function handleTestInModal() {
   try {
     if (form.bot_token) {
       const verification = await testUnsavedTelegramConnection(form.bot_token, form.channel_id)
-      modalTestMessage.value = `Verified ${verification.bot_username} (${verification.bot_name}) → ${verification.channel_title || verification.channel_id}`
+      modalTestMessage.value = t('tgSettings.msgVerified', {
+        bot: verification.bot_username,
+        botName: verification.bot_name,
+        channel: verification.channel_title || verification.channel_id,
+      })
     } else if (editingId.value !== null) {
       const res = await testSavedTelegramConnection(editingId.value)
-      modalTestMessage.value = `Verified ${res.verification.bot_username} (${res.verification.bot_name}) → ${res.verification.channel_title || res.verification.channel_id}`
+      modalTestMessage.value = t('tgSettings.msgVerified', {
+        bot: res.verification.bot_username,
+        botName: res.verification.bot_name,
+        channel: res.verification.channel_title || res.verification.channel_id,
+      })
     }
   } catch (err: unknown) {
-    modalError.value = extractApiError(err, 'Telegram connection test failed.')
+    modalError.value = extractApiError(err, t('tgSettings.errTest'))
   } finally {
     isTestingModal.value = false
   }
@@ -805,7 +828,7 @@ async function saveSetting() {
         payload.bot_token = form.bot_token
       }
       await updateTelegramSetting(editingId.value, payload)
-      pageSuccess.value = `Updated "${form.name}".`
+      pageSuccess.value = t('tgSettings.msgUpdated', { name: form.name })
     } else {
       await createTelegramSetting({
         name: form.name,
@@ -816,12 +839,12 @@ async function saveSetting() {
         is_active: form.is_active,
         is_default: form.is_default,
       })
-      pageSuccess.value = `Created "${form.name}".`
+      pageSuccess.value = t('tgSettings.msgCreated', { name: form.name })
     }
 
     closeModal()
   } catch (err: unknown) {
-    modalError.value = extractApiError(err, 'Failed to save Telegram bot setting.')
+    modalError.value = extractApiError(err, t('tgSettings.errSave'))
   } finally {
     isSaving.value = false
   }
@@ -846,9 +869,9 @@ async function confirmDelete() {
 
   try {
     await deleteTelegramSetting(target.id)
-    pageSuccess.value = `Deleted "${target.name}".`
+    pageSuccess.value = t('tgSettings.msgDeleted', { name: target.name })
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to delete Telegram bot setting.')
+    pageError.value = extractApiError(err, t('tgSettings.errDelete'))
   } finally {
     pendingDelete.value = null
   }

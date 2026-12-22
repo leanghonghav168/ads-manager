@@ -4,10 +4,10 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-          Unit Names
+          {{ $t('unitNames.title') }}
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Manage reusable packaging and item unit labels (such as box, can, bottle, piece).
+          {{ $t('unitNames.subtitle') }}
         </p>
       </div>
 
@@ -17,7 +17,7 @@
         @click="openCreateModal"
       >
         <Plus class="h-4 w-4" />
-        <span>Add Unit Name</span>
+        <span>{{ $t('unitNames.addUnitName') }}</span>
       </button>
     </div>
 
@@ -40,8 +40,8 @@
             <input
               v-model.trim="searchQuery"
               type="search"
-              placeholder="Search unit names..."
-              aria-label="Search unit names"
+              :placeholder="$t('unitNames.searchPlaceholder')"
+              :aria-label="$t('unitNames.searchAria')"
               class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
           </div>
@@ -65,8 +65,7 @@
         </div>
 
         <p class="text-xs font-medium text-slate-500">
-          Showing <span class="font-semibold text-slate-700">{{ filteredUnitNames.length }}</span> of
-          <span class="font-semibold text-slate-700">{{ unitNames.length }}</span> unit names
+          {{ $t('unitNames.showingSummary', { shown: filteredUnitNames.length, total: unitNames.length }) }}
         </p>
       </div>
 
@@ -75,18 +74,18 @@
         <table class="w-full min-w-[560px] border-collapse text-left text-sm">
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <th class="w-20 px-5 py-3.5">ID</th>
-              <th class="px-4 py-3.5">Unit Name</th>
-              <th class="w-44 px-4 py-3.5">Used In</th>
-              <th class="w-36 px-4 py-3.5 whitespace-nowrap">Active</th>
-              <th class="w-32 px-5 py-3.5 text-right">Actions</th>
+              <th class="w-20 px-5 py-3.5">{{ $t('unitNames.colId') }}</th>
+              <th class="px-4 py-3.5">{{ $t('unitNames.colName') }}</th>
+              <th class="w-44 px-4 py-3.5">{{ $t('unitNames.colUsedIn') }}</th>
+              <th class="w-36 px-4 py-3.5 whitespace-nowrap">{{ $t('unitNames.colActive') }}</th>
+              <th class="w-32 px-5 py-3.5 text-right">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-slate-100">
             <tr v-if="isLoading && unitNames.length === 0">
               <td colspan="5" class="px-5 py-12 text-center text-sm text-slate-500">
-                Loading unit names...
+                {{ $t('unitNames.loading') }}
               </td>
             </tr>
 
@@ -109,9 +108,9 @@
                   v-if="countUnitNameUsage(unit.id) > 0"
                   class="inline-flex items-center rounded-md bg-indigo-50 px-2.5 py-1 text-xs font-medium text-indigo-700 tabular-nums"
                 >
-                  {{ countUnitNameUsage(unit.id) }} unit type{{ countUnitNameUsage(unit.id) === 1 ? '' : 's' }}
+                  {{ $t('unitNames.usedInCount', { count: countUnitNameUsage(unit.id) }) }}
                 </span>
-                <span v-else class="text-xs text-slate-400">Unused</span>
+                <span v-else class="text-xs text-slate-400">{{ $t('unitNames.unused') }}</span>
               </td>
 
               <td class="px-4 py-3.5 whitespace-nowrap">
@@ -120,7 +119,7 @@
                     type="button"
                     role="switch"
                     :aria-checked="unit.active"
-                    :aria-label="`Toggle active status for ${unit.name}`"
+                    :aria-label="$t('unitNames.toggleAria', { name: unit.name })"
                     class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-600/25"
                     :class="unit.active ? 'bg-emerald-500' : 'bg-slate-300'"
                     @click="toggleActive(unit.id)"
@@ -134,7 +133,7 @@
                     class="text-xs font-semibold"
                     :class="unit.active ? 'text-emerald-700' : 'text-slate-500'"
                   >
-                    {{ unit.active ? 'Active' : 'Inactive' }}
+                    {{ unit.active ? $t('common.active') : $t('common.inactive') }}
                   </span>
                 </div>
               </td>
@@ -144,8 +143,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
-                    title="Edit unit name"
-                    aria-label="Edit unit name"
+                    :title="$t('unitNames.editUnitName')"
+                    :aria-label="$t('unitNames.editUnitName')"
                     @click="openEditModal(unit)"
                   >
                     <Pencil class="h-4 w-4" />
@@ -153,8 +152,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                    title="Delete unit name"
-                    aria-label="Delete unit name"
+                    :title="$t('unitNames.deleteUnitName')"
+                    :aria-label="$t('unitNames.deleteUnitName')"
                     @click="requestDelete(unit)"
                   >
                     <Trash2 class="h-4 w-4" />
@@ -165,9 +164,9 @@
 
             <tr v-if="!isLoading && filteredUnitNames.length === 0">
               <td colspan="5" class="px-5 py-12 text-center">
-                <p class="text-sm font-medium text-slate-600">No unit names found</p>
+                <p class="text-sm font-medium text-slate-600">{{ $t('unitNames.emptyTitle') }}</p>
                 <p class="mt-1 text-xs text-slate-400">
-                  Try another search term or add a new unit name.
+                  {{ $t('unitNames.emptyDesc') }}
                 </p>
               </td>
             </tr>
@@ -194,12 +193,12 @@
       <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-xl">
         <div class="flex items-center justify-between">
           <h2 id="unit-name-modal-title" class="text-lg font-bold text-slate-900">
-            {{ editingId !== null ? 'Edit Unit Name' : 'Add Unit Name' }}
+            {{ editingId !== null ? $t('unitNames.editUnitName') : $t('unitNames.addUnitName') }}
           </h2>
           <button
             type="button"
             class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close modal"
+            :aria-label="$t('common.close')"
             @click="closeModal"
           >
             <X class="h-5 w-5" />
@@ -209,14 +208,14 @@
         <form class="mt-4 space-y-4" @submit.prevent="saveUnitName">
           <div>
             <label for="unit-name-input" class="block text-sm font-semibold text-slate-700">
-              Unit Name
+              {{ $t('unitNames.colName') }}
             </label>
             <input
               id="unit-name-input"
               v-model.trim="form.name"
               type="text"
               required
-              placeholder="e.g. box, can, bottle, pack"
+              :placeholder="$t('unitNames.namePlaceholder')"
               class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
               @input="formError = ''"
             >
@@ -227,14 +226,14 @@
 
           <div class="flex items-center justify-between rounded-xl border border-slate-200 bg-slate-50/70 px-3.5 py-2.5">
             <div>
-              <p class="text-sm font-semibold text-slate-700">Active Status</p>
-              <p class="text-xs text-slate-500">Allow selecting this unit name in unit types</p>
+              <p class="text-sm font-semibold text-slate-700">{{ $t('unitNames.activeStatus') }}</p>
+              <p class="text-xs text-slate-500">{{ $t('unitNames.activeStatusHint') }}</p>
             </div>
             <button
               type="button"
               role="switch"
               :aria-checked="form.active"
-              aria-label="Toggle active status"
+              :aria-label="$t('unitNames.activeStatus')"
               class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-indigo-600/25"
               :class="form.active ? 'bg-emerald-500' : 'bg-slate-300'"
               @click="form.active = !form.active"
@@ -253,14 +252,14 @@
               :disabled="isSaving"
               @click="closeModal"
             >
-              Cancel
+              {{ $t('common.cancel') }}
             </button>
             <button
               type="submit"
               class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-700 disabled:opacity-70"
               :disabled="isSaving"
             >
-              {{ isSaving ? 'Saving...' : editingId !== null ? 'Save Changes' : 'Create Unit Name' }}
+              {{ isSaving ? $t('common.saving') : editingId !== null ? $t('unitNames.saveChanges') : $t('unitNames.createUnitName') }}
             </button>
           </div>
         </form>
@@ -270,10 +269,10 @@
     <!-- Delete Confirmation Modal -->
     <ConfirmModal
       :open="Boolean(pendingDelete)"
-      title="Delete Unit Name"
+      :title="$t('unitNames.deleteConfirmTitle')"
       :message="deleteConfirmMessage"
-      confirm-text="Delete"
-      cancel-text="Cancel"
+      :confirm-text="$t('common.delete')"
+      :cancel-text="$t('common.cancel')"
       variant="danger"
       @confirm="confirmDelete"
       @cancel="cancelDelete"
@@ -290,8 +289,10 @@ definePageMeta({
   title: 'Unit Name',
 })
 
+const { t } = useI18n()
+
 useHead({
-  title: 'Unit Names | Ads Management',
+  title: computed(() => t('unitNames.headTitle')),
 })
 
 const {
@@ -328,18 +329,18 @@ onMounted(async () => {
   try {
     await Promise.all([fetchUnitNames(), fetchUnitTypes()])
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Unable to load unit names.')
+    pageError.value = extractApiError(err, t('unitNames.loadFailed'))
   }
 })
 
 const searchQuery = ref('')
 const statusFilter = ref<'all' | 'active' | 'inactive'>('all')
 
-const statusTabs: Array<{ label: string; value: 'all' | 'active' | 'inactive' }> = [
-  { label: 'All', value: 'all' },
-  { label: 'Active', value: 'active' },
-  { label: 'Inactive', value: 'inactive' },
-]
+const statusTabs = computed<Array<{ label: string; value: 'all' | 'active' | 'inactive' }>>(() => [
+  { label: t('common.all'), value: 'all' },
+  { label: t('common.active'), value: 'active' },
+  { label: t('common.inactive'), value: 'inactive' },
+])
 
 const filteredUnitNames = computed(() => {
   const query = searchQuery.value.toLowerCase()
@@ -366,7 +367,7 @@ async function toggleActive(id: number) {
   try {
     await toggleUnitNameActive(id)
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to update unit name status.')
+    pageError.value = extractApiError(err, t('unitNames.statusFailed'))
   }
 }
 
@@ -406,7 +407,7 @@ function closeModal() {
 async function saveUnitName() {
   const name = form.name.trim()
   if (!name) {
-    formError.value = 'Unit name is required.'
+    formError.value = t('unitNames.nameRequired')
     return
   }
 
@@ -414,7 +415,7 @@ async function saveUnitName() {
     (unit) => unit.name.trim().toLowerCase() === name.toLowerCase() && unit.id !== editingId.value,
   )
   if (duplicate) {
-    formError.value = `"${duplicate.name}" already exists.`
+    formError.value = t('unitNames.duplicateError', { name: duplicate.name })
     return
   }
 
@@ -436,7 +437,7 @@ async function saveUnitName() {
 
     closeModal()
   } catch (err: unknown) {
-    formError.value = extractApiError(err, 'Failed to save unit name.')
+    formError.value = extractApiError(err, t('unitNames.saveFailed'))
   } finally {
     isSaving.value = false
   }
@@ -448,9 +449,9 @@ const deleteConfirmMessage = computed(() => {
   if (!pendingDelete.value) return ''
   const usage = countUnitNameUsage(pendingDelete.value.id)
   if (usage > 0) {
-    return `"${pendingDelete.value.name}" is currently used by ${usage} unit type${usage === 1 ? '' : 's'}. Deleting it will remove it from future selection while keeping existing unit type labels.`
+    return t('unitNames.deleteUsedMsg', { name: pendingDelete.value.name, count: usage })
   }
-  return `Are you sure you want to delete "${pendingDelete.value.name}"?`
+  return t('unitNames.deleteConfirmMsg', { name: pendingDelete.value.name })
 })
 
 function requestDelete(unit: UnitName) {
@@ -470,7 +471,7 @@ async function confirmDelete() {
     await deleteUnitName(targetId)
     detachUnitName(targetId)
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to delete unit name.')
+    pageError.value = extractApiError(err, t('unitNames.deleteFailed'))
   } finally {
     pendingDelete.value = null
   }

@@ -58,18 +58,27 @@ export function formatStockByUnit(
   totalBaseQty: number,
   unit?: Pick<UnitType, 'name' | 'item_name' | 'item'>,
 ): string {
+  const i18n = tryUseNuxtApp()?.$i18n as
+    | {
+        locale?: { value?: string }
+        t?: (key: string) => string
+      }
+    | undefined
+  void i18n?.locale?.value
+  const fallbackItem = i18n?.t ? i18n.t('expiry.itemFallback') : 'items'
+
   const total = Math.max(0, Math.floor(Number(totalBaseQty) || 0))
   if (!unit || unit.item <= 1) {
-    const label = unit?.item_name || unit?.name || (total === 1 ? 'item' : 'items')
+    const label = unit?.item_name || unit?.name || fallbackItem
     return `${total} ${label}`
   }
 
   const { units, items } = splitBaseUnits(total, unit.item)
-  const itemLabel = unit.item_name || (items === 1 ? 'item' : 'items')
+  const itemLabel = unit.item_name || fallbackItem
   const parts: string[] = []
   if (units > 0) parts.push(`${units} ${unit.name}`)
   if (items > 0 || units === 0) parts.push(`${items} ${itemLabel}`)
-  return `${parts.join(' ')} (${total} ${unit.item_name || 'items'})`
+  return `${parts.join(' ')} (${total} ${unit.item_name || fallbackItem})`
 }
 
 export function useUnitTypes() {

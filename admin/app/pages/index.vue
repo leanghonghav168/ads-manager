@@ -6,30 +6,31 @@
         <NuxtLink to="/" class="flex items-center gap-2.5">
           <img src="/favicon.svg" alt="Ads Manager logo" class="h-9 w-9 shrink-0" />
           <div class="leading-tight">
-            <p class="text-sm font-bold text-slate-900">Ads Manager</p>
-            <p class="text-[11px] font-medium text-slate-500">Inventory, POS &amp; Social Commerce</p>
+            <p class="text-sm font-bold text-slate-900">{{ $t('common.appName') }}</p>
+            <p class="text-[11px] font-medium text-slate-500">{{ $t('landing.brandSubtitle') }}</p>
           </div>
         </NuxtLink>
 
         <nav class="hidden items-center gap-7 text-sm font-medium text-slate-600 md:flex">
-          <a href="#features" class="transition hover:text-indigo-600">Features</a>
-          <a href="#workflow" class="transition hover:text-indigo-600">Workflow</a>
-          <a href="#modules" class="transition hover:text-indigo-600">Modules</a>
+          <a href="#features" class="transition hover:text-indigo-600">{{ $t('landing.navFeatures') }}</a>
+          <a href="#workflow" class="transition hover:text-indigo-600">{{ $t('landing.navWorkflow') }}</a>
+          <a href="#modules" class="transition hover:text-indigo-600">{{ $t('landing.navModules') }}</a>
         </nav>
 
         <div class="flex items-center gap-2.5">
+          <LanguageSwitcher />
           <NuxtLink
             v-if="!isAuthenticated"
             to="/dashboard/login"
             class="rounded-lg border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:text-sm"
           >
-            Sign in
+            {{ $t('common.signIn') }}
           </NuxtLink>
           <NuxtLink
             to="/dashboard"
             class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white shadow-xs transition hover:bg-indigo-700 sm:text-sm"
           >
-            <span>Open Dashboard</span>
+            <span>{{ $t('common.openDashboard') }}</span>
             <ArrowRight class="h-4 w-4" />
           </NuxtLink>
         </div>
@@ -47,18 +48,16 @@
         <div class="min-w-0 space-y-6">
           <span class="inline-flex items-center gap-2 rounded-full border border-indigo-200 bg-indigo-50 px-3 py-1 text-xs font-semibold text-indigo-700">
             <span class="h-1.5 w-1.5 shrink-0 rounded-full bg-indigo-600"></span>
-            <span>Inventory · FEFO · POS · Telegram · Facebook Live</span>
+            <span>{{ $t('landing.heroBadge') }}</span>
           </span>
 
-          <h1 class="text-4xl font-extrabold tracking-tight text-slate-900 sm:text-5xl">
-            Manage products, batch expiry, POS sales, and social commerce in
-            <span class="text-indigo-600">one system.</span>
+          <h1 class="text-3xl font-extrabold leading-tight tracking-tight text-slate-900 sm:text-5xl sm:leading-tight">
+            {{ $t('landing.heroTitlePart1') }}
+            <span class="text-indigo-600">{{ $t('landing.heroTitleHighlight') }}</span>
           </h1>
 
           <p class="max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
-            Built for fast-moving stores and live sellers: track box-to-piece units, enforce
-            earliest-expiry stock control, scan barcodes at checkout, publish to Telegram and
-            Facebook Pages, and moderate Facebook Live comments in real time over WebSocket.
+            {{ $t('landing.heroDesc') }}
           </p>
 
           <div class="flex flex-wrap items-center gap-3 pt-1">
@@ -66,7 +65,7 @@
               to="/dashboard"
               class="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-5 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-indigo-700 focus:outline-none focus:ring-4 focus:ring-indigo-600/20"
             >
-              <span>Launch Admin Console</span>
+              <span>{{ $t('landing.launchConsole') }}</span>
               <ArrowRight class="h-4 w-4" />
             </NuxtLink>
 
@@ -75,7 +74,7 @@
               class="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-white px-5 py-3 text-sm font-semibold text-slate-700 shadow-xs transition hover:border-slate-300 hover:bg-slate-50"
             >
               <ShoppingCart class="h-4 w-4 text-emerald-600" />
-              <span>Open POS / Sell</span>
+              <span>{{ $t('landing.openPos') }}</span>
             </NuxtLink>
 
             <NuxtLink
@@ -83,26 +82,26 @@
               class="inline-flex items-center gap-2 rounded-xl border border-indigo-200 bg-indigo-50/70 px-4 py-3 text-sm font-semibold text-indigo-700 shadow-xs transition hover:bg-indigo-100"
             >
               <Radio class="h-4 w-4 text-rose-500" />
-              <span>Facebook Live</span>
+              <span>{{ $t('landing.facebookLive') }}</span>
             </NuxtLink>
           </div>
 
           <div class="flex flex-wrap items-center gap-x-6 gap-y-2 pt-3 text-xs font-medium text-slate-500">
             <span class="inline-flex items-center gap-1.5">
               <CheckCircle2 class="h-4 w-4 text-emerald-500" />
-              <span>FEFO Batch Deduction</span>
+              <span>{{ $t('landing.checkFefo') }}</span>
             </span>
             <span class="inline-flex items-center gap-1.5">
               <CheckCircle2 class="h-4 w-4 text-emerald-500" />
-              <span>Expired Stock Blocking</span>
+              <span>{{ $t('landing.checkBlocked') }}</span>
             </span>
             <span class="inline-flex items-center gap-1.5">
               <CheckCircle2 class="h-4 w-4 text-emerald-500" />
-              <span>Telegram &amp; Facebook Pages</span>
+              <span>{{ $t('landing.checkSocial') }}</span>
             </span>
             <span class="inline-flex items-center gap-1.5">
               <CheckCircle2 class="h-4 w-4 text-emerald-500" />
-              <span>Live Comments WebSocket</span>
+              <span>{{ $t('landing.checkWebsocket') }}</span>
             </span>
           </div>
         </div>
@@ -139,15 +138,15 @@
             <div v-if="activePreviewTab === 'stock'" class="space-y-4 p-5">
               <div class="grid grid-cols-3 gap-3">
                 <div class="rounded-xl border border-slate-200 bg-white p-3">
-                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Sellable</p>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{{ $t('landing.preview.sellable') }}</p>
                   <p class="mt-1 text-xl font-bold text-emerald-600 tabular-nums">146</p>
                 </div>
                 <div class="rounded-xl border border-slate-200 bg-white p-3">
-                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Expiring</p>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{{ $t('landing.preview.expiring') }}</p>
                   <p class="mt-1 text-xl font-bold text-amber-600 tabular-nums">24</p>
                 </div>
                 <div class="rounded-xl border border-slate-200 bg-white p-3">
-                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">Blocked</p>
+                  <p class="text-[10px] font-semibold uppercase tracking-wider text-slate-400">{{ $t('landing.preview.blocked') }}</p>
                   <p class="mt-1 text-xl font-bold text-rose-600 tabular-nums">5</p>
                 </div>
               </div>
@@ -156,35 +155,35 @@
                 <table class="w-full border-collapse text-left text-xs">
                   <thead class="border-b border-slate-100 bg-slate-50 text-[10px] font-semibold uppercase tracking-wider text-slate-500">
                     <tr>
-                      <th class="px-3 py-2">Batch</th>
-                      <th class="px-3 py-2">Stock</th>
-                      <th class="px-3 py-2">Expired</th>
-                      <th class="px-3 py-2 text-right">Status</th>
+                      <th class="px-3 py-2">{{ $t('landing.preview.colBatch') }}</th>
+                      <th class="px-3 py-2">{{ $t('landing.preview.colStock') }}</th>
+                      <th class="px-3 py-2">{{ $t('landing.preview.colExpired') }}</th>
+                      <th class="px-3 py-2 text-right">{{ $t('landing.preview.colStatus') }}</th>
                     </tr>
                   </thead>
                   <tbody class="divide-y divide-slate-100">
                     <tr>
-                      <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-nowrap">Beef Rice · #1</td>
+                      <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-nowrap">{{ $t('landing.preview.batch1') }}</td>
                       <td class="px-3 py-2.5 font-semibold text-slate-700 tabular-nums whitespace-nowrap">24 / 24</td>
                       <td class="px-3 py-2.5 text-slate-500 tabular-nums whitespace-nowrap">Dec 24</td>
                       <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                        <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">4d left</span>
+                        <span class="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700">{{ $t('landing.preview.batch1Days') }}</span>
                       </td>
                     </tr>
                     <tr>
-                      <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-nowrap">Coca Cola · #2</td>
+                      <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-nowrap">{{ $t('landing.preview.batch2') }}</td>
                       <td class="px-3 py-2.5 font-semibold text-slate-700 tabular-nums whitespace-nowrap">50 / 50</td>
                       <td class="px-3 py-2.5 text-slate-500 tabular-nums whitespace-nowrap">Jan 15</td>
                       <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                        <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">Fresh</span>
+                        <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">{{ $t('landing.preview.batch2Fresh') }}</span>
                       </td>
                     </tr>
                     <tr class="bg-rose-50/40">
-                      <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-nowrap">Pepsi · #3</td>
+                      <td class="px-3 py-2.5 font-medium text-slate-800 whitespace-nowrap">{{ $t('landing.preview.batch3') }}</td>
                       <td class="px-3 py-2.5 font-semibold text-rose-700 tabular-nums whitespace-nowrap">5 / 12</td>
                       <td class="px-3 py-2.5 text-rose-600 tabular-nums whitespace-nowrap">Dec 18</td>
                       <td class="px-3 py-2.5 text-right whitespace-nowrap">
-                        <span class="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700">Blocked</span>
+                        <span class="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-semibold text-rose-700">{{ $t('landing.preview.batch3Blocked') }}</span>
                       </td>
                     </tr>
                   </tbody>
@@ -197,7 +196,7 @@
               <div class="flex items-center justify-between rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2.5 text-xs">
                 <span class="inline-flex items-center gap-2 font-semibold text-indigo-700">
                   <ScanBarcode class="h-4 w-4" />
-                  <span>Scanner Ready · EAN-13 / SKU / Camera</span>
+                  <span>{{ $t('landing.preview.scannerReady') }}</span>
                 </span>
                 <span class="font-mono text-[11px] text-indigo-600">8901234567890</span>
               </div>
@@ -205,22 +204,22 @@
               <div class="rounded-xl border border-slate-200 bg-white p-4">
                 <div class="flex items-start justify-between gap-3">
                   <div>
-                    <p class="text-sm font-bold text-slate-900">Coca Cola · Box (24 can)</p>
-                    <p class="mt-0.5 text-xs text-slate-500">Click product card to pick options</p>
+                    <p class="text-sm font-bold text-slate-900">{{ $t('landing.preview.posItemTitle') }}</p>
+                    <p class="mt-0.5 text-xs text-slate-500">{{ $t('landing.preview.posItemSub') }}</p>
                   </div>
                   <span class="text-base font-bold text-indigo-600 tabular-nums">$15</span>
                 </div>
 
                 <div class="mt-4 space-y-3 text-xs">
                   <div>
-                    <p class="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Select Color</p>
+                    <p class="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{{ $t('landing.preview.selectColor') }}</p>
                     <div class="flex gap-2">
-                      <span class="rounded-lg border border-indigo-600 bg-indigo-50 px-3 py-1 font-semibold text-indigo-700">gray</span>
-                      <span class="rounded-lg border border-slate-200 bg-white px-3 py-1 font-medium text-slate-600">blue</span>
+                      <span class="rounded-lg border border-indigo-600 bg-indigo-50 px-3 py-1 font-semibold text-indigo-700">{{ $t('landing.preview.colorGray') }}</span>
+                      <span class="rounded-lg border border-slate-200 bg-white px-3 py-1 font-medium text-slate-600">{{ $t('landing.preview.colorBlue') }}</span>
                     </div>
                   </div>
                   <div>
-                    <p class="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Select Size</p>
+                    <p class="mb-1.5 text-[10px] font-semibold uppercase tracking-wider text-slate-400">{{ $t('landing.preview.selectSize') }}</p>
                     <div class="flex gap-2">
                       <span class="rounded-lg border border-slate-200 bg-white px-3 py-1 font-medium text-slate-600">39</span>
                       <span class="rounded-lg border border-indigo-600 bg-indigo-50 px-3 py-1 font-semibold text-indigo-700">41</span>
@@ -229,8 +228,8 @@
                 </div>
 
                 <div class="mt-4 flex items-center justify-between border-t border-slate-100 pt-3 text-xs">
-                  <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700">48 sellable in stock</span>
-                  <span class="rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white">Add to Cart · $15</span>
+                  <span class="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700">{{ $t('landing.preview.sellableInStock') }}</span>
+                  <span class="rounded-lg bg-indigo-600 px-3 py-1.5 font-semibold text-white">{{ $t('landing.preview.addToCart') }}</span>
                 </div>
               </div>
             </div>
@@ -242,22 +241,22 @@
                   <div class="flex items-center gap-2.5 border-b border-slate-100 px-3.5 py-2">
                     <span class="flex h-7 w-7 items-center justify-center rounded-full bg-sky-500 text-[10px] font-bold text-white">AM</span>
                     <div>
-                      <p class="text-xs font-bold text-slate-900">Store Official Channel</p>
-                      <p class="text-[10px] text-slate-400">Album (1 photo, 1 video)</p>
+                      <p class="text-xs font-bold text-slate-900">{{ $t('landing.preview.tgChannel') }}</p>
+                      <p class="text-[10px] text-slate-400">{{ $t('landing.preview.tgAlbum') }}</p>
                     </div>
                   </div>
                   <div class="grid grid-cols-2 gap-0.5 bg-slate-200">
                     <div class="flex h-24 items-center justify-center bg-gradient-to-br from-indigo-100 to-sky-100 text-xs font-semibold text-indigo-700">
-                      <ImagePlus class="mr-1.5 h-4 w-4" /> Photo
+                      <ImagePlus class="mr-1.5 h-4 w-4" /> {{ $t('landing.preview.photo') }}
                     </div>
                     <div class="flex h-24 items-center justify-center bg-slate-900 text-xs font-semibold text-white">
-                      <Video class="mr-1.5 h-4 w-4 text-emerald-400" /> Video
+                      <Video class="mr-1.5 h-4 w-4 text-emerald-400" /> {{ $t('landing.preview.video') }}
                     </div>
                   </div>
                   <div class="space-y-1 p-3 text-xs text-slate-700">
-                    <p class="font-bold text-slate-900">Beef Rice — Special Promo</p>
-                    <p>Category: Food · Price: <strong>$12</strong></p>
-                    <p class="text-[11px] text-slate-400">Unit: 1 box = 12 bottle · Auto-formatted HTML/MarkdownV2</p>
+                    <p class="font-bold text-slate-900">{{ $t('landing.preview.tgPromoTitle') }}</p>
+                    <p>{{ $t('landing.preview.tgCategory') }} <strong>$12</strong></p>
+                    <p class="text-[11px] text-slate-400">{{ $t('landing.preview.tgUnitHint') }}</p>
                   </div>
                 </div>
               </div>
@@ -268,10 +267,10 @@
               <div class="flex items-center justify-between rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 py-2 text-xs">
                 <span class="inline-flex items-center gap-1.5 font-semibold text-emerald-700">
                   <span class="h-2 w-2 rounded-full bg-emerald-500 animate-pulse"></span>
-                  <span>Socket Connected · Live SSE + Webhook</span>
+                  <span>{{ $t('landing.preview.fbSocketConnected') }}</span>
                 </span>
                 <span class="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700">
-                  LIVE · 142 watching
+                  {{ $t('landing.preview.fbWatching') }}
                 </span>
               </div>
 
@@ -281,25 +280,25 @@
                     <div class="flex items-center gap-1.5">
                       <span class="font-bold text-slate-900">Sokha Chan</span>
                       <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                        Buyer Intent
+                        {{ $t('landing.preview.fbBuyerBadge') }}
                       </span>
                     </div>
-                    <span class="text-[10px] text-slate-400">Just now</span>
+                    <span class="text-[10px] text-slate-400">{{ $t('landing.preview.fbJustNow') }}</span>
                   </div>
-                  <p class="mt-1 text-slate-800">Price please! Want 2 boxes · 012 345 678</p>
+                  <p class="mt-1 text-slate-800">{{ $t('landing.preview.fbSampleComment') }}</p>
                   <div class="mt-2 flex flex-wrap gap-1.5">
                     <span class="rounded-full border border-indigo-200 bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700">
-                      Confirmed! Check DM for order.
+                      {{ $t('landing.preview.fbQuickReply') }}
                     </span>
                     <span class="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700">
-                      Open POS
+                      {{ $t('landing.preview.fbOpenPos') }}
                     </span>
                   </div>
                 </div>
 
                 <div class="flex items-center justify-between rounded-lg border border-slate-100 bg-slate-50 px-3 py-2 text-[11px] text-slate-600">
-                  <span>Synced Post Sells: <strong class="text-emerald-600">$270 · 36 sold</strong></span>
-                  <span class="font-semibold text-indigo-600">Hide / Reply Ready</span>
+                  <span>{{ $t('landing.preview.fbSyncedSells') }} <strong class="text-emerald-600">{{ $t('landing.preview.fbSoldCount') }}</strong></span>
+                  <span class="font-semibold text-indigo-600">{{ $t('landing.preview.fbModerationReady') }}</span>
                 </div>
               </div>
             </div>
@@ -311,7 +310,7 @@
     <!-- Highlight Strip -->
     <section class="border-b border-slate-200/80 bg-slate-900 text-white">
       <div class="mx-auto grid max-w-7xl grid-cols-2 gap-6 px-4 py-8 sm:px-6 lg:grid-cols-4 lg:px-8">
-        <div v-for="stat in highlights" :key="stat.label">
+        <div v-for="stat in highlights" :key="stat.value">
           <p class="text-xl font-bold tracking-tight text-white sm:text-2xl">{{ stat.value }}</p>
           <p class="mt-1 text-xs text-slate-400 sm:text-sm">{{ stat.label }}</p>
         </div>
@@ -321,14 +320,12 @@
     <!-- Core Features -->
     <section id="features" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
       <div class="max-w-2xl">
-        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Core Capabilities</p>
+        <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">{{ $t('landing.capabilities.eyebrow') }}</p>
         <h2 class="mt-2 text-3xl font-bold tracking-tight text-slate-900 sm:text-4xl">
-          Everything needed to stock, market, stream, and sell.
+          {{ $t('landing.capabilities.heading') }}
         </h2>
         <p class="mt-3 text-base text-slate-600">
-          Every module connects to the same PostgreSQL catalog, NestJS REST API, and Socket.IO
-          gateway so inventory counts, expiry rules, social posts, live comments, and orders stay
-          synchronized.
+          {{ $t('landing.capabilities.desc') }}
         </p>
       </div>
 
@@ -363,9 +360,9 @@
     <section id="workflow" class="border-y border-slate-200/80 bg-white">
       <div class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
         <div class="text-center">
-          <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">End-to-End Workflow</p>
+          <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">{{ $t('landing.workflow.eyebrow') }}</p>
           <h2 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-            From stock arrival to live engagement and completed sale
+            {{ $t('landing.workflow.heading') }}
           </h2>
         </div>
 
@@ -389,16 +386,16 @@
     <section id="modules" class="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8 lg:py-20">
       <div class="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">Workspace Modules</p>
+          <p class="text-xs font-bold uppercase tracking-wider text-indigo-600">{{ $t('landing.modules.eyebrow') }}</p>
           <h2 class="mt-2 text-3xl font-bold tracking-tight text-slate-900">
-            Jump straight into any module
+            {{ $t('landing.modules.heading') }}
           </h2>
         </div>
         <NuxtLink
           to="/dashboard"
           class="inline-flex items-center gap-1.5 text-sm font-semibold text-indigo-600 hover:text-indigo-700"
         >
-          <span>Go to Dashboard</span>
+          <span>{{ $t('landing.modules.goDashboard') }}</span>
           <ArrowRight class="h-4 w-4" />
         </NuxtLink>
       </div>
@@ -427,11 +424,10 @@
         <div class="flex flex-col items-start justify-between gap-6 lg:flex-row lg:items-center">
           <div class="max-w-xl">
             <h2 class="text-2xl font-bold tracking-tight sm:text-3xl">
-              Ready to run your store operations from one console?
+              {{ $t('landing.cta.heading') }}
             </h2>
             <p class="mt-2 text-sm text-indigo-100 sm:text-base">
-              Sign in to access your dashboard, update FEFO stock batches, scan products in POS,
-              broadcast promotions to Telegram &amp; Facebook Pages, and track live comments.
+              {{ $t('landing.cta.desc') }}
             </p>
           </div>
           <div class="flex flex-wrap gap-3">
@@ -439,13 +435,13 @@
               to="/dashboard/login"
               class="rounded-xl bg-white px-5 py-3 text-sm font-semibold text-indigo-700 shadow-sm transition hover:bg-indigo-50"
             >
-              Sign in to Console
+              {{ $t('landing.cta.signInConsole') }}
             </NuxtLink>
             <NuxtLink
               to="/dashboard"
               class="rounded-xl border border-white/30 bg-white/10 px-5 py-3 text-sm font-semibold text-white backdrop-blur-xs transition hover:bg-white/20"
             >
-              Open Dashboard
+              {{ $t('common.openDashboard') }}
             </NuxtLink>
           </div>
         </div>
@@ -457,16 +453,16 @@
       <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 py-8 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
         <div class="flex items-center gap-2">
           <img src="/favicon.svg" alt="Ads Manager logo" class="h-6 w-6 shrink-0" />
-          <span class="font-semibold text-slate-700">Ads Manager</span>
-          <span>· Inventory, POS, Telegram &amp; Facebook Console</span>
+          <span class="font-semibold text-slate-700">{{ $t('common.appName') }}</span>
+          <span>{{ $t('landing.footer.tagline') }}</span>
         </div>
         <div class="flex flex-wrap items-center justify-center gap-5">
-          <NuxtLink to="/dashboard" class="hover:text-indigo-600">Dashboard</NuxtLink>
-          <NuxtLink to="/dashboard/sell" class="hover:text-indigo-600">POS</NuxtLink>
-          <NuxtLink to="/dashboard/stock/in_stock" class="hover:text-indigo-600">Stock In</NuxtLink>
-          <NuxtLink to="/dashboard/post/telegram" class="hover:text-indigo-600">Telegram</NuxtLink>
-          <NuxtLink to="/dashboard/post/facebook" class="hover:text-indigo-600">Facebook</NuxtLink>
-          <NuxtLink to="/dashboard/post/facebook_live" class="hover:text-indigo-600">FB Live</NuxtLink>
+          <NuxtLink to="/dashboard" class="hover:text-indigo-600">{{ $t('nav.dashboard') }}</NuxtLink>
+          <NuxtLink to="/dashboard/sell" class="hover:text-indigo-600">{{ $t('landing.footer.pos') }}</NuxtLink>
+          <NuxtLink to="/dashboard/stock/in_stock" class="hover:text-indigo-600">{{ $t('landing.footer.stockIn') }}</NuxtLink>
+          <NuxtLink to="/dashboard/post/telegram" class="hover:text-indigo-600">{{ $t('landing.footer.telegram') }}</NuxtLink>
+          <NuxtLink to="/dashboard/post/facebook" class="hover:text-indigo-600">{{ $t('landing.footer.facebook') }}</NuxtLink>
+          <NuxtLink to="/dashboard/post/facebook_live" class="hover:text-indigo-600">{{ $t('landing.footer.fbLive') }}</NuxtLink>
         </div>
       </div>
     </footer>
@@ -500,26 +496,28 @@ definePageMeta({
   layout: false,
 })
 
+const { t } = useI18n()
+
 useHead({
-  title: 'Ads Manager — Inventory, POS, Telegram & Facebook Live',
+  title: computed(() => t('landing.headTitle')),
 })
 
 const { isAuthenticated } = useAuth()
 
-const previewTabs: Array<{ id: 'stock' | 'pos' | 'telegram' | 'facebook'; label: string }> = [
-  { id: 'stock', label: 'FEFO Stock' },
-  { id: 'pos', label: 'POS & Scan' },
-  { id: 'telegram', label: 'Telegram' },
-  { id: 'facebook', label: 'FB Live' },
-]
+const previewTabs = computed<Array<{ id: 'stock' | 'pos' | 'telegram' | 'facebook'; label: string }>>(() => [
+  { id: 'stock', label: t('landing.tabStock') },
+  { id: 'pos', label: t('landing.tabPos') },
+  { id: 'telegram', label: t('landing.tabTelegram') },
+  { id: 'facebook', label: t('landing.tabFacebook') },
+])
 const activePreviewTab = ref<'stock' | 'pos' | 'telegram' | 'facebook'>('stock')
 
-const highlights = [
-  { value: 'FEFO', label: 'First-Expired, First-Out batch deduction' },
-  { value: 'EAN-13 / SKU', label: 'USB scanner & live camera barcode lookup' },
-  { value: 'TG + FB Pages', label: 'Multi-media posts, engagement & sales sync' },
-  { value: 'WebSocket Live', label: 'Real-time Facebook Live comments & replies' },
-]
+const highlights = computed(() => [
+  { value: t('landing.highlights.fefoValue'), label: t('landing.highlights.fefoLabel') },
+  { value: t('landing.highlights.barcodeValue'), label: t('landing.highlights.barcodeLabel') },
+  { value: t('landing.highlights.socialValue'), label: t('landing.highlights.socialLabel') },
+  { value: t('landing.highlights.liveValue'), label: t('landing.highlights.liveLabel') },
+])
 
 interface FeatureCard {
   title: string
@@ -530,118 +528,112 @@ interface FeatureCard {
   points: string[]
 }
 
-const features: FeatureCard[] = [
+const features = computed<FeatureCard[]>(() => [
   {
-    title: 'Product Catalog & Barcodes',
-    description:
-      'Organize products with categories, unit conversions, option groups like Color and Size, and generated option matrices with custom or auto-calculated pricing.',
+    title: t('landing.capabilities.f1Title'),
+    description: t('landing.capabilities.f1Desc'),
     icon: Package,
     iconBg: 'bg-indigo-50',
     iconColor: 'text-indigo-600',
     points: [
-      'Unique barcode validation & EAN-13 generator',
-      'Option variant thumbnails & prices',
-      'On/Off sell availability switch',
+      t('landing.capabilities.f1P1'),
+      t('landing.capabilities.f1P2'),
+      t('landing.capabilities.f1P3'),
     ],
   },
   {
-    title: 'Stock In & FEFO Expiry Control',
-    description:
-      'Track every restock as an individual batch with Stock In Date and Expired Date, live status countdowns, inline editing, and one-click expired batch write-offs.',
+    title: t('landing.capabilities.f2Title'),
+    description: t('landing.capabilities.f2Desc'),
     icon: Boxes,
     iconBg: 'bg-emerald-50',
     iconColor: 'text-emerald-600',
     points: [
-      'Flat FEFO batch table with Update modal',
-      'Fresh / Expiring Soon / Expired badges',
-      'Filter & KPI alerts for upcoming expiry',
+      t('landing.capabilities.f2P1'),
+      t('landing.capabilities.f2P2'),
+      t('landing.capabilities.f2P3'),
     ],
   },
   {
-    title: 'Sell / POS & Barcode Scanner',
-    description:
-      'Fast clickable product cards open a rich detail modal to select Color, Size, and box/piece quantities. Scan via hardware gun or webcam with instant expiry protection.',
+    title: t('landing.capabilities.f3Title'),
+    description: t('landing.capabilities.f3Desc'),
     icon: ScanBarcode,
     iconBg: 'bg-sky-50',
     iconColor: 'text-sky-600',
     points: [
-      'Hardware scanner & camera BarcodeDetector',
-      'Grouped option selection modal',
-      'Blocks selling expired stock automatically',
+      t('landing.capabilities.f3P1'),
+      t('landing.capabilities.f3P2'),
+      t('landing.capabilities.f3P3'),
     ],
   },
   {
-    title: 'Telegram Channel Publishing',
-    description:
-      'Select one or multiple products, upload photos or videos (MP4, MOV, WEBM), auto-fill HTML or MarkdownV2 captions, and preview the exact message before publishing.',
+    title: t('landing.capabilities.f4Title'),
+    description: t('landing.capabilities.f4Desc'),
     icon: Send,
     iconBg: 'bg-violet-50',
     iconColor: 'text-violet-600',
     points: [
-      'sendPhoto, sendVideo & sendMediaGroup',
-      'Inline CTA URL buttons & live preview',
-      'Post log history with one-click retry',
+      t('landing.capabilities.f4P1'),
+      t('landing.capabilities.f4P2'),
+      t('landing.capabilities.f4P3'),
     ],
   },
   {
-    title: 'Facebook Pages & Live WebSocket',
-    description:
-      'Publish multi-photo or video posts to Facebook Pages, import older feed posts, sync likes/comments/shares & attributed sells, and moderate Live video comments in real time.',
+    title: t('landing.capabilities.f5Title'),
+    description: t('landing.capabilities.f5Desc'),
     icon: Radio,
     iconBg: 'bg-rose-50',
     iconColor: 'text-rose-600',
     points: [
-      'Long-lived token exchange & Page auto-discovery',
-      'Real-time Live SSE & Meta Page Webhooks over Socket.IO',
-      'Buyer-intent badges, 1-click replies & hide/unhide moderation',
+      t('landing.capabilities.f5P1'),
+      t('landing.capabilities.f5P2'),
+      t('landing.capabilities.f5P3'),
     ],
   },
   {
-    title: 'Orders, Roles & Encrypted Secrets',
-    description:
-      'Every completed order enforces atomic FEFO batch deduction and exact cancellation restocking, backed by JWT roles and AES-encrypted Telegram & Facebook credentials.',
+    title: t('landing.capabilities.f6Title'),
+    description: t('landing.capabilities.f6Desc'),
     icon: ShieldCheck,
     iconBg: 'bg-amber-50',
     iconColor: 'text-amber-600',
     points: [
-      'Atomic checkout with exact FEFO restoration on cancel',
-      'Developer, admin & client JWT access control',
-      'Encrypted bot tokens, Page tokens & Meta App Secret',
+      t('landing.capabilities.f6P1'),
+      t('landing.capabilities.f6P2'),
+      t('landing.capabilities.f6P3'),
     ],
   },
-]
+])
 
-const workflowSteps = [
+const workflowSteps = computed(() => [
   {
-    title: 'Build your catalog',
-    description: 'Create categories, unit types (e.g. 1 box = 24 can), options, and products with barcodes.',
+    title: t('landing.workflow.s1Title'),
+    description: t('landing.workflow.s1Desc'),
   },
   {
-    title: 'Stock in by batch',
-    description: 'Record incoming quantities with Stock In Date and Expired Date to activate FEFO tracking.',
+    title: t('landing.workflow.s2Title'),
+    description: t('landing.workflow.s2Desc'),
   },
   {
-    title: 'Post & go live',
-    description: 'Publish promotions to Telegram and Facebook Pages, or stream Live comments over WebSocket.',
+    title: t('landing.workflow.s3Title'),
+    description: t('landing.workflow.s3Desc'),
   },
   {
-    title: 'Sell & sync orders',
-    description: 'Reply to buyers, convert orders in POS, and track post-level engagement & revenue.',
+    title: t('landing.workflow.s4Title'),
+    description: t('landing.workflow.s4Desc'),
   },
-]
+])
 
-const moduleLinks: Array<{ label: string; caption: string; to: string; icon: Component }> = [
-  { label: 'Dashboard', caption: 'Overview & store KPIs', to: '/dashboard', icon: LayoutDashboard },
-  { label: 'Products', caption: 'Catalog, barcodes & options', to: '/dashboard/product', icon: Package },
-  { label: 'Categories', caption: 'Product groups & images', to: '/dashboard/product/category', icon: FolderTree },
-  { label: 'Stock In', caption: 'FEFO batches & expiry dates', to: '/dashboard/stock/in_stock', icon: Boxes },
-  { label: 'POS / Sell', caption: 'Barcode scan & checkout', to: '/dashboard/sell', icon: ShoppingCart },
-  { label: 'Order History', caption: 'Receipts & cancellations', to: '/dashboard/sell/history', icon: History },
-  { label: 'Telegram Post', caption: 'Photos, videos & preview', to: '/dashboard/post/telegram', icon: Send },
-  { label: 'Facebook Post', caption: 'Page posts & engagement sync', to: '/dashboard/post/facebook', icon: MessageSquare },
-  { label: 'Facebook Live', caption: 'Real-time WebSocket comments', to: '/dashboard/post/facebook_live', icon: Radio },
-  { label: 'Users', caption: 'Accounts & role access', to: '/dashboard/user', icon: Users },
-  { label: 'Telegram Settings', caption: 'Bot tokens & channels', to: '/dashboard/settings/telegram', icon: Settings },
-  { label: 'Facebook Settings', caption: 'Page tokens & App secret', to: '/dashboard/settings/facebook', icon: Globe },
-]
+const moduleLinks = computed<Array<{ label: string; caption: string; to: string; icon: Component }>>(() => [
+  { label: t('landing.modules.mDashboard'), caption: t('landing.modules.mDashboardCap'), to: '/dashboard', icon: LayoutDashboard },
+  { label: t('landing.modules.mProducts'), caption: t('landing.modules.mProductsCap'), to: '/dashboard/product', icon: Package },
+  { label: t('landing.modules.mCategories'), caption: t('landing.modules.mCategoriesCap'), to: '/dashboard/product/category', icon: FolderTree },
+  { label: t('landing.modules.mStockIn'), caption: t('landing.modules.mStockInCap'), to: '/dashboard/stock/in_stock', icon: Boxes },
+  { label: t('landing.modules.mPos'), caption: t('landing.modules.mPosCap'), to: '/dashboard/sell', icon: ShoppingCart },
+  { label: t('landing.modules.mHistory'), caption: t('landing.modules.mHistoryCap'), to: '/dashboard/sell/history', icon: History },
+  { label: t('landing.modules.mTelegramPost'), caption: t('landing.modules.mTelegramPostCap'), to: '/dashboard/post/telegram', icon: Send },
+  { label: t('landing.modules.mFacebookPost'), caption: t('landing.modules.mFacebookPostCap'), to: '/dashboard/post/facebook', icon: MessageSquare },
+  { label: t('landing.modules.mFacebookLive'), caption: t('landing.modules.mFacebookLiveCap'), to: '/dashboard/post/facebook_live', icon: Radio },
+  { label: t('landing.modules.mUsers'), caption: t('landing.modules.mUsersCap'), to: '/dashboard/user', icon: Users },
+  { label: t('landing.modules.mTelegramSettings'), caption: t('landing.modules.mTelegramSettingsCap'), to: '/dashboard/settings/telegram', icon: Settings },
+  { label: t('landing.modules.mFacebookSettings'), caption: t('landing.modules.mFacebookSettingsCap'), to: '/dashboard/settings/facebook', icon: Globe },
+])
 </script>

@@ -4,6 +4,10 @@
       class="w-full max-w-[420px] rounded-2xl border border-slate-200 bg-white p-8 shadow-lg shadow-slate-900/5"
       aria-labelledby="login-heading"
     >
+      <div class="mb-4 flex justify-end">
+        <LanguageSwitcher />
+      </div>
+
       <header class="mb-6 text-center">
         <img
           src="/favicon.svg"
@@ -11,10 +15,10 @@
           class="mx-auto mb-3.5 h-12 w-12"
         />
         <h1 id="login-heading" class="text-2xl font-bold tracking-tight text-slate-900">
-          Sign in to Admin
+          {{ $t('login.heading') }}
         </h1>
         <p class="mt-1.5 text-sm text-slate-500">
-          Enter your credentials to access Ads Management.
+          {{ $t('login.subheading') }}
         </p>
       </header>
 
@@ -29,7 +33,7 @@
       <form class="flex flex-col gap-4" novalidate @submit.prevent="handleSubmit">
         <div class="flex flex-col gap-1.5">
           <label for="username" class="text-sm font-semibold text-slate-700">
-            Username
+            {{ $t('login.username') }}
           </label>
           <input
             id="username"
@@ -37,7 +41,7 @@
             type="text"
             name="username"
             autocomplete="username"
-            placeholder="Enter your username"
+            :placeholder="$t('login.usernamePlaceholder')"
             class="w-full rounded-lg border bg-white px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:ring-3 disabled:cursor-not-allowed disabled:bg-slate-50"
             :class="
               fieldErrors.username
@@ -56,7 +60,7 @@
 
         <div class="flex flex-col gap-1.5">
           <label for="password" class="text-sm font-semibold text-slate-700">
-            Password
+            {{ $t('login.password') }}
           </label>
           <div class="relative flex items-center">
             <input
@@ -65,7 +69,7 @@
               :type="showPassword ? 'text' : 'password'"
               name="password"
               autocomplete="current-password"
-              placeholder="Enter your password"
+              :placeholder="$t('login.passwordPlaceholder')"
               class="w-full rounded-lg border bg-white py-2.5 pl-3.5 pr-11 text-sm text-slate-900 placeholder:text-slate-400 transition focus:outline-none focus:ring-3 disabled:cursor-not-allowed disabled:bg-slate-50"
               :class="
                 fieldErrors.password
@@ -80,7 +84,7 @@
             <button
               type="button"
               class="absolute right-2 inline-flex items-center justify-center rounded-md p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-600/25 disabled:cursor-not-allowed disabled:opacity-50"
-              :aria-label="showPassword ? 'Hide password' : 'Show password'"
+              :aria-label="showPassword ? $t('login.hidePassword') : $t('login.showPassword')"
               :aria-pressed="showPassword"
               :disabled="isSubmitting"
               @click="showPassword = !showPassword"
@@ -130,7 +134,7 @@
               class="h-4 w-4 cursor-pointer rounded border-slate-300 accent-indigo-600"
               :disabled="isSubmitting"
             >
-            <span>Remember me for 30 days</span>
+            <span>{{ $t('login.rememberMe') }}</span>
           </label>
         </div>
 
@@ -144,7 +148,7 @@
             class="h-4 w-4 animate-spin rounded-full border-2 border-white/35 border-t-white"
             aria-hidden="true"
           />
-          <span>{{ isSubmitting ? 'Signing in...' : 'Sign in' }}</span>
+          <span>{{ isSubmitting ? $t('login.signingIn') : $t('login.signInBtn') }}</span>
         </button>
       </form>
     </section>
@@ -156,8 +160,10 @@ definePageMeta({
   layout: false,
 })
 
+const { t } = useI18n()
+
 useHead({
-  title: 'Sign in | Ads Management',
+  title: computed(() => t('login.pageTitle')),
 })
 
 const route = useRoute()
@@ -201,12 +207,12 @@ function validateForm(): boolean {
   fieldErrors.password = ''
 
   if (!form.username) {
-    fieldErrors.username = 'Username is required.'
+    fieldErrors.username = t('login.usernameRequired')
     isValid = false
   }
 
   if (!form.password) {
-    fieldErrors.password = 'Password is required.'
+    fieldErrors.password = t('login.passwordRequired')
     isValid = false
   }
 
@@ -253,7 +259,7 @@ async function handleSubmit() {
       apiMessage ||
       fetchErr?.data?.statusMessage ||
       fetchErr?.statusMessage ||
-      'Unable to sign in. Please check your credentials and try again.'
+      t('login.errorFallback')
   } finally {
     isSubmitting.value = false
   }

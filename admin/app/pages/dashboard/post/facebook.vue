@@ -4,10 +4,10 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-          Facebook Post
+          {{ $t('fbPost.heading') }}
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Create multi-product Facebook Page posts with live preview and track sent history.
+          {{ $t('fbPost.subheading') }}
         </p>
       </div>
 
@@ -17,7 +17,7 @@
           class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
         >
           <Settings class="h-4 w-4" />
-          <span>Page Settings</span>
+          <span>{{ $t('fbPost.pageSettingsBtn') }}</span>
         </NuxtLink>
 
         <button
@@ -27,7 +27,7 @@
           @click="handleSyncPageFeed"
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isSyncingPage }" />
-          <span>{{ isSyncingPage ? 'Syncing...' : 'Sync Page Posts' }}</span>
+          <span>{{ isSyncingPage ? $t('common.syncing') : $t('fbPost.syncPagePostsBtn') }}</span>
         </button>
 
         <button
@@ -37,7 +37,7 @@
           @click="loadAll"
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isPageLoading }" />
-          <span>Refresh</span>
+          <span>{{ $t('common.refresh') }}</span>
         </button>
 
         <button
@@ -46,7 +46,7 @@
           @click="openCreateModal"
         >
           <Plus class="h-4 w-4" />
-          <span>New Facebook Post</span>
+          <span>{{ $t('fbPost.newPostBtn') }}</span>
         </button>
       </div>
     </div>
@@ -60,9 +60,9 @@
       <div class="flex items-start gap-3">
         <AlertTriangle class="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
         <div>
-          <p class="text-sm font-bold text-amber-900">No active Facebook Page configured</p>
+          <p class="text-sm font-bold text-amber-900">{{ $t('fbPost.noPageTitle') }}</p>
           <p class="mt-0.5 text-xs text-amber-800">
-            Configure and activate at least one Facebook Page ID &amp; Page Access Token in Settings before posting products.
+            {{ $t('fbPost.noPageHint') }}
           </p>
         </div>
       </div>
@@ -71,7 +71,7 @@
         to="/dashboard/settings/facebook"
         class="inline-flex shrink-0 items-center gap-1.5 self-start rounded-lg bg-amber-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-700 sm:self-auto"
       >
-        <span>Configure Facebook Page</span>
+        <span>{{ $t('fbPost.configurePageBtn') }}</span>
       </NuxtLink>
     </div>
 
@@ -101,8 +101,8 @@
             <input
               v-model.trim="historySearch"
               type="search"
-              placeholder="Search post history..."
-              aria-label="Search post history"
+              :placeholder="$t('tgPost.searchHistoryPlaceholder')"
+              :aria-label="$t('tgPost.searchHistoryPlaceholder')"
               class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
           </div>
@@ -126,8 +126,7 @@
         </div>
 
         <p class="text-xs font-medium text-slate-500">
-          Showing <span class="font-semibold text-slate-700">{{ filteredPosts.length }}</span> of
-          <span class="font-semibold text-slate-700">{{ posts.length }}</span> posts
+          {{ $t('tgPost.showingCount', { shown: filteredPosts.length, total: posts.length }) }}
         </p>
       </div>
 
@@ -135,20 +134,20 @@
         <table class="w-full min-w-[860px] border-collapse text-left text-sm">
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <th class="w-16 px-5 py-3.5">ID</th>
-              <th class="px-4 py-3.5">Products</th>
-              <th class="px-4 py-3.5">Facebook Page</th>
-              <th class="px-4 py-3.5">Message</th>
-              <th class="w-48 px-4 py-3.5 whitespace-nowrap">Likes · Sells</th>
-              <th class="w-44 px-4 py-3.5">Status</th>
-              <th class="w-48 px-5 py-3.5 text-right">Actions</th>
+              <th class="w-16 px-5 py-3.5">{{ $t('tgPost.colId') }}</th>
+              <th class="px-4 py-3.5">{{ $t('tgPost.colProducts') }}</th>
+              <th class="px-4 py-3.5">{{ $t('fbPost.colFacebookPage') }}</th>
+              <th class="px-4 py-3.5">{{ $t('fbPost.colMessage') }}</th>
+              <th class="w-48 px-4 py-3.5 whitespace-nowrap">{{ $t('fbPost.colLikesSells') }}</th>
+              <th class="w-44 px-4 py-3.5">{{ $t('tgPost.colStatus') }}</th>
+              <th class="w-48 px-5 py-3.5 text-right">{{ $t('common.actions') }}</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-slate-100">
             <tr v-if="isLoadingPosts && posts.length === 0">
               <td colspan="7" class="px-5 py-12 text-center text-sm text-slate-500">
-                Loading post history...
+                {{ $t('tgPost.loadingHistory') }}
               </td>
             </tr>
 
@@ -191,27 +190,27 @@
                   {{ item.message.replace(/\s+/g, ' ').trim() }}
                 </p>
                 <p class="mt-0.5 text-[11px] text-slate-400 tabular-nums">
-                  {{ item.image_count }} media
+                  {{ $t('fbPost.mediaCount', { count: item.image_count }) }}
                 </p>
               </td>
 
               <td class="px-4 py-3.5">
                 <div class="flex flex-wrap items-center gap-1.5 text-[11px] font-semibold tabular-nums">
-                  <span class="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-sky-700" title="Likes">
+                  <span class="inline-flex items-center gap-1 rounded-md bg-sky-50 px-1.5 py-0.5 text-sky-700" :title="$t('fbEngagement.likes')">
                     <ThumbsUp class="h-3 w-3" />
                     {{ item.likes_count ?? 0 }}
                   </span>
-                  <span class="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-1.5 py-0.5 text-indigo-700" title="Comments">
+                  <span class="inline-flex items-center gap-1 rounded-md bg-indigo-50 px-1.5 py-0.5 text-indigo-700" :title="$t('fbEngagement.comments')">
                     <MessageSquare class="h-3 w-3" />
                     {{ item.comments_count ?? 0 }}
                   </span>
-                  <span class="inline-flex items-center gap-1 rounded-md bg-violet-50 px-1.5 py-0.5 text-violet-700" title="Shares">
+                  <span class="inline-flex items-center gap-1 rounded-md bg-violet-50 px-1.5 py-0.5 text-violet-700" :title="$t('fbEngagement.shares')">
                     <Share2 class="h-3 w-3" />
                     {{ item.shares_count ?? 0 }}
                   </span>
                 </div>
                 <p class="mt-1 text-[11px] font-medium text-emerald-700 tabular-nums">
-                  Sells: {{ formatCurrency(item.sell_stats?.revenue ?? 0) }} ({{ item.sell_stats?.units_sold ?? 0 }} sold)
+                  {{ $t('fbPost.sellsSummary', { revenue: formatCurrency(item.sell_stats?.revenue ?? 0), units: item.sell_stats?.units_sold ?? 0 }) }}
                 </p>
               </td>
 
@@ -219,7 +218,7 @@
                 <div v-if="item.status === 'sent'" class="space-y-0.5">
                   <span class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-700">
                     <span class="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                    Sent
+                    {{ $t('common.sent') }}
                     <span v-if="item.facebook_post_id" class="font-mono text-[10px]">
                       #{{ item.facebook_post_id }}
                     </span>
@@ -232,7 +231,7 @@
                 <div v-else class="space-y-0.5">
                   <span class="inline-flex items-center gap-1.5 rounded-full bg-rose-50 px-2.5 py-0.5 text-xs font-semibold text-rose-700">
                     <span class="h-1.5 w-1.5 rounded-full bg-rose-500" />
-                    Failed
+                    {{ $t('common.failed') }}
                   </span>
                   <p
                     v-if="item.error_message"
@@ -250,8 +249,8 @@
                     v-if="item.status === 'sent' && item.facebook_post_id"
                     type="button"
                     class="rounded-lg border border-indigo-200 bg-indigo-50 p-1.5 text-indigo-700 transition hover:bg-indigo-100"
-                    title="View likes, sells & reply to comments"
-                    aria-label="View engagement and reply"
+                    :title="$t('fbPost.engagementActionTitle')"
+                    :aria-label="$t('fbPost.engagementActionTitle')"
                     @click="openEngagementModal(item)"
                   >
                     <MessageSquare class="h-4 w-4" />
@@ -259,8 +258,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
-                    title="Preview old post"
-                    aria-label="Preview old post"
+                    :title="$t('tgPost.previewActionTitle')"
+                    :aria-label="$t('tgPost.previewActionTitle')"
                     @click="openPreviewModal(item)"
                   >
                     <Eye class="h-4 w-4" />
@@ -268,8 +267,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-sky-200 hover:bg-sky-50 hover:text-sky-700"
-                    title="Reuse in composer modal"
-                    aria-label="Reuse post"
+                    :title="$t('tgPost.reuseActionTitle')"
+                    :aria-label="$t('tgPost.reuseActionTitle')"
                     @click="openReuseModal(item)"
                   >
                     <Copy class="h-4 w-4" />
@@ -277,8 +276,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600 disabled:opacity-50"
-                    title="Resend / Retry post"
-                    aria-label="Retry post"
+                    :title="$t('tgPost.retryActionTitle')"
+                    :aria-label="$t('tgPost.retryActionTitle')"
                     :disabled="busyPostId === item.id"
                     @click="handleRetry(item)"
                   >
@@ -287,8 +286,8 @@
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-                    title="Delete log"
-                    aria-label="Delete log"
+                    :title="$t('tgPost.deleteActionTitle')"
+                    :aria-label="$t('tgPost.deleteActionTitle')"
                     @click="requestDeletePost(item)"
                   >
                     <Trash2 class="h-4 w-4" />
@@ -299,9 +298,9 @@
 
             <tr v-if="!isLoadingPosts && filteredPosts.length === 0">
               <td colspan="7" class="px-5 py-12 text-center">
-                <p class="text-sm font-medium text-slate-600">No Facebook posts sent yet</p>
+                <p class="text-sm font-medium text-slate-600">{{ $t('fbPost.emptyTitle') }}</p>
                 <p class="mt-1 text-xs text-slate-400">
-                  Click "New Facebook Post" to select products, preview, and publish to your Facebook Page.
+                  {{ $t('fbPost.emptyHint') }}
                 </p>
               </td>
             </tr>
@@ -330,16 +329,16 @@
         <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
             <h2 id="facebook-post-modal-title" class="text-lg font-bold text-slate-900">
-              New Facebook Post
+              {{ $t('fbPost.newPostBtn') }}
             </h2>
             <p class="text-xs text-slate-500">
-              Select one or many products on the left and inspect the live Facebook Page preview on the right.
+              {{ $t('fbPost.modalSubtitle') }}
             </p>
           </div>
           <button
             type="button"
             class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close modal"
+            :aria-label="$t('tgPost.closeModalAria')"
             @click="closeModal"
           >
             <X class="h-5 w-5" />
@@ -365,7 +364,7 @@
             <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <div>
                 <label for="fb-post-page" class="block text-sm font-semibold text-slate-700">
-                  Target Facebook Page
+                  {{ $t('fbPost.targetPageLabel') }}
                 </label>
                 <select
                   id="fb-post-page"
@@ -373,7 +372,7 @@
                   required
                   class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                 >
-                  <option :value="null" disabled>Select Facebook Page...</option>
+                  <option :value="null" disabled>{{ $t('fbPost.selectPagePlaceholder') }}</option>
                   <option v-for="page in activePages" :key="page.id" :value="page.id">
                     {{ page.name }} ({{ page.page_name || page.page_id }}){{ page.is_default ? ' ★' : '' }}
                   </option>
@@ -382,13 +381,14 @@
 
               <div>
                 <label for="fb-post-link" class="block text-sm font-semibold text-slate-700">
-                  Order / Store Link <span class="text-xs font-normal text-slate-400">(Optional)</span>
+                  {{ $t('fbPost.storeLinkLabel') }}
+                  <span class="text-xs font-normal text-slate-400">({{ $t('common.optional') }})</span>
                 </label>
                 <input
                   id="fb-post-link"
                   v-model.trim="form.link"
                   type="url"
-                  placeholder="https://your-shop.com/order"
+                  :placeholder="$t('fbPost.storeLinkPlaceholder')"
                   class="mt-1 w-full rounded-lg border border-slate-300 px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                 >
               </div>
@@ -398,9 +398,9 @@
             <div class="space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-sm font-semibold text-slate-700">
-                  Select Products
+                  {{ $t('tgPost.selectProductsLabel') }}
                   <span class="ml-1 text-xs font-medium text-indigo-600">
-                    ({{ selectedProductIds.length }} selected)
+                    {{ $t('tgPost.selectedCount', { count: selectedProductIds.length }) }}
                   </span>
                 </span>
 
@@ -410,7 +410,7 @@
                     class="font-semibold text-indigo-600 hover:text-indigo-700"
                     @click="selectAllFilteredProducts"
                   >
-                    Select Filtered
+                    {{ $t('tgPost.selectFiltered') }}
                   </button>
                   <span class="text-slate-300">|</span>
                   <button
@@ -418,7 +418,7 @@
                     class="font-semibold text-slate-500 hover:text-slate-700"
                     @click="clearSelectedProducts"
                   >
-                    Clear
+                    {{ $t('common.clear') }}
                   </button>
                 </div>
               </div>
@@ -429,8 +429,8 @@
                 <input
                   v-model.trim="productSearch"
                   type="search"
-                  placeholder="Search products by name or category..."
-                  aria-label="Search products to post"
+                  :placeholder="$t('tgPost.searchProductsPlaceholder')"
+                  :aria-label="$t('tgPost.searchProductsPlaceholder')"
                   class="w-full rounded-lg border border-slate-300 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                 >
               </div>
@@ -446,7 +446,7 @@
                   <button
                     type="button"
                     class="rounded-full text-indigo-500 hover:text-indigo-800"
-                    :aria-label="`Remove ${prod.name}`"
+                    :aria-label="$t('tgPost.removeProductAria', { name: prod.name })"
                     @click="toggleProductSelection(prod.id)"
                   >
                     <X class="h-3 w-3" />
@@ -460,7 +460,7 @@
                   v-if="filteredCatalogProducts.length === 0"
                   class="px-4 py-6 text-center text-xs text-slate-400"
                 >
-                  No matching products found.
+                  {{ $t('tgPost.noMatchingProducts') }}
                 </div>
 
                 <label
@@ -496,7 +496,7 @@
                       <span v-if="prod.discount > 0" class="text-rose-600 font-semibold">
                         (-{{ prod.discount }}%)
                       </span>
-                      <span v-if="!prod.on_sell" class="ml-1 text-amber-600">· Off Sell</span>
+                      <span v-if="!prod.on_sell" class="ml-1 text-amber-600">· {{ $t('tgPost.offSell') }}</span>
                     </p>
                   </div>
                 </label>
@@ -529,9 +529,9 @@
 
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-sm font-semibold text-slate-700">
-                  Media to Send
+                  {{ $t('tgPost.mediaToSend') }}
                   <span class="ml-1 text-xs font-normal text-slate-500">
-                    ({{ selectedImages.length }} / 10 selected)
+                    {{ $t('tgPost.mediaCountSelected', { count: selectedImages.length }) }}
                   </span>
                 </span>
                 <div class="flex flex-wrap items-center gap-2 text-xs">
@@ -541,7 +541,7 @@
                     @click="triggerLocalImagePicker"
                   >
                     <ImagePlus class="h-3 w-3" />
-                    <span>Upload Photo</span>
+                    <span>{{ $t('tgPost.uploadPhoto') }}</span>
                   </button>
                   <button
                     type="button"
@@ -549,14 +549,14 @@
                     @click="triggerLocalVideoPicker"
                   >
                     <Video class="h-3 w-3" />
-                    <span>Upload Video</span>
+                    <span>{{ $t('tgPost.uploadVideo') }}</span>
                   </button>
                   <button
                     type="button"
                     class="font-semibold text-indigo-600 hover:text-indigo-700"
                     @click="selectAllProductImages"
                   >
-                    Select All
+                    {{ $t('tgPost.selectAll') }}
                   </button>
                   <span class="text-slate-300">|</span>
                   <button
@@ -564,7 +564,7 @@
                     class="font-semibold text-slate-500 hover:text-slate-700"
                     @click="selectedImages = []"
                   >
-                    Text Only
+                    {{ $t('tgPost.textOnly') }}
                   </button>
                 </div>
               </div>
@@ -619,8 +619,8 @@
                     v-if="imgItem.isLocal"
                     type="button"
                     class="absolute -top-1.5 -left-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-rose-600 text-white shadow-xs transition hover:bg-rose-700"
-                    title="Remove uploaded media"
-                    aria-label="Remove uploaded media"
+                    :title="$t('tgPost.removeUploadedMedia')"
+                    :aria-label="$t('tgPost.removeUploadedMedia')"
                     @click.stop="removeLocalImage(imgItem.url)"
                   >
                     <X class="h-2.5 w-2.5" />
@@ -630,34 +630,34 @@
                 <button
                   type="button"
                   class="flex h-14 w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-slate-300 bg-white text-slate-500 transition hover:border-indigo-400 hover:bg-indigo-50/40 hover:text-indigo-600"
-                  title="Upload photos from your computer"
-                  aria-label="Upload photos from local machine"
+                  :title="$t('tgPost.uploadPhotosHint')"
+                  :aria-label="$t('tgPost.uploadPhotosHint')"
                   @click="triggerLocalImagePicker"
                 >
                   <Upload class="h-4 w-4" />
-                  <span class="text-[10px] font-semibold">Photo</span>
+                  <span class="text-[10px] font-semibold">{{ $t('tgPost.photoShort') }}</span>
                 </button>
 
                 <button
                   type="button"
                   class="flex h-14 w-14 shrink-0 flex-col items-center justify-center gap-0.5 rounded-xl border border-dashed border-violet-300 bg-white text-violet-600 transition hover:border-violet-400 hover:bg-violet-50/50"
-                  title="Upload video from your computer"
-                  aria-label="Upload video from local machine"
+                  :title="$t('tgPost.uploadVideosHint')"
+                  :aria-label="$t('tgPost.uploadVideosHint')"
                   @click="triggerLocalVideoPicker"
                 >
                   <Video class="h-4 w-4" />
-                  <span class="text-[10px] font-semibold">Video</span>
+                  <span class="text-[10px] font-semibold">{{ $t('tgPost.videoShort') }}</span>
                 </button>
               </div>
 
               <p v-if="hasInvalidMediaMix" class="text-[11px] font-medium text-red-600">
-                Facebook allows either 1 video post OR up to 10 photos per post. Deselect extra items before publishing.
+                {{ $t('fbPost.invalidMediaMix') }}
               </p>
               <p v-else-if="uploadImageError" class="text-[11px] font-medium text-red-600">
                 {{ uploadImageError }}
               </p>
               <p v-else class="text-[11px] text-slate-400">
-                Click or drag &amp; drop images (PNG, JPG, WEBP, max 5 MB, up to 10 photos) or a video (MP4, MOV, WEBM, max 45 MB).
+                {{ $t('fbPost.mediaFormatHint') }}
               </p>
             </div>
 
@@ -665,7 +665,7 @@
             <div v-if="selectedProducts.length > 0" class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Auto-Fill Message Fields
+                  {{ $t('fbPost.autoFillFields') }}
                 </span>
                 <button
                   type="button"
@@ -673,30 +673,30 @@
                   @click="regenerateMessage"
                 >
                   <RefreshCw class="h-3 w-3" />
-                  <span>Regenerate Message</span>
+                  <span>{{ $t('fbPost.regenerateMessage') }}</span>
                 </button>
               </div>
 
               <div class="flex flex-wrap gap-3 text-xs text-slate-700">
                 <label class="inline-flex cursor-pointer items-center gap-1.5">
                   <input v-model="templateOptions.includeCategory" type="checkbox" class="rounded border-slate-300 text-indigo-600">
-                  <span>Category</span>
+                  <span>{{ $t('tgPost.fieldCategory') }}</span>
                 </label>
                 <label class="inline-flex cursor-pointer items-center gap-1.5">
                   <input v-model="templateOptions.includeDiscount" type="checkbox" class="rounded border-slate-300 text-indigo-600">
-                  <span>Discount</span>
+                  <span>{{ $t('tgPost.fieldDiscount') }}</span>
                 </label>
                 <label class="inline-flex cursor-pointer items-center gap-1.5">
                   <input v-model="templateOptions.includeUnit" type="checkbox" class="rounded border-slate-300 text-indigo-600">
-                  <span>Unit Pack</span>
+                  <span>{{ $t('tgPost.fieldUnitPack') }}</span>
                 </label>
                 <label class="inline-flex cursor-pointer items-center gap-1.5">
                   <input v-model="templateOptions.includeVariants" type="checkbox" class="rounded border-slate-300 text-indigo-600">
-                  <span>Options / Variants</span>
+                  <span>{{ $t('tgPost.fieldVariants') }}</span>
                 </label>
                 <label class="inline-flex cursor-pointer items-center gap-1.5">
                   <input v-model="templateOptions.includeFooter" type="checkbox" class="rounded border-slate-300 text-indigo-600">
-                  <span>Page Footer</span>
+                  <span>{{ $t('fbPost.fieldPageFooter') }}</span>
                 </label>
               </div>
             </div>
@@ -705,10 +705,10 @@
             <div>
               <div class="flex items-center justify-between">
                 <label for="fb-post-message" class="block text-sm font-semibold text-slate-700">
-                  Post Message
+                  {{ $t('fbPost.messageLabel') }}
                 </label>
                 <span class="text-xs font-semibold text-slate-400 tabular-nums">
-                  {{ form.message.length }} chars
+                  {{ $t('fbPost.charsCount', { count: form.message.length }) }}
                 </span>
               </div>
 
@@ -717,7 +717,7 @@
                 v-model="form.message"
                 rows="6"
                 required
-                placeholder="Select products above or write your Facebook Page post message..."
+                :placeholder="$t('fbPost.messagePlaceholder')"
                 class="mt-1 w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm leading-relaxed text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                 @input="hasManualMessageEdit = true"
               />
@@ -730,7 +730,7 @@
               <div class="mb-3 flex items-center justify-between">
                 <div class="flex items-center gap-2">
                   <Eye class="h-4 w-4 text-indigo-600" />
-                  <h3 class="text-sm font-bold text-slate-900">Live Facebook Preview</h3>
+                  <h3 class="text-sm font-bold text-slate-900">{{ $t('fbPost.livePreviewTitle') }}</h3>
                 </div>
                 <span class="rounded-full bg-indigo-100 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
                   {{ previewMediaBadgeLabel }}
@@ -746,10 +746,10 @@
                   </div>
                   <div class="min-w-0 flex-1">
                     <p class="truncate text-sm font-bold text-slate-900">
-                      {{ selectedPage?.page_name || selectedPage?.name || 'Facebook Page' }}
+                      {{ selectedPage?.page_name || selectedPage?.name || $t('fbPost.pageFallback') }}
                     </p>
                     <p class="truncate text-[11px] text-slate-400">
-                      Just now · Public
+                      {{ $t('fbPost.justNowPublic') }}
                       <span v-if="selectedPage?.page_id"> · ID {{ selectedPage.page_id }}</span>
                     </p>
                   </div>
@@ -761,7 +761,7 @@
                     {{ form.message }}
                   </p>
                   <p v-else class="text-xs italic text-slate-400">
-                    Select products on the left to preview your Facebook Page post...
+                    {{ $t('fbPost.previewPlaceholder') }}
                   </p>
                 </div>
 
@@ -789,7 +789,7 @@
                   <img
                     v-else
                     :src="selectedImages[0]"
-                    alt="Facebook post preview"
+                    :alt="$t('fbPost.livePreviewTitle')"
                     class="h-full max-h-72 w-full bg-slate-100 object-cover"
                   >
                 </div>
@@ -819,7 +819,7 @@
                     <img
                       v-else
                       :src="mediaUrl"
-                      :alt="`Preview media ${idx + 1}`"
+                      :alt="`${$t('tgPost.previewLabel')} ${idx + 1}`"
                       class="h-full w-full object-cover"
                     >
                     <div
@@ -840,7 +840,7 @@
                 class="rounded-lg border border-slate-200 px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-50"
                 @click="closeModal"
               >
-                Cancel
+                {{ $t('common.cancel') }}
               </button>
               <button
                 type="submit"
@@ -848,7 +848,7 @@
                 :disabled="!canSubmit"
               >
                 <Send class="h-4 w-4" />
-                <span>{{ isPublishing ? 'Publishing...' : 'Publish to Facebook' }}</span>
+                <span>{{ isPublishing ? $t('fbPost.publishing') : $t('fbPost.publishToFacebook') }}</span>
               </button>
             </div>
           </div>
@@ -861,8 +861,8 @@
       :open="Boolean(previewSummary)"
       platform="facebook"
       :title="previewSummary?.product_name ?? ''"
-      :subtitle="previewSummary ? `Log #${previewSummary.id}` : ''"
-      :author-title="previewSummary?.page_name || previewSummary?.page_id || 'Facebook Page'"
+      :subtitle="previewSummary ? $t('fbPost.logNumber', { id: previewSummary.id }) : ''"
+      :author-title="previewSummary?.page_name || previewSummary?.page_id || $t('fbPost.pageFallback')"
       :message="previewSummary?.message ?? ''"
       :media="previewMedia"
       :loading="isLoadingPreview"
@@ -890,10 +890,10 @@
     <!-- Delete Confirmation Modal -->
     <ConfirmModal
       :open="Boolean(pendingDelete)"
-      title="Delete Post Log"
-      :message="`Remove Facebook post log #${pendingDelete?.id ?? ''} (${pendingDelete?.product_name ?? ''}) from history?`"
-      confirm-text="Delete"
-      cancel-text="Cancel"
+      :title="$t('tgPost.deleteLogTitle')"
+      :message="$t('fbPost.deleteLogMsg', { id: pendingDelete?.id ?? '', name: pendingDelete?.product_name ?? '' })"
+      :confirm-text="$t('common.delete')"
+      :cancel-text="$t('common.cancel')"
       variant="danger"
       @confirm="confirmDeletePost"
       @cancel="pendingDelete = null"
@@ -930,12 +930,13 @@ import type { ProductDTO } from '~/composables/useProducts'
 definePageMeta({
   layout: 'default',
   middleware: 'auth',
-  title: 'Facebook Post',
 })
 
-useHead({
-  title: 'Facebook Post | Ads Management',
-})
+const { t, locale } = useI18n()
+
+useHead(() => ({
+  title: t('fbPost.pageTitle'),
+}))
 
 const {
   settings: facebookSettings,
@@ -1020,7 +1021,7 @@ const availableImages = computed<Array<{ url: string; label: string; isLocal?: b
   for (const prod of selectedProducts.value) {
     if (prod.image && !seen.has(prod.image)) {
       seen.add(prod.image)
-      list.push({ url: prod.image, label: `${prod.name} (Main)` })
+      list.push({ url: prod.image, label: t('tgPost.mainImageLabel', { name: prod.name }) })
     }
     for (const opt of prod.option) {
       for (const sub of opt.product_items) {
@@ -1065,16 +1066,18 @@ const hasInvalidMediaMix = computed(
 )
 
 const previewMediaBadgeLabel = computed(() => {
-  if (selectedImages.value.length === 0) return 'Text Post'
+  if (selectedImages.value.length === 0) return t('postPreview.textPost')
   if (selectedImages.value.length === 1) {
-    return isVideoMedia(selectedImages.value[0]!) ? 'Single Video' : 'Single Photo'
+    return isVideoMedia(selectedImages.value[0]!)
+      ? t('postPreview.singleVideo')
+      : t('postPreview.singlePhoto')
   }
   const videoCount = selectedImages.value.filter((u) => isVideoMedia(u)).length
   const photoCount = selectedImages.value.length - videoCount
   const parts: string[] = []
-  if (photoCount > 0) parts.push(`${photoCount} photo${photoCount === 1 ? '' : 's'}`)
-  if (videoCount > 0) parts.push(`${videoCount} video${videoCount === 1 ? '' : 's'}`)
-  return `Album (${parts.join(', ')})`
+  if (photoCount > 0) parts.push(t('postPreview.photoCount', { count: photoCount }))
+  if (videoCount > 0) parts.push(t('postPreview.videoCount', { count: videoCount }))
+  return t('tgPost.albumBadge', { parts: parts.join(', ') })
 })
 
 const showPreviewLink = computed(() => /^https?:\/\//i.test(form.link.trim()))
@@ -1120,18 +1123,30 @@ function formatSingleProductMessage(prod: ProductDTO, indexPrefix = ''): string[
   lines.push(`${indexPrefix}✨ ${prod.name}`)
 
   if (templateOptions.includeCategory && prod.category_name) {
-    lines.push(`Category: ${prod.category_name}`)
+    lines.push(`${t('tgPost.tplCategory')} ${prod.category_name}`)
   }
 
   if (templateOptions.includeDiscount && prod.discount > 0) {
-    lines.push(`Price: ${finalPrice} (was ${basePrice}, -${prod.discount}% OFF)`)
+    lines.push(
+      t('fbPost.tplPriceDiscount', {
+        final: finalPrice,
+        base: basePrice,
+        discount: prod.discount,
+      }),
+    )
   } else {
-    lines.push(`Price: ${finalPrice}`)
+    lines.push(t('fbPost.tplPrice', { final: finalPrice }))
   }
 
   if (templateOptions.includeUnit && unit) {
     lines.push(
-      `Unit: 1 ${unit.name} = ${unit.item} ${unit.item_name || (unit.item === 1 ? 'item' : 'items')}`,
+      t('tgPost.tplUnit', {
+        unit: unit.name,
+        count: unit.item,
+        item:
+          unit.item_name ||
+          (unit.item === 1 ? t('tgPost.tplItemSingular') : t('tgPost.tplItemPlural')),
+      }),
     )
   }
 
@@ -1240,12 +1255,14 @@ function readLocalImageFiles(files: FileList | File[]) {
       file.type.startsWith('video/') || /\.(mp4|mov|webm|m4v)$/i.test(file.name)
 
     if (!isImage && !isVideo) {
-      uploadImageError.value = `"${file.name}" is not a supported image or video file.`
+      uploadImageError.value = t('tgPost.errUnsupportedFile', { name: file.name })
       continue
     }
     const maxBytes = isVideo ? maxVideoBytes : maxImageBytes
     if (file.size > maxBytes) {
-      uploadImageError.value = `"${file.name}" exceeds the ${isVideo ? '45 MB video' : '5 MB image'} limit.`
+      uploadImageError.value = isVideo
+        ? t('tgPost.errVideoLimit', { name: file.name })
+        : t('tgPost.errImageLimit', { name: file.name })
       continue
     }
 
@@ -1262,18 +1279,18 @@ function readLocalImageFiles(files: FileList | File[]) {
           return
         }
         if (selectedImages.value.some((u) => isVideoMedia(u))) {
-          uploadImageError.value = 'Deselect the video first to attach multiple photos.'
+          uploadImageError.value = t('fbPost.errDeselectVideo')
           return
         }
         if (selectedImages.value.length < 10) {
           selectedImages.value.push(dataUrl)
         } else {
-          uploadImageError.value = 'Maximum 10 photos can be selected per Facebook post.'
+          uploadImageError.value = t('fbPost.errMax10Photos')
         }
       }
     }
     reader.onerror = () => {
-      uploadImageError.value = `Failed to read "${file.name}".`
+      uploadImageError.value = t('tgPost.errReadFile', { name: file.name })
     }
     reader.readAsDataURL(file)
   }
@@ -1337,7 +1354,7 @@ watch(
 )
 
 watch(
-  [() => ({ ...templateOptions }), selectedPage],
+  [() => ({ ...templateOptions }), selectedPage, locale],
   () => {
     if (!hasManualMessageEdit.value && selectedProducts.value.length > 0) {
       form.message = buildMessageFromProducts()
@@ -1410,7 +1427,7 @@ async function loadAll() {
       fetchFacebookPosts(),
     ])
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to load Facebook posting data.')
+    pageError.value = extractApiError(err, t('fbPost.errLoadAll'))
   }
 }
 
@@ -1432,10 +1449,17 @@ async function handlePublish() {
       link: form.link || null,
     })
 
-    pageSuccess.value = `Published "${result.product_name}" to ${result.page_name || result.page_id}${result.facebook_post_id ? ` (Post #${result.facebook_post_id})` : ''}.`
+    const postPart = result.facebook_post_id
+      ? t('fbPost.postIdSuffix', { id: result.facebook_post_id })
+      : ''
+    pageSuccess.value = t('fbPost.msgPublished', {
+      product: result.product_name,
+      page: result.page_name || result.page_id,
+      postPart,
+    })
     closeModal()
   } catch (err: unknown) {
-    modalError.value = extractApiError(err, 'Failed to publish post to Facebook Page.')
+    modalError.value = extractApiError(err, t('fbPost.errPublish'))
     await fetchFacebookPosts().catch(() => {})
   } finally {
     isPublishing.value = false
@@ -1445,11 +1469,11 @@ async function handlePublish() {
 // Post History Filtering & Actions
 const historySearch = ref('')
 const historyStatusFilter = ref<'all' | 'sent' | 'failed'>('all')
-const historyTabs: Array<{ label: string; value: 'all' | 'sent' | 'failed' }> = [
-  { label: 'All', value: 'all' },
-  { label: 'Sent', value: 'sent' },
-  { label: 'Failed', value: 'failed' },
-]
+const historyTabs = computed<Array<{ label: string; value: 'all' | 'sent' | 'failed' }>>(() => [
+  { label: t('common.all'), value: 'all' },
+  { label: t('common.sent'), value: 'sent' },
+  { label: t('common.failed'), value: 'failed' },
+])
 
 const filteredPosts = computed(() => {
   const q = historySearch.value.toLowerCase()
@@ -1480,7 +1504,7 @@ watch([historySearch, historyStatusFilter], resetPage)
 function formatDate(value: string): string {
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return date.toLocaleString()
+  return date.toLocaleString(locale.value === 'km' ? 'km-KH' : 'en-US')
 }
 
 async function handleSyncPageFeed() {
@@ -1489,9 +1513,12 @@ async function handleSyncPageFeed() {
   isSyncingPage.value = true
   try {
     const res = await syncFacebookPagePosts(selectedSettingId.value ?? undefined)
-    pageSuccess.value = `Synced ${res.synced} existing post(s) and imported ${res.imported} post(s) from your Facebook Page.`
+    pageSuccess.value = t('fbPost.msgSyncedFeed', {
+      synced: res.synced,
+      imported: res.imported,
+    })
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to sync posts from Facebook Page.')
+    pageError.value = extractApiError(err, t('fbPost.errSyncFeed'))
   } finally {
     isSyncingPage.value = false
   }
@@ -1503,9 +1530,16 @@ async function handleRetry(item: FacebookPostRecord) {
   busyPostId.value = item.id
   try {
     const res = await retryFacebookPost(item.id)
-    pageSuccess.value = `Published "${res.product_name}" to ${res.page_name || res.page_id}${res.facebook_post_id ? ` (Post #${res.facebook_post_id})` : ''}.`
+    const postPart = res.facebook_post_id
+      ? t('fbPost.postIdSuffix', { id: res.facebook_post_id })
+      : ''
+    pageSuccess.value = t('fbPost.msgPublished', {
+      product: res.product_name,
+      page: res.page_name || res.page_id,
+      postPart,
+    })
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to retry Facebook post.')
+    pageError.value = extractApiError(err, t('fbPost.errRetry'))
     await fetchFacebookPosts().catch(() => {})
   } finally {
     busyPostId.value = null
@@ -1538,7 +1572,7 @@ async function openPreviewModal(item: FacebookPostRecord) {
     previewSummary.value = detail
     previewMedia.value = detail.images ?? []
   } catch (err: unknown) {
-    previewError.value = extractApiError(err, 'Failed to load post preview.')
+    previewError.value = extractApiError(err, t('tgPost.errLoadPreview'))
   } finally {
     isLoadingPreview.value = false
   }
@@ -1561,7 +1595,7 @@ function reuseFromPreview() {
     if (!productUrlSet.has(mediaUrl)) {
       customUploadedImages.value.push({
         url: mediaUrl,
-        label: `Saved media ${idx + 1}`,
+        label: t('tgPost.savedMediaLabel', { index: idx + 1 }),
       })
     }
   }
@@ -1582,7 +1616,7 @@ async function confirmDeletePost() {
   try {
     await deleteFacebookPost(target.id)
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to delete post log.')
+    pageError.value = extractApiError(err, t('tgPost.errDeleteLog'))
   } finally {
     pendingDelete.value = null
   }

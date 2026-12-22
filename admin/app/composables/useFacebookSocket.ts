@@ -103,8 +103,10 @@ export function useFacebookSocket() {
     })
 
     socket.on('connect_error', (err) => {
+      const i18n = tryUseNuxtApp()?.$i18n as { t?: (key: string) => string } | undefined
       isConnected.value = false
-      socketError.value = err?.message || 'WebSocket connection failed.'
+      socketError.value =
+        err?.message || i18n?.t?.('fbLive.errSocketConnection') || 'WebSocket connection failed.'
     })
 
     clientSocket = socket

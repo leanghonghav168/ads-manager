@@ -3,9 +3,9 @@
     <!-- Page Header -->
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Stock In</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ $t('stockIn.title') }}</h1>
         <p class="mt-1 text-sm text-slate-500">
-          Select a product and add incoming stock to its Product Max Option combinations.
+          {{ $t('stockIn.subtitle') }}
         </p>
       </div>
 
@@ -17,7 +17,7 @@
           @click="loadAllData"
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isPageLoading }" />
-          <span>Refresh</span>
+          <span>{{ $t('common.refresh') }}</span>
         </button>
       </div>
     </div>
@@ -25,26 +25,26 @@
     <!-- Summary KPI Cards -->
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
       <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Total Products</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('stockIn.kpiTotalProducts') }}</p>
         <p class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">{{ products.length }}</p>
       </div>
       <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Max Combinations</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('stockIn.kpiMaxCombinations') }}</p>
         <p class="mt-2 text-2xl font-bold text-indigo-600 tabular-nums">{{ maxOptions.length }}</p>
       </div>
       <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Sellable Stock</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('stockIn.kpiSellableStock') }}</p>
         <p class="mt-2 text-2xl font-bold text-emerald-600 tabular-nums">{{ summarySellableStock }}</p>
         <p v-if="summaryExpiredStock > 0" class="mt-1 text-[11px] font-medium text-rose-600 tabular-nums">
-          +{{ summaryExpiredStock }} expired (blocked)
+          {{ $t('stockIn.kpiExpiredBlocked', { count: summaryExpiredStock }) }}
         </p>
       </div>
       <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Out of Stock Combos</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('stockIn.kpiOutOfStockCombos') }}</p>
         <p class="mt-2 text-2xl font-bold text-rose-600 tabular-nums">{{ summaryOutOfStock }}</p>
       </div>
       <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
-        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">Expiry Alerts</p>
+        <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('stockIn.kpiExpiryAlerts') }}</p>
         <p
           class="mt-2 text-2xl font-bold tabular-nums"
           :class="
@@ -58,7 +58,7 @@
           {{ summaryExpiredCombos + summaryExpiringSoonCombos }}
         </p>
         <p class="mt-1 text-[11px] text-slate-500 tabular-nums">
-          {{ summaryExpiredCombos }} expired · {{ summaryExpiringSoonCombos }} soon
+          {{ $t('stockIn.kpiExpiredSoonSummary', { expired: summaryExpiredCombos, soon: summaryExpiringSoonCombos }) }}
         </p>
       </div>
     </div>
@@ -70,7 +70,7 @@
     >
       <span>{{ pageSuccess }}</span>
       <button type="button" class="text-xs font-semibold underline" @click="pageSuccess = ''">
-        Dismiss
+        {{ $t('stockIn.dismiss') }}
       </button>
     </div>
 
@@ -81,7 +81,7 @@
     >
       <span>{{ pageError }}</span>
       <button type="button" class="text-xs font-semibold underline" @click="pageError = ''">
-        Dismiss
+        {{ $t('stockIn.dismiss') }}
       </button>
     </div>
 
@@ -95,18 +95,18 @@
             <input
               v-model.trim="searchQuery"
               type="search"
-              placeholder="Search product, SKU, or option..."
-              aria-label="Search products"
+              :placeholder="$t('stockIn.searchPlaceholder')"
+              :aria-label="$t('products.searchAria')"
               class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
           </div>
 
           <select
             v-model="selectedCategoryFilter"
-            aria-label="Filter by category"
+            :aria-label="$t('products.allCategories')"
             class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
           >
-            <option value="all">All Categories</option>
+            <option value="all">{{ $t('products.allCategories') }}</option>
             <option v-for="cat in categories" :key="cat.id" :value="cat.id">
               {{ cat.name }}
             </option>
@@ -114,31 +114,30 @@
 
           <select
             v-model="stockFilter"
-            aria-label="Filter by stock status"
+            :aria-label="$t('stockIn.allStockStatus')"
             class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
           >
-            <option value="all">All Stock Status</option>
-            <option value="in_stock">In Stock (&gt; 0)</option>
-            <option value="low_stock">Low / Partial Stock</option>
-            <option value="out_of_stock">Out of Stock (0)</option>
+            <option value="all">{{ $t('stockIn.allStockStatus') }}</option>
+            <option value="in_stock">{{ $t('stockIn.inStock') }}</option>
+            <option value="low_stock">{{ $t('stockIn.lowPartialStock') }}</option>
+            <option value="out_of_stock">{{ $t('stockIn.outOfStock') }}</option>
           </select>
 
           <select
             v-model="expiryFilter"
-            aria-label="Filter by expiry status"
+            :aria-label="$t('stockIn.allExpiryStatus')"
             class="rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-sm font-medium text-slate-700 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
           >
-            <option value="all">All Expiry Status</option>
-            <option value="fresh">Fresh</option>
-            <option value="expiring_soon">Expiring Soon (&le; 7d)</option>
-            <option value="expired">Expired</option>
-            <option value="none">No Expiry</option>
+            <option value="all">{{ $t('stockIn.allExpiryStatus') }}</option>
+            <option value="fresh">{{ $t('expiry.fresh') }}</option>
+            <option value="expiring_soon">{{ $t('stockIn.expiringSoonFilter') }}</option>
+            <option value="expired">{{ $t('expiry.expired') }}</option>
+            <option value="none">{{ $t('expiry.noExpiry') }}</option>
           </select>
         </div>
 
         <p class="text-xs font-medium text-slate-500">
-          Showing <span class="font-semibold text-slate-700">{{ filteredProducts.length }}</span> of
-          <span class="font-semibold text-slate-700">{{ products.length }}</span> products
+          {{ $t('stockIn.showingSummary', { shown: filteredProducts.length, total: products.length }) }}
         </p>
       </div>
 
@@ -147,22 +146,22 @@
         <table class="w-full border-collapse text-left text-sm">
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              <th class="w-12 px-3 py-3">ID</th>
-              <th class="px-3 py-3">Product</th>
-              <th class="px-3 py-3">Category</th>
-              <th class="px-3 py-3">Unit Type</th>
-              <th class="px-3 py-3">Max Options</th>
-              <th class="px-3 py-3">Current Stock</th>
-              <th class="px-3 py-3">Stock In Date</th>
-              <th class="px-3 py-3">Expired Date</th>
-              <th class="px-3 py-3 text-right">Action</th>
+              <th class="w-12 px-3 py-3">{{ $t('stockIn.colId') }}</th>
+              <th class="px-3 py-3">{{ $t('stockIn.colProduct') }}</th>
+              <th class="px-3 py-3">{{ $t('stockIn.colCategory') }}</th>
+              <th class="px-3 py-3">{{ $t('stockIn.colUnitType') }}</th>
+              <th class="px-3 py-3">{{ $t('stockIn.colMaxOptions') }}</th>
+              <th class="px-3 py-3">{{ $t('stockIn.colCurrentStock') }}</th>
+              <th class="px-3 py-3">{{ $t('stockIn.colStockInDate') }}</th>
+              <th class="px-3 py-3">{{ $t('stockIn.colExpiredDate') }}</th>
+              <th class="px-3 py-3 text-right">{{ $t('stockIn.colAction') }}</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-slate-100">
             <tr v-if="isPageLoading && products.length === 0">
               <td colspan="9" class="px-4 py-12 text-center text-sm text-slate-500">
-                Loading products...
+                {{ $t('products.loading') }}
               </td>
             </tr>
 
@@ -187,7 +186,7 @@
                     <div class="min-w-0">
                       <p class="truncate font-semibold text-slate-900">{{ item.name }}</p>
                       <p class="text-xs text-slate-500 tabular-nums">
-                        Base: {{ formatCurrency(discountedPrice(item.price, item.discount)) }}
+                        {{ $t('maxOptions.basePriceLabel', { price: formatCurrency(discountedPrice(item.price, item.discount)) }) }}
                         <span v-if="item.discount > 0" class="text-rose-500">(-{{ item.discount }}%)</span>
                       </p>
                     </div>
@@ -207,7 +206,7 @@
                   >
                     <span>{{ findUnitTypeById(item.unittype_id)?.name }}</span>
                     <span class="text-indigo-500 tabular-nums">
-                      ({{ findUnitTypeById(item.unittype_id)?.item }} {{ findUnitTypeById(item.unittype_id)?.item_name || (findUnitTypeById(item.unittype_id)?.item === 1 ? 'item' : 'items') }})
+                      ({{ findUnitTypeById(item.unittype_id)?.item }} {{ findUnitTypeById(item.unittype_id)?.item_name || $t('expiry.itemFallback') }})
                     </span>
                   </span>
                   <span v-else class="text-xs text-slate-400">—</span>
@@ -220,7 +219,7 @@
                     @click="toggleExpand(item.id)"
                   >
                     <span class="font-semibold tabular-nums">
-                      View Stock
+                      {{ $t('stockIn.viewStock') }}
                     </span>
                     <ChevronDown
                       class="h-3.5 w-3.5 text-slate-400 transition-transform duration-150"
@@ -241,7 +240,7 @@
                             : 'bg-emerald-50 text-emerald-700'
                       "
                     >
-                      {{ productSellableStock(item.id) }} in stock
+                      {{ $t('stockIn.inStockCount', { count: productSellableStock(item.id) }) }}
                     </span>
                     <span
                       v-if="(findUnitTypeById(item.unittype_id)?.item ?? 1) > 1"
@@ -253,7 +252,7 @@
                       v-if="productExpiredStock(item.id) > 0"
                       class="pl-1 text-[11px] font-semibold text-rose-600 tabular-nums"
                     >
-                      {{ productExpiredStock(item.id) }} expired
+                      {{ $t('stockIn.expiredCount', { count: productExpiredStock(item.id) }) }}
                     </span>
                   </div>
                 </td>
@@ -264,7 +263,7 @@
                       {{ formatDateShort(productLatestStockInDate(item.id)) }}
                     </span>
                     <span class="text-[11px] text-slate-400 tabular-nums">
-                      {{ productActiveBatchCount(item.id) }} active batch{{ productActiveBatchCount(item.id) === 1 ? '' : 'es' }}
+                      {{ $t('stockIn.activeBatchesCount', { count: productActiveBatchCount(item.id) }) }}
                     </span>
                   </div>
                   <span v-else class="text-xs text-slate-400">—</span>
@@ -286,7 +285,7 @@
                     v-else-if="productTotalStock(item.id) > 0"
                     class="inline-flex items-center rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500"
                   >
-                    No Expiry
+                    {{ $t('expiry.noExpiry') }}
                   </span>
                   <span v-else class="text-xs text-slate-400">—</span>
                 </td>
@@ -298,7 +297,7 @@
                     @click="openStockInModal(item)"
                   >
                     <PackagePlus class="h-3.5 w-3.5" />
-                    <span>Stock In</span>
+                    <span>{{ $t('stockIn.stockInBtn') }}</span>
                   </button>
                 </td>
               </tr>
@@ -313,15 +312,15 @@
                     <table class="w-full border-collapse text-left text-xs">
                       <thead class="border-b border-slate-200 bg-slate-50/90 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                         <tr>
-                          <th class="px-3 py-2.5">Option Combination</th>
-                          <th class="px-3 py-2.5">Batch</th>
-                          <th class="px-3 py-2.5">SKU</th>
-                          <th class="px-3 py-2.5">Price</th>
-                          <th class="px-3 py-2.5">Stock</th>
-                          <th class="px-3 py-2.5">Stock In Date</th>
-                          <th class="px-3 py-2.5">Expired Date</th>
-                          <th class="px-3 py-2.5">Status</th>
-                          <th class="px-3 py-2.5 text-right">Action</th>
+                          <th class="px-3 py-2.5">{{ $t('stockIn.colOptionCombination') }}</th>
+                          <th class="px-3 py-2.5">{{ $t('stockIn.colBatch') }}</th>
+                          <th class="px-3 py-2.5">{{ $t('stockIn.colSku') }}</th>
+                          <th class="px-3 py-2.5">{{ $t('stockIn.colPrice') }}</th>
+                          <th class="px-3 py-2.5">{{ $t('stockIn.colStock') }}</th>
+                          <th class="px-3 py-2.5">{{ $t('stockIn.colStockInDate') }}</th>
+                          <th class="px-3 py-2.5">{{ $t('stockIn.colExpiredDate') }}</th>
+                          <th class="px-3 py-2.5">{{ $t('common.status') }}</th>
+                          <th class="px-3 py-2.5 text-right">{{ $t('stockIn.colAction') }}</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-slate-100">
@@ -352,7 +351,7 @@
                               v-else
                               class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700"
                             >
-                              {{ row.maxOpt.label || 'Default' }}
+                              {{ row.maxOpt.label || $t('products.defaultLabel') }}
                             </span>
                           </td>
 
@@ -446,13 +445,13 @@
                               v-else-if="row.qtyRemaining > 0"
                               class="inline-flex rounded-full border border-slate-200 bg-slate-100 px-2 py-0.5 text-[10px] font-medium text-slate-500"
                             >
-                              No Expiry
+                              {{ $t('expiry.noExpiry') }}
                             </span>
                             <span
                               v-else
                               class="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 text-[10px] font-medium text-rose-600"
                             >
-                              Out of Stock
+                              {{ $t('stockIn.outOfStockBadge') }}
                             </span>
                           </td>
 
@@ -465,7 +464,7 @@
                                 @click="openEditBatchModal(item, row.maxOpt, row.batch)"
                               >
                                 <Pencil class="h-3 w-3" />
-                                <span>Update</span>
+                                <span>{{ $t('common.update') }}</span>
                               </button>
                               <button
                                 v-if="row.batch && row.batch.expiry_status === 'expired' && row.batch.qty_remaining > 0"
@@ -474,7 +473,7 @@
                                 class="inline-flex items-center rounded-md border border-rose-300 bg-rose-600 px-2 py-1 text-[11px] font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50"
                                 @click="handleWriteOffBatch(row.batch.id)"
                               >
-                                {{ writingOffBatchId === row.batch.id ? 'Writing off...' : 'Write Off' }}
+                                {{ writingOffBatchId === row.batch.id ? $t('stockIn.writingOff') : $t('stockIn.writeOff') }}
                               </button>
                               <button
                                 type="button"
@@ -482,7 +481,7 @@
                                 @click="openStockInModal(item, row.maxOpt.id)"
                               >
                                 <Plus class="h-3 w-3" />
-                                <span>Add</span>
+                                <span>{{ $t('common.add') }}</span>
                               </button>
                             </div>
                           </td>
@@ -495,7 +494,7 @@
                     v-else
                     class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-slate-200 bg-white px-4 py-3 text-xs text-slate-500"
                   >
-                    <span>No Product Max Option combinations generated yet for this product.</span>
+                    <span>{{ $t('stockIn.noCombosForProduct') }}</span>
                     <button
                       type="button"
                       class="rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:opacity-60"
@@ -504,10 +503,10 @@
                     >
                       {{
                         generatingProductId === item.id
-                          ? 'Generating...'
+                          ? $t('maxOptions.generating')
                           : item.option.length === 0
-                            ? 'Create Default Stock Item'
-                            : 'Generate Max Options'
+                            ? $t('stockIn.createDefaultStockItem')
+                            : $t('stockIn.generateMaxOptions')
                       }}
                     </button>
                   </div>
@@ -517,9 +516,9 @@
 
             <tr v-if="!isPageLoading && filteredProducts.length === 0">
               <td colspan="9" class="px-5 py-12 text-center">
-                <p class="text-sm font-medium text-slate-600">No products found</p>
+                <p class="text-sm font-medium text-slate-600">{{ $t('stockIn.emptyTitle') }}</p>
                 <p class="mt-1 text-xs text-slate-400">
-                  Adjust your filters or add products in the Product catalog first.
+                  {{ $t('stockIn.emptyDesc') }}
                 </p>
               </td>
             </tr>
@@ -555,14 +554,14 @@
             </div>
             <div>
               <h2 class="text-base font-semibold text-slate-900">
-                Stock In — {{ activeProduct.name }}
+                {{ $t('stockIn.modalTitle', { name: activeProduct.name }) }}
               </h2>
               <p class="text-xs text-slate-500">
                 {{ activeProduct.category_name }}
                 <span v-if="findUnitTypeById(activeProduct.unittype_id)">
                   · {{ findUnitTypeById(activeProduct.unittype_id)?.name }}
                 </span>
-                · Current Total Stock:
+                · {{ $t('stockIn.currentTotalStock') }}
                 <span class="font-semibold text-slate-800 tabular-nums">
                   {{ productTotalStock(activeProduct.id) }}
                 </span>
@@ -573,7 +572,7 @@
           <button
             type="button"
             class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close modal"
+            :aria-label="$t('common.close')"
             @click="closeStockInModal"
           >
             <X class="h-5 w-5" />
@@ -597,15 +596,15 @@
             <p class="text-sm font-medium text-slate-700">
               {{
                 generatingProductId === activeProduct.id
-                  ? `Preparing stock entry for "${activeProduct.name}"...`
-                  : `No Product Max Option entry exists for "${activeProduct.name}" yet.`
+                  ? $t('stockIn.preparingEntry', { name: activeProduct.name })
+                  : $t('stockIn.noEntryYet', { name: activeProduct.name })
               }}
             </p>
             <p class="text-xs text-slate-500">
               {{
                 activeProduct.option.length > 0
-                  ? 'Generate option combinations so you can add stock to each combination.'
-                  : 'Create a default stock entry for this product so you can add stock.'
+                  ? $t('stockIn.generateOptionsHint')
+                  : $t('stockIn.createDefaultHint')
               }}
             </p>
             <div class="flex justify-center gap-2 pt-1">
@@ -617,10 +616,10 @@
               >
                 {{
                   generatingProductId === activeProduct.id
-                    ? 'Generating...'
+                    ? $t('maxOptions.generating')
                     : activeProduct.option.length > 0
-                      ? 'Generate Max Options Now'
-                      : 'Create Default Stock Entry'
+                      ? $t('stockIn.generateNowBtn')
+                      : $t('stockIn.createDefaultEntryBtn')
                 }}
               </button>
             </div>
@@ -635,32 +634,32 @@
                   for="stock-in-unit-select"
                   class="mb-1.5 block text-xs font-semibold text-slate-700"
                 >
-                  Stock-In Unit (Box / Piece)
+                  {{ $t('stockIn.stockUnitSelectLabel') }}
                 </label>
                 <select
                   id="stock-in-unit-select"
                   v-model="selectedStockUnitKey"
                   class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                 >
-                  <option value="piece">Piece (1 item)</option>
+                  <option value="piece">{{ $t('stockIn.pieceOneItem') }}</option>
                   <option
                     v-for="unit in availableModalUnitTypes"
                     :key="unit.id"
                     :value="String(unit.id)"
                   >
-                    {{ unit.name }} ({{ unit.item }} {{ unit.item_name || (unit.item === 1 ? 'piece' : 'pieces') }})
+                    {{ unit.name }} ({{ unit.item }} {{ unit.item_name || $t('expiry.pieceFallback') }})
                   </option>
                 </select>
               </div>
 
               <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200/70 bg-white px-3 py-2 text-xs">
-                <span class="text-slate-500">Conversion:</span>
+                <span class="text-slate-500">{{ $t('stockIn.conversionLabel') }}</span>
                 <span class="font-semibold text-indigo-700 tabular-nums">
                   <template v-if="selectedItemsPerUnit > 1">
                     1 {{ selectedContainerLabel }} = {{ selectedItemsPerUnit }} {{ selectedItemLabel }}
                   </template>
                   <template v-else>
-                    1 {{ selectedItemLabel }} = 1 item
+                    {{ $t('stockIn.oneItemEqual', { label: selectedItemLabel }) }}
                   </template>
                 </span>
               </div>
@@ -669,7 +668,7 @@
             <!-- Quick Apply All -->
             <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
               <div class="text-xs text-slate-600">
-                Enter {{ selectedItemsPerUnit > 1 ? `${selectedContainerLabel} & ${selectedItemLabel}` : selectedItemLabel }} and batch dates, or apply to all:
+                {{ $t('stockIn.quickApplyHint', { unit: selectedItemsPerUnit > 1 ? `${selectedContainerLabel} & ${selectedItemLabel}` : selectedItemLabel }) }}
               </div>
               <div class="flex flex-wrap items-end gap-2.5">
                 <label v-if="selectedItemsPerUnit > 1" class="flex flex-col gap-1 text-[11px] text-slate-600">
@@ -680,7 +679,7 @@
                     min="0"
                     step="1"
                     placeholder="0"
-                    :aria-label="`${selectedContainerLabel} to apply to all`"
+                    :aria-label="selectedContainerLabel"
                     class="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
                   >
                 </label>
@@ -693,28 +692,28 @@
                     min="0"
                     step="1"
                     placeholder="0"
-                    :aria-label="`${selectedItemLabel} to apply to all`"
+                    :aria-label="selectedItemLabel"
                     class="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
                   >
                 </label>
 
                 <label class="flex flex-col gap-1 text-[11px] text-slate-600">
-                  <span class="font-medium">Stock In Date</span>
+                  <span class="font-medium">{{ $t('stockIn.colStockInDate') }}</span>
                   <input
                     v-model="applyAllStockInDate"
                     type="date"
-                    aria-label="Stock in date to apply to all"
+                    :aria-label="$t('stockIn.colStockInDate')"
                     class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
                   >
                 </label>
 
                 <label class="flex flex-col gap-1 text-[11px] text-slate-600">
-                  <span class="font-medium">Expired Date (opt.)</span>
+                  <span class="font-medium">{{ $t('stockIn.expiredDateOpt') }}</span>
                   <input
                     v-model="applyAllExpiredDate"
                     type="date"
                     :min="applyAllStockInDate || undefined"
-                    aria-label="Expired date to apply to all"
+                    :aria-label="$t('stockIn.colExpiredDate')"
                     class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
                   >
                 </label>
@@ -724,7 +723,7 @@
                   class="rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-50"
                   @click="applyQtyToAll"
                 >
-                  Apply to All
+                  {{ $t('stockIn.applyToAll') }}
                 </button>
               </div>
             </div>
@@ -733,15 +732,15 @@
               <table class="w-full border-collapse text-left text-xs">
                 <thead class="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th class="px-4 py-2.5">Max Option Combination</th>
-                    <th class="px-4 py-2.5">Current</th>
+                    <th class="px-4 py-2.5">{{ $t('stockIn.colOptionCombination') }}</th>
+                    <th class="px-4 py-2.5">{{ $t('stockIn.colCurrent') }}</th>
                     <th class="px-4 py-2.5">
-                      Add Qty ({{ selectedItemsPerUnit > 1 ? `${selectedContainerLabel} / ${selectedItemLabel}` : selectedItemLabel }})
+                      {{ $t('stockIn.colAddQty', { unit: selectedItemsPerUnit > 1 ? `${selectedContainerLabel} / ${selectedItemLabel}` : selectedItemLabel }) }}
                     </th>
-                    <th class="px-4 py-2.5">Stock In Date</th>
-                    <th class="px-4 py-2.5">Expired Date</th>
-                    <th class="px-4 py-2.5">Count Items</th>
-                    <th class="px-4 py-2.5 text-right">New Stock</th>
+                    <th class="px-4 py-2.5">{{ $t('stockIn.colStockInDate') }}</th>
+                    <th class="px-4 py-2.5">{{ $t('stockIn.colExpiredDate') }}</th>
+                    <th class="px-4 py-2.5">{{ $t('stockIn.colCountItems') }}</th>
+                    <th class="px-4 py-2.5 text-right">{{ $t('stockIn.colNewStock') }}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
@@ -769,7 +768,7 @@
                         v-else
                         class="inline-flex items-center rounded border border-slate-200 bg-slate-50 px-2 py-0.5 text-[11px] font-semibold text-slate-700"
                       >
-                        {{ maxOpt.label || 'Default' }}
+                        {{ maxOpt.label || $t('products.defaultLabel') }}
                       </span>
                       <p v-if="maxOpt.sku" class="mt-1 font-mono text-[10px] text-slate-400">
                         SKU: {{ maxOpt.sku }}
@@ -795,7 +794,7 @@
                           v-if="maxOpt.expired_stock > 0"
                           class="text-[10px] font-medium text-rose-600 tabular-nums"
                         >
-                          +{{ maxOpt.expired_stock }} expired
+                          +{{ $t('stockIn.expiredCount', { count: maxOpt.expired_stock }) }}
                         </span>
                       </div>
                     </td>
@@ -811,7 +810,7 @@
                             type="number"
                             min="0"
                             step="1"
-                            :aria-label="`Add ${selectedContainerLabel} for ${maxOpt.label}`"
+                            :aria-label="selectedContainerLabel"
                             class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900 tabular-nums focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
                           >
                         </div>
@@ -825,7 +824,7 @@
                             type="number"
                             min="0"
                             step="1"
-                            :aria-label="`Add ${selectedItemLabel} for ${maxOpt.label}`"
+                            :aria-label="selectedItemLabel"
                             class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900 tabular-nums focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
                           >
                         </div>
@@ -836,7 +835,7 @@
                       <input
                         v-model="stockInDateById[maxOpt.id]"
                         type="date"
-                        :aria-label="`Stock in date for ${maxOpt.label}`"
+                        :aria-label="$t('stockIn.colStockInDate')"
                         class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-emerald-600 focus:outline-none focus:ring-2 focus:ring-emerald-600/15"
                       >
                     </td>
@@ -847,7 +846,7 @@
                           v-model="expiredDateById[maxOpt.id]"
                           type="date"
                           :min="stockInDateById[maxOpt.id] || undefined"
-                          :aria-label="`Expired date for ${maxOpt.label}`"
+                          :aria-label="$t('stockIn.colExpiredDate')"
                           class="rounded-lg border px-2 py-1.5 text-xs text-slate-900 focus:outline-none focus:ring-2"
                           :class="
                             isRowDateRangeInvalid(maxOpt.id)
@@ -859,7 +858,7 @@
                           v-if="isRowDateRangeInvalid(maxOpt.id)"
                           class="text-[10px] font-medium text-rose-600"
                         >
-                          Must be &ge; Stock In date
+                          {{ $t('stockIn.dateMustBeAfter') }}
                         </span>
                         <span
                           v-else-if="rowExpiryPreview(maxOpt.id)"
@@ -880,7 +879,7 @@
                             : 'bg-slate-100 text-slate-400'
                         "
                       >
-                        +{{ rowAddItems(maxOpt.id) }} {{ rowAddItems(maxOpt.id) === 1 ? 'item' : 'items' }}
+                        {{ $t('stockIn.plusItems', { count: rowAddItems(maxOpt.id) }) }}
                       </span>
                     </td>
 
@@ -921,13 +920,12 @@
                   <span class="font-bold text-slate-900 tabular-nums">+{{ totalAddingLooseItems }}</span>
                 </span>
                 <span>
-                  Count Items:
-                  <span class="font-bold text-emerald-700 tabular-nums">+{{ totalAddingQty }}</span>
-                  item{{ totalAddingQty === 1 ? '' : 's' }}
+                  {{ $t('stockIn.countItemsSummary') }}
+                  <span class="font-bold text-emerald-700 tabular-nums">{{ $t('stockIn.plusItems', { count: totalAddingQty }) }}</span>
                 </span>
               </div>
               <span class="text-slate-600">
-                Updated Product Stock:
+                {{ $t('stockIn.updatedProductStock') }}
                 <span class="font-bold text-slate-900 tabular-nums">
                   {{ productTotalStock(activeProduct.id) + totalAddingQty }}
                 </span>
@@ -942,7 +940,7 @@
               class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
               @click="closeStockInModal"
             >
-              Cancel
+              {{ $t('common.cancel') }}
             </button>
             <button
               v-if="activeMaxOptions.length > 0"
@@ -951,12 +949,13 @@
               class="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <PackagePlus class="h-4 w-4" />
-              <span>{{ isSaving ? 'Saving Stock...' : 'Confirm Stock In' }}</span>
+              <span>{{ isSaving ? $t('stockIn.savingStock') : $t('stockIn.confirmStockIn') }}</span>
             </button>
           </div>
         </form>
       </div>
     </div>
+
     <!-- Update Stock Batch Modal -->
     <div
       v-if="isEditBatchModalOpen && editingBatch && editingBatchProduct && editingBatchOption"
@@ -967,16 +966,16 @@
         <div class="flex items-center justify-between border-b border-slate-200 px-6 py-4">
           <div>
             <h2 class="text-base font-semibold text-slate-900">
-              Update Stock Batch #{{ editingBatch.id }}
+              {{ $t('stockIn.updateBatchTitle', { id: editingBatch.id }) }}
             </h2>
             <p class="mt-0.5 text-xs text-slate-500">
-              {{ editingBatchProduct.name }} · {{ editingBatchOption.label || 'Default' }}
+              {{ editingBatchProduct.name }} · {{ editingBatchOption.label || $t('products.defaultLabel') }}
             </p>
           </div>
           <button
             type="button"
             class="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close update batch modal"
+            :aria-label="$t('common.close')"
             @click="closeEditBatchModal"
           >
             <X class="h-5 w-5" />
@@ -995,9 +994,9 @@
           <!-- Remaining Qty -->
           <div class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-4">
             <div class="flex items-center justify-between text-xs">
-              <span class="font-semibold text-slate-700">Remaining Stock Quantity</span>
+              <span class="font-semibold text-slate-700">{{ $t('stockIn.remainingQtyHeading') }}</span>
               <span class="text-slate-500 tabular-nums">
-                Current: <strong class="text-slate-800">{{ editingBatch.qty_remaining }}</strong>
+                {{ $t('stockIn.currentLabel') }} <strong class="text-slate-800">{{ editingBatch.qty_remaining }}</strong>
               </span>
             </div>
 
@@ -1039,8 +1038,8 @@
 
             <div class="flex items-center justify-between border-t border-slate-200 pt-2 text-xs">
               <span class="text-slate-500">
-                New Batch Remaining:
-                <strong class="text-indigo-700 tabular-nums">{{ editBatchTotalItems }} item(s)</strong>
+                {{ $t('stockIn.newBatchRemaining') }}
+                <strong class="text-indigo-700 tabular-nums">{{ $t('stockIn.itemsCountLabel', { count: editBatchTotalItems }) }}</strong>
               </span>
               <span
                 class="font-semibold tabular-nums"
@@ -1065,7 +1064,7 @@
           <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
               <label for="edit-batch-in-date" class="mb-1 block text-xs font-semibold text-slate-700">
-                Stock In Date
+                {{ $t('stockIn.colStockInDate') }}
               </label>
               <input
                 id="edit-batch-in-date"
@@ -1079,7 +1078,7 @@
             <div>
               <div class="mb-1 flex items-center justify-between">
                 <label for="edit-batch-exp-date" class="text-xs font-semibold text-slate-700">
-                  Expired Date
+                  {{ $t('stockIn.colExpiredDate') }}
                 </label>
                 <button
                   v-if="editBatchForm.expired_date"
@@ -1087,7 +1086,7 @@
                   class="text-[11px] font-semibold text-slate-500 hover:text-slate-700"
                   @click="editBatchForm.expired_date = ''"
                 >
-                  Clear
+                  {{ $t('common.clear') }}
                 </button>
               </div>
               <input
@@ -1103,7 +1102,7 @@
                 "
               >
               <p v-if="isEditBatchDateInvalid" class="mt-1 text-[11px] font-medium text-rose-600">
-                Expired date must be on or after Stock In date.
+                {{ $t('stockIn.dateInvalidMsg') }}
               </p>
             </div>
           </div>
@@ -1111,14 +1110,14 @@
           <!-- Note -->
           <div>
             <label for="edit-batch-note" class="mb-1 block text-xs font-semibold text-slate-700">
-              Note <span class="font-normal text-slate-400">(Optional)</span>
+              {{ $t('stockIn.noteLabel') }} <span class="font-normal text-slate-400">({{ $t('common.optional') }})</span>
             </label>
             <input
               id="edit-batch-note"
               v-model.trim="editBatchForm.note"
               type="text"
               maxlength="255"
-              placeholder="e.g. Supplier delivery, recount adjustment..."
+              :placeholder="$t('stockIn.notePlaceholder')"
               class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
             >
           </div>
@@ -1129,7 +1128,7 @@
               class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
               @click="closeEditBatchModal"
             >
-              Cancel
+              {{ $t('common.cancel') }}
             </button>
             <button
               type="submit"
@@ -1137,7 +1136,7 @@
               class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Pencil class="h-3.5 w-3.5" />
-              <span>{{ isSavingBatch ? 'Updating...' : 'Save Batch Update' }}</span>
+              <span>{{ isSavingBatch ? $t('common.updating') : $t('stockIn.saveBatchUpdate') }}</span>
             </button>
           </div>
         </form>
@@ -1174,8 +1173,10 @@ definePageMeta({
   title: 'Stock In',
 })
 
+const { t } = useI18n()
+
 useHead({
-  title: 'Stock In | Ads Management',
+  title: computed(() => t('stockIn.headTitle')),
 })
 
 const { products, isLoading: productsLoading, fetchProducts } = useProducts()
@@ -1219,13 +1220,13 @@ async function loadAllData() {
       fetchUnitTypes(),
     ])
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to load products and stock data.')
+    pageError.value = extractApiError(err, t('stockIn.loadFailed'))
   }
 }
 
 onMounted(loadAllData)
 
-// Group max options by product_id (falling back to product.max_options if needed)
+// Group max options by product_id
 const maxOptionsByProduct = computed(() => {
   const map = new Map<number, ProductMaxOptionDTO[]>()
   for (const row of maxOptions.value) {
@@ -1313,7 +1314,7 @@ function formatStockCompact(
   const perUnit = Number(unitType?.item ?? 1)
   if (!unitType || perUnit <= 1) return `${totalItems}`
   const { units, items } = splitBaseUnits(totalItems, Math.floor(perUnit))
-  const itemLabel = unitType.item_name || 'item'
+  const itemLabel = unitType.item_name || t('expiry.itemFallback')
   const parts: string[] = []
   if (units > 0) parts.push(`${units} ${unitType.name}`)
   if (items > 0) parts.push(`${items} ${itemLabel}`)
@@ -1344,7 +1345,7 @@ function flattenedStockRows(productId: number): FlattenedStockRow[] {
         key: `opt-${maxOpt.id}-batch-${batch.id}`,
         maxOpt,
         batch,
-        batchLabel: `Batch #${idx + 1}`,
+        batchLabel: t('stockIn.batchNumber', { num: idx + 1 }),
         qtyRemaining: batch.qty_remaining,
         stockInDate: batch.stock_in_date,
         expiredDate: batch.expired_date,
@@ -1358,7 +1359,7 @@ function flattenedStockRows(productId: number): FlattenedStockRow[] {
         key: `opt-${maxOpt.id}-opening`,
         maxOpt,
         batch: null,
-        batchLabel: batches.length > 0 ? 'Opening' : unbatchedQty > 0 ? 'Opening' : '—',
+        batchLabel: batches.length > 0 || unbatchedQty > 0 ? t('stockIn.openingBatch') : '—',
         qtyRemaining: unbatchedQty,
         stockInDate: null,
         expiredDate: null,
@@ -1490,9 +1491,9 @@ async function handleGenerateForProduct(productId: number) {
         expiredDateById[row.id] = applyAllExpiredDate.value || ''
       }
     }
-    pageSuccess.value = `Generated ${result.created_count} combination(s).`
+    pageSuccess.value = t('maxOptions.generatedSuccess', { created: result.created_count })
   } catch (err: unknown) {
-    const msg = extractApiError(err, 'Failed to generate max options.')
+    const msg = extractApiError(err, t('maxOptions.generateFailed'))
     if (isStockInModalOpen.value) {
       modalError.value = msg
     } else {
@@ -1510,9 +1511,9 @@ async function handleWriteOffBatch(batchId: number) {
   try {
     await writeOffBatch(batchId)
     await fetchProducts()
-    pageSuccess.value = 'Expired stock batch written off and removed from sellable inventory.'
+    pageSuccess.value = t('stockIn.writeOffSuccess')
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to write off expired batch.')
+    pageError.value = extractApiError(err, t('stockIn.writeOffFailed'))
   } finally {
     writingOffBatchId.value = null
   }
@@ -1558,10 +1559,12 @@ const selectedItemsPerUnit = computed(() => {
   return perUnit > 1 ? Math.floor(perUnit) : 1
 })
 
-const selectedContainerLabel = computed(() => selectedStockUnit.value?.name || 'box')
+const selectedContainerLabel = computed(
+  () => selectedStockUnit.value?.name || t('expiry.boxFallback'),
+)
 
 const selectedItemLabel = computed(
-  () => selectedStockUnit.value?.item_name || (selectedItemsPerUnit.value === 1 ? 'piece' : 'pieces'),
+  () => selectedStockUnit.value?.item_name || t('expiry.pieceFallback'),
 )
 
 function nonNegativeInt(value: unknown): number {
@@ -1623,15 +1626,24 @@ function rowExpiryPreview(maxOptionId: number): { label: string; textClass: stri
       86_400_000,
   )
   if (diffDays < 0) {
-    return { label: `Already expired (${Math.abs(diffDays)}d ago)`, textClass: 'text-rose-600' }
+    return {
+      label: t('stockIn.alreadyExpiredPreview', { days: Math.abs(diffDays) }),
+      textClass: 'text-rose-600',
+    }
   }
   if (diffDays <= 7) {
     return {
-      label: diffDays === 0 ? 'Expires today' : `Expiring soon (${diffDays}d)`,
+      label:
+        diffDays === 0
+          ? t('expiry.expiresToday')
+          : t('stockIn.expiringSoonPreview', { days: diffDays }),
       textClass: 'text-amber-600',
     }
   }
-  return { label: `Fresh (${diffDays}d shelf life)`, textClass: 'text-emerald-600' }
+  return {
+    label: t('stockIn.freshShelfLifePreview', { days: diffDays }),
+    textClass: 'text-emerald-600',
+  }
 }
 
 async function openStockInModal(product: ProductDTO, focusMaxOptionId?: number) {
@@ -1693,7 +1705,7 @@ async function submitStockIn() {
     .filter((entry) => entry.addQty > 0)
 
   if (updates.length === 0) {
-    modalError.value = 'Enter a quantity greater than 0 for at least one combination.'
+    modalError.value = t('stockIn.errEnterQty')
     return
   }
 
@@ -1701,7 +1713,9 @@ async function submitStockIn() {
     (entry) => entry.expiredDate && entry.expiredDate < entry.stockInDate,
   )
   if (invalidEntry) {
-    modalError.value = `Expired date cannot be earlier than Stock In date for "${invalidEntry.opt.label || 'Default'}".`
+    modalError.value = t('stockIn.errDateOrder', {
+      label: invalidEntry.opt.label || t('products.defaultLabel'),
+    })
     return
   }
 
@@ -1720,9 +1734,13 @@ async function submitStockIn() {
     const addedUnits = updates.reduce((sum, entry) => sum + entry.addQty, 0)
     const productName = activeProduct.value.name
     closeStockInModal()
-    pageSuccess.value = `Stock In complete: added +${addedUnits} item(s) across ${updates.length} combination(s) for "${productName}".`
+    pageSuccess.value = t('stockIn.stockInSuccess', {
+      added: addedUnits,
+      combos: updates.length,
+      name: productName,
+    })
   } catch (err: unknown) {
-    modalError.value = extractApiError(err, 'Failed to record Stock In batch.')
+    modalError.value = extractApiError(err, t('stockIn.stockInFailed'))
   } finally {
     isSaving.value = false
   }
@@ -1750,11 +1768,11 @@ const editBatchItemsPerUnit = computed(() => {
   const perUnit = Number(editBatchUnitType.value?.item ?? 1)
   return perUnit > 1 ? Math.floor(perUnit) : 1
 })
-const editBatchContainerLabel = computed(() => editBatchUnitType.value?.name || 'box')
+const editBatchContainerLabel = computed(
+  () => editBatchUnitType.value?.name || t('expiry.boxFallback'),
+)
 const editBatchItemLabel = computed(
-  () =>
-    editBatchUnitType.value?.item_name ||
-    (editBatchItemsPerUnit.value === 1 ? 'piece' : 'pieces'),
+  () => editBatchUnitType.value?.item_name || t('expiry.pieceFallback'),
 )
 
 const editBatchTotalItems = computed(() =>
@@ -1807,11 +1825,11 @@ function closeEditBatchModal() {
 async function submitEditBatch() {
   if (!editingBatch.value) return
   if (!editBatchForm.stock_in_date) {
-    editBatchError.value = 'Stock In date is required.'
+    editBatchError.value = t('stockIn.errStockInDateReq')
     return
   }
   if (isEditBatchDateInvalid.value) {
-    editBatchError.value = 'Expired date cannot be earlier than Stock In date.'
+    editBatchError.value = t('stockIn.dateInvalidMsg')
     return
   }
 
@@ -1827,9 +1845,9 @@ async function submitEditBatch() {
     await fetchProducts()
     const batchId = editingBatch.value.id
     closeEditBatchModal()
-    pageSuccess.value = `Updated Stock Batch #${batchId}.`
+    pageSuccess.value = t('stockIn.batchUpdatedSuccess', { id: batchId })
   } catch (err: unknown) {
-    editBatchError.value = extractApiError(err, 'Failed to update stock batch.')
+    editBatchError.value = extractApiError(err, t('stockIn.batchUpdateFailed'))
   } finally {
     isSavingBatch.value = false
   }

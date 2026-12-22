@@ -277,14 +277,16 @@ export function getLocalTodayDateString(now: Date = new Date()): string {
 }
 
 /**
- * Formats a YYYY-MM-DD date string for display (e.g. "Dec 20, 2026").
+ * Formats a YYYY-MM-DD date string for display localized to current language.
  */
 export function formatDateShort(dateStr: string | null | undefined): string {
   if (!dateStr) return '—'
   const parts = dateStr.slice(0, 10).split('-').map(Number)
   if (parts.length !== 3 || parts.some((n) => !Number.isFinite(n))) return dateStr
   const parsed = new Date(parts[0]!, parts[1]! - 1, parts[2]!)
-  return parsed.toLocaleDateString('en-US', {
+  const i18n = tryUseNuxtApp()?.$i18n as { locale?: { value?: string } } | undefined
+  const activeLocale = i18n?.locale?.value === 'en' ? 'en-US' : 'km-KH'
+  return parsed.toLocaleDateString(activeLocale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -292,34 +294,53 @@ export function formatDateShort(dateStr: string | null | undefined): string {
 }
 
 /**
- * Returns a human-readable countdown label and badge style class for an expiry status.
+ * Returns a localized countdown label and badge style class for an expiry status.
  */
 export function getExpiryBadgeInfo(
   status: ExpiryStatus,
   daysUntilExpiry: number | null,
 ): { label: string; badgeClass: string } {
+  const i18n = tryUseNuxtApp()?.$i18n as
+    | {
+        locale?: { value?: string }
+        t?: (key: string, params?: Record<string, unknown>) => string
+      }
+    | undefined
+  void i18n?.locale?.value
+  const tr = (key: string, fallback: string, params?: Record<string, unknown>) =>
+    i18n?.t ? i18n.t(key, params ?? {}) : fallback
+
   if (status === 'expired') {
     const overdue = Math.abs(daysUntilExpiry ?? 0)
     return {
-      label: overdue === 0 ? 'Expired' : `Expired (${overdue}d ago)`,
+      label:
+        overdue === 0
+          ? tr('expiry.expired', 'Expired')
+          : tr('expiry.expiredAgo', `Expired (${overdue}d ago)`, { days: overdue }),
       badgeClass: 'bg-rose-50 text-rose-700 border-rose-200',
     }
   }
   if (status === 'expiring_soon') {
     const days = daysUntilExpiry ?? 0
     return {
-      label: days === 0 ? 'Expires today' : `Expiring (${days}d left)`,
+      label:
+        days === 0
+          ? tr('expiry.expiresToday', 'Expires today')
+          : tr('expiry.expiringLeft', `Expiring (${days}d left)`, { days }),
       badgeClass: 'bg-amber-50 text-amber-700 border-amber-200',
     }
   }
   if (status === 'fresh') {
     return {
-      label: daysUntilExpiry !== null ? `Fresh (${daysUntilExpiry}d left)` : 'Fresh',
+      label:
+        daysUntilExpiry !== null
+          ? tr('expiry.freshLeft', `Fresh (${daysUntilExpiry}d left)`, { days: daysUntilExpiry })
+          : tr('expiry.fresh', 'Fresh'),
       badgeClass: 'bg-emerald-50 text-emerald-700 border-emerald-200',
     }
   }
   return {
-    label: 'No Expiry',
+    label: tr('expiry.noExpiry', 'No Expiry'),
     badgeClass: 'bg-slate-100 text-slate-500 border-slate-200',
   }
 }

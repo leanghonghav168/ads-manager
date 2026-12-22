@@ -20,7 +20,7 @@
 
           <div class="min-w-0 flex-1">
             <h3 id="confirm-modal-title" class="text-base font-bold text-slate-900">
-              {{ title }}
+              {{ resolvedTitle }}
             </h3>
             <p id="confirm-modal-desc" class="mt-1.5 text-sm leading-relaxed text-slate-500">
               {{ message }}
@@ -30,7 +30,7 @@
           <button
             type="button"
             class="rounded-lg p-1 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close confirmation"
+            :aria-label="$t('confirm.closeAria')"
             @click="emit('cancel')"
           >
             <X class="h-4 w-4" />
@@ -43,7 +43,7 @@
             class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
             @click="emit('cancel')"
           >
-            {{ cancelText }}
+            {{ resolvedCancelText }}
           </button>
           <button
             type="button"
@@ -55,7 +55,7 @@
             "
             @click="emit('confirm')"
           >
-            {{ confirmText }}
+            {{ resolvedConfirmText }}
           </button>
         </div>
       </div>
@@ -66,7 +66,7 @@
 <script setup lang="ts">
 import { AlertTriangle, X } from '@lucide/vue'
 
-withDefaults(
+const props = withDefaults(
   defineProps<{
     open: boolean
     title?: string
@@ -76,9 +76,9 @@ withDefaults(
     variant?: 'danger' | 'primary'
   }>(),
   {
-    title: 'Confirm Action',
-    confirmText: 'Confirm',
-    cancelText: 'Cancel',
+    title: '',
+    confirmText: '',
+    cancelText: '',
     variant: 'danger',
   },
 )
@@ -87,4 +87,10 @@ const emit = defineEmits<{
   confirm: []
   cancel: []
 }>()
+
+const { t } = useI18n()
+
+const resolvedTitle = computed(() => props.title || t('confirm.defaultTitle'))
+const resolvedConfirmText = computed(() => props.confirmText || t('common.confirm'))
+const resolvedCancelText = computed(() => props.cancelText || t('common.cancel'))
 </script>

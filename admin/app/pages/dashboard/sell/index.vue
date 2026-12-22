@@ -3,9 +3,9 @@
     <!-- Header -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Sell / POS</h1>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">{{ $t('pos.title') }}</h1>
         <p class="mt-1 text-sm text-slate-500">
-          Click any product card to view details, select options, and add to cart.
+          {{ $t('pos.subtitle') }}
         </p>
       </div>
 
@@ -16,7 +16,7 @@
           @click="openScannerModal"
         >
           <ScanBarcode class="h-4 w-4" />
-          <span>Scan Barcode</span>
+          <span>{{ $t('pos.scanBarcode') }}</span>
         </button>
 
         <button
@@ -26,7 +26,7 @@
           @click="isHistoryOpen = true"
         >
           <ReceiptText class="h-4 w-4 text-indigo-600" />
-          <span>Recent Sales ({{ orders.length }})</span>
+          <span>{{ $t('pos.recentSales', { count: orders.length }) }}</span>
         </button>
 
         <button
@@ -36,7 +36,7 @@
           @click="loadCatalog"
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isPageLoading }" />
-          <span>Refresh</span>
+          <span>{{ $t('common.refresh') }}</span>
         </button>
       </div>
     </div>
@@ -49,215 +49,215 @@
     >
       <span>{{ pageError }}</span>
       <button type="button" class="text-xs font-semibold underline" @click="pageError = ''">
-        Dismiss
+        {{ $t('stockIn.dismiss') }}
       </button>
     </div>
 
-    <!-- Full-Screen Product Cards Catalog (never resizes when cart opens/closes) -->
+    <!-- Full-Screen Product Cards Catalog -->
     <section class="w-full space-y-4">
-        <!-- Search & Filters -->
-        <div class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-            <div class="flex flex-1 items-center gap-2">
-              <div class="relative flex-1">
-                <Search class="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
-                <input
-                  v-model.trim="searchQuery"
-                  type="search"
-                  placeholder="Search products, barcode, SKU, or option..."
-                  aria-label="Search products to sell"
-                  class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
-                  @keydown.enter.prevent="onSearchEnter"
-                >
-              </div>
-
-              <button
-                type="button"
-                class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
-                title="Scan barcode"
-                @click="openScannerModal"
+      <!-- Search & Filters -->
+      <div class="space-y-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div class="flex flex-1 items-center gap-2">
+            <div class="relative flex-1">
+              <Search class="pointer-events-none absolute top-2.5 left-3 h-4 w-4 text-slate-400" />
+              <input
+                v-model.trim="searchQuery"
+                type="search"
+                :placeholder="$t('pos.searchPlaceholder')"
+                :aria-label="$t('pos.searchAria')"
+                class="w-full rounded-lg border border-slate-200 bg-slate-50 py-2 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-indigo-600 focus:bg-white focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+                @keydown.enter.prevent="onSearchEnter"
               >
-                <ScanBarcode class="h-4 w-4" />
-                <span class="hidden sm:inline">Scan</span>
-              </button>
             </div>
 
-            <div class="flex items-center gap-2">
-              <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
-                <input
-                  v-model="inStockOnly"
-                  type="checkbox"
-                  class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
-                >
-                <span>In Stock Only</span>
-              </label>
-
-              <span class="text-xs font-medium text-slate-500 whitespace-nowrap">
-                {{ filteredProducts.length }} product{{ filteredProducts.length === 1 ? '' : 's' }}
-              </span>
-            </div>
+            <button
+              type="button"
+              class="inline-flex shrink-0 items-center gap-1.5 rounded-lg border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-semibold text-indigo-700 transition hover:bg-indigo-100"
+              :title="$t('pos.scanBarcode')"
+              @click="openScannerModal"
+            >
+              <ScanBarcode class="h-4 w-4" />
+              <span class="hidden sm:inline">{{ $t('pos.scanShort') }}</span>
+            </button>
           </div>
 
-          <!-- Category Filter Pills -->
-          <div class="flex flex-wrap items-center gap-1.5">
-            <button
-              type="button"
-              class="rounded-full border px-3 py-1 text-xs font-semibold transition"
-              :class="
-                selectedCategory === 'all'
-                  ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-              "
-              @click="selectedCategory = 'all'"
-            >
-              All Categories
-            </button>
+          <div class="flex items-center gap-2">
+            <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
+              <input
+                v-model="inStockOnly"
+                type="checkbox"
+                class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
+              >
+              <span>{{ $t('pos.inStockOnly') }}</span>
+            </label>
 
-            <button
-              v-for="cat in categories"
-              :key="cat.id"
-              type="button"
-              class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition"
-              :class="
-                selectedCategory === cat.id
-                  ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
-                  : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
-              "
-              @click="selectedCategory = cat.id"
-            >
-              <span>{{ cat.name }}</span>
-            </button>
+            <span class="text-xs font-medium text-slate-500 whitespace-nowrap">
+              {{ $t('pos.productsCount', { count: filteredProducts.length }) }}
+            </span>
           </div>
         </div>
 
-        <!-- Loading Skeleton / Empty -->
-        <div
-          v-if="isPageLoading && products.length === 0"
-          class="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center text-sm text-slate-500 shadow-xs"
-        >
-          Loading products...
-        </div>
-
-        <div
-          v-else-if="filteredProducts.length === 0"
-          class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center shadow-xs"
-        >
-          <Package class="mx-auto h-9 w-9 text-slate-300" />
-          <p class="mt-3 text-sm font-semibold text-slate-700">No matching products found</p>
-          <p class="mt-1 text-xs text-slate-400">
-            Try clearing filters or make sure products are On Sell and stocked in Stock In.
-          </p>
-        </div>
-
-        <!-- Product Card Grid -->
-        <div v-else class="grid grid-cols-3 gap-2.5 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
-          <article
-            v-for="product in filteredProducts"
-            :key="product.id"
-            role="button"
-            tabindex="0"
-            class="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-600/25"
-            @click="openProductModal(product)"
-            @keydown.enter.prevent="openProductModal(product)"
-            @keydown.space.prevent="openProductModal(product)"
+        <!-- Category Filter Pills -->
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            class="rounded-full border px-3 py-1 text-xs font-semibold transition"
+            :class="
+              selectedCategory === 'all'
+                ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
+                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+            "
+            @click="selectedCategory = 'all'"
           >
-            <!-- Product Image Header -->
-            <div class="relative aspect-square w-full overflow-hidden bg-slate-100">
-              <img
-                v-if="product.image && !brokenImages[product.id]"
-                :src="product.image"
-                :alt="product.name"
-                class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-                @error="brokenImages[product.id] = true"
-              >
-              <div v-else class="flex h-full w-full items-center justify-center text-slate-400">
-                <ImageOff class="h-6 w-6" />
-              </div>
+            {{ $t('products.allCategories') }}
+          </button>
 
-              <!-- Badges -->
-              <span
-                v-if="product.discount > 0"
-                class="absolute top-1.5 left-1.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-xs"
-              >
-                -{{ product.discount }}%
-              </span>
+          <button
+            v-for="cat in categories"
+            :key="cat.id"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold transition"
+            :class="
+              selectedCategory === cat.id
+                ? 'border-indigo-600 bg-indigo-600 text-white shadow-xs'
+                : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+            "
+            @click="selectedCategory = cat.id"
+          >
+            <span>{{ cat.name }}</span>
+          </button>
+        </div>
+      </div>
 
-              <span
-                class="absolute top-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold shadow-xs backdrop-blur-xs"
-                :class="
-                  productTotalSellableStock(product.id) > 0
-                    ? 'bg-emerald-500/90 text-white'
-                    : productTotalExpiredStock(product.id) > 0
-                      ? 'bg-rose-600/90 text-white'
-                      : 'bg-slate-900/75 text-slate-100'
-                "
-              >
-                {{
-                  productTotalSellableStock(product.id) > 0
-                    ? `${productTotalSellableStock(product.id)} left`
-                    : productTotalExpiredStock(product.id) > 0
-                      ? 'Expired'
-                      : 'Out'
-                }}
-              </span>
+      <!-- Loading Skeleton / Empty -->
+      <div
+        v-if="isPageLoading && products.length === 0"
+        class="rounded-2xl border border-slate-200 bg-white px-6 py-16 text-center text-sm text-slate-500 shadow-xs"
+      >
+        {{ $t('products.loading') }}
+      </div>
 
-              <span
-                v-if="cartQtyForProduct(product.id) > 0"
-                class="absolute right-1.5 bottom-1.5 rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-xs tabular-nums"
-              >
-                In cart: {{ cartQtyForProduct(product.id) }}
-              </span>
+      <div
+        v-else-if="filteredProducts.length === 0"
+        class="rounded-2xl border border-dashed border-slate-300 bg-white px-6 py-14 text-center shadow-xs"
+      >
+        <Package class="mx-auto h-9 w-9 text-slate-300" />
+        <p class="mt-3 text-sm font-semibold text-slate-700">{{ $t('pos.emptyTitle') }}</p>
+        <p class="mt-1 text-xs text-slate-400">
+          {{ $t('pos.emptyDesc') }}
+        </p>
+      </div>
+
+      <!-- Product Card Grid -->
+      <div v-else class="grid grid-cols-3 gap-2.5 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8">
+        <article
+          v-for="product in filteredProducts"
+          :key="product.id"
+          role="button"
+          tabindex="0"
+          class="group flex cursor-pointer flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs transition hover:-translate-y-0.5 hover:border-indigo-300 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-indigo-600/25"
+          @click="openProductModal(product)"
+          @keydown.enter.prevent="openProductModal(product)"
+          @keydown.space.prevent="openProductModal(product)"
+        >
+          <!-- Product Image Header -->
+          <div class="relative aspect-square w-full overflow-hidden bg-slate-100">
+            <img
+              v-if="product.image && !brokenImages[product.id]"
+              :src="product.image"
+              :alt="product.name"
+              class="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+              @error="brokenImages[product.id] = true"
+            >
+            <div v-else class="flex h-full w-full items-center justify-center text-slate-400">
+              <ImageOff class="h-6 w-6" />
             </div>
 
-            <!-- Card Content -->
-            <div class="flex flex-1 flex-col justify-between gap-2 p-2.5">
-              <div class="space-y-1.5">
-                <div class="flex flex-wrap items-center gap-1">
-                  <span class="truncate rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
-                    {{ product.category_name }}
-                  </span>
-                  <span
-                    v-if="findUnitTypeById(product.unittype_id)"
-                    class="truncate rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700"
-                  >
-                    {{ findUnitTypeById(product.unittype_id)?.name }} ({{ findUnitTypeById(product.unittype_id)?.item }})
-                  </span>
-                </div>
+            <!-- Badges -->
+            <span
+              v-if="product.discount > 0"
+              class="absolute top-1.5 left-1.5 rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-xs"
+            >
+              -{{ product.discount }}%
+            </span>
 
-                <h2 class="line-clamp-1 text-xs font-bold text-slate-900" :title="product.name">
-                  {{ product.name }}
-                </h2>
+            <span
+              class="absolute top-1.5 right-1.5 rounded-full px-1.5 py-0.5 text-[10px] font-semibold shadow-xs backdrop-blur-xs"
+              :class="
+                productTotalSellableStock(product.id) > 0
+                  ? 'bg-emerald-500/90 text-white'
+                  : productTotalExpiredStock(product.id) > 0
+                    ? 'bg-rose-600/90 text-white'
+                    : 'bg-slate-900/75 text-slate-100'
+              "
+            >
+              {{
+                productTotalSellableStock(product.id) > 0
+                  ? $t('pos.leftInStock', { count: productTotalSellableStock(product.id) })
+                  : productTotalExpiredStock(product.id) > 0
+                    ? $t('expiry.expired')
+                    : $t('pos.outShort')
+              }}
+            </span>
 
-                <!-- Expiry Alert Pill (when Expiring Soon or Expired) -->
-                <div v-if="productCardExpiryAlert(product)" class="flex flex-wrap gap-1">
-                  <span
-                    class="inline-flex items-center rounded border px-1.5 py-0.5 text-[9px] font-semibold"
-                    :class="productCardExpiryAlert(product)?.badgeClass"
-                  >
-                    {{ productCardExpiryAlert(product)?.label }}
-                  </span>
-                </div>
+            <span
+              v-if="cartQtyForProduct(product.id) > 0"
+              class="absolute right-1.5 bottom-1.5 rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white shadow-xs tabular-nums"
+            >
+              {{ $t('pos.inCartBadge', { count: cartQtyForProduct(product.id) }) }}
+            </span>
+          </div>
 
-                <p
-                  v-if="product.option && product.option.length > 0"
-                  class="line-clamp-1 text-[10px] text-slate-500"
+          <!-- Card Content -->
+          <div class="flex flex-1 flex-col justify-between gap-2 p-2.5">
+            <div class="space-y-1.5">
+              <div class="flex flex-wrap items-center gap-1">
+                <span class="truncate rounded bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-600">
+                  {{ product.category_name }}
+                </span>
+                <span
+                  v-if="findUnitTypeById(product.unittype_id)"
+                  class="truncate rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-medium text-indigo-700"
                 >
-                  {{ product.option.map((o) => o.name).join(' · ') }}
-                </p>
-              </div>
-
-              <!-- Price Footer -->
-              <div class="flex items-center justify-between gap-1 border-t border-slate-100 pt-2">
-                <p class="text-xs font-bold text-slate-900 tabular-nums">
-                  {{ productCardPriceLabel(product) }}
-                </p>
-                <span class="text-[10px] font-semibold text-indigo-600 opacity-0 transition group-hover:opacity-100">
-                  Select &rarr;
+                  {{ findUnitTypeById(product.unittype_id)?.name }} ({{ findUnitTypeById(product.unittype_id)?.item }})
                 </span>
               </div>
+
+              <h2 class="line-clamp-1 text-xs font-bold text-slate-900" :title="product.name">
+                {{ product.name }}
+              </h2>
+
+              <!-- Expiry Alert Pill -->
+              <div v-if="productCardExpiryAlert(product)" class="flex flex-wrap gap-1">
+                <span
+                  class="inline-flex items-center rounded border px-1.5 py-0.5 text-[9px] font-semibold"
+                  :class="productCardExpiryAlert(product)?.badgeClass"
+                >
+                  {{ productCardExpiryAlert(product)?.label }}
+                </span>
+              </div>
+
+              <p
+                v-if="product.option && product.option.length > 0"
+                class="line-clamp-1 text-[10px] text-slate-500"
+              >
+                {{ product.option.map((o) => o.name).join(' · ') }}
+              </p>
             </div>
-          </article>
-        </div>
+
+            <!-- Price Footer -->
+            <div class="flex items-center justify-between gap-1 border-t border-slate-100 pt-2">
+              <p class="text-xs font-bold text-slate-900 tabular-nums">
+                {{ productCardPriceLabel(product) }}
+              </p>
+              <span class="text-[10px] font-semibold text-indigo-600 opacity-0 transition group-hover:opacity-100">
+                {{ $t('pos.selectArrow') }}
+              </span>
+            </div>
+          </div>
+        </article>
+      </div>
     </section>
 
     <!-- Right-Side Cart Drawer Backdrop -->
@@ -272,7 +272,7 @@
     <aside
       v-if="isCartOpen"
       class="fixed inset-y-0 right-0 z-40 flex w-full max-w-sm flex-col border-l border-slate-200 bg-white shadow-2xl sm:max-w-md"
-      aria-label="Order cart drawer"
+      :aria-label="$t('pos.cartDrawerAria')"
     >
       <div class="flex h-full flex-col overflow-hidden bg-white">
         <!-- Cart Header -->
@@ -282,9 +282,9 @@
               <ShoppingCart class="h-4 w-4" />
             </div>
             <div>
-              <h2 class="text-sm font-bold text-slate-900">Order Cart</h2>
+              <h2 class="text-sm font-bold text-slate-900">{{ $t('pos.orderCart') }}</h2>
               <p class="text-xs text-slate-500 tabular-nums">
-                {{ totalCartItems }} item{{ totalCartItems === 1 ? '' : 's' }} selected
+                {{ $t('pos.itemsSelected', { count: totalCartItems }) }}
               </p>
             </div>
           </div>
@@ -296,13 +296,13 @@
               class="rounded-lg px-2.5 py-1 text-xs font-semibold text-rose-600 transition hover:bg-rose-50"
               @click="clearCart"
             >
-              Clear
+              {{ $t('common.clear') }}
             </button>
             <button
               type="button"
               class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-200/70 hover:text-slate-700"
-              title="Close cart"
-              aria-label="Close cart"
+              :title="$t('pos.closeCart')"
+              :aria-label="$t('pos.closeCart')"
               @click="isCartOpen = false"
             >
               <X class="h-4 w-4" />
@@ -312,232 +312,231 @@
 
         <!-- Cart Items List -->
         <div class="flex-1 overflow-y-auto divide-y divide-slate-100 px-5">
-            <div
-              v-if="cartItems.length === 0"
-              class="flex flex-col items-center justify-center py-12 text-center"
-            >
-              <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
-                <ShoppingBag class="h-6 w-6" />
+          <div
+            v-if="cartItems.length === 0"
+            class="flex flex-col items-center justify-center py-12 text-center"
+          >
+            <div class="flex h-12 w-12 items-center justify-center rounded-full bg-slate-100 text-slate-400">
+              <ShoppingBag class="h-6 w-6" />
+            </div>
+            <p class="mt-3 text-sm font-semibold text-slate-700">{{ $t('pos.cartEmptyTitle') }}</p>
+            <p class="mt-1 max-w-xs text-xs text-slate-400">
+              {{ $t('pos.cartEmptyDesc') }}
+            </p>
+          </div>
+
+          <div
+            v-for="line in cartItems"
+            :key="line.maxOptionId"
+            class="flex gap-3 py-3.5"
+          >
+            <div class="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
+              <img
+                v-if="line.productImage && !brokenImages[line.productId]"
+                :src="line.productImage"
+                :alt="line.productName"
+                class="h-full w-full object-cover"
+              >
+              <div v-else class="flex h-full w-full items-center justify-center text-slate-400">
+                <ImageOff class="h-4 w-4" />
               </div>
-              <p class="mt-3 text-sm font-semibold text-slate-700">Cart is empty</p>
-              <p class="mt-1 max-w-xs text-xs text-slate-400">
-                Click <span class="font-semibold text-slate-600">Add</span> on any product card to add items to this sale.
-              </p>
             </div>
 
-            <div
-              v-for="line in cartItems"
-              :key="line.maxOptionId"
-              class="flex gap-3 py-3.5"
-            >
-              <div class="h-12 w-12 shrink-0 overflow-hidden rounded-xl border border-slate-200 bg-slate-100">
-                <img
-                  v-if="line.productImage && !brokenImages[line.productId]"
-                  :src="line.productImage"
-                  :alt="line.productName"
-                  class="h-full w-full object-cover"
-                >
-                <div v-else class="flex h-full w-full items-center justify-center text-slate-400">
-                  <ImageOff class="h-4 w-4" />
+            <div class="min-w-0 flex-1">
+              <div class="flex items-start justify-between gap-2">
+                <div class="min-w-0">
+                  <p class="truncate text-xs font-bold text-slate-900">
+                    {{ line.productName }}
+                  </p>
+                  <p class="mt-0.5 truncate text-[11px] text-slate-500">
+                    {{ line.optionLabel }}
+                  </p>
                 </div>
+
+                <button
+                  type="button"
+                  class="rounded p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
+                  :title="$t('common.remove')"
+                  :aria-label="$t('common.remove')"
+                  @click="removeCartItem(line.maxOptionId)"
+                >
+                  <Trash2 class="h-3.5 w-3.5" />
+                </button>
               </div>
 
-              <div class="min-w-0 flex-1">
-                <div class="flex items-start justify-between gap-2">
-                  <div class="min-w-0">
-                    <p class="truncate text-xs font-bold text-slate-900">
-                      {{ line.productName }}
-                    </p>
-                    <p class="mt-0.5 truncate text-[11px] text-slate-500">
-                      {{ line.optionLabel }}
-                    </p>
-                  </div>
+              <div class="mt-2.5 space-y-2">
+                <!-- Box + Item inputs when product has container unit -->
+                <div v-if="line.itemsPerUnit > 1" class="flex flex-wrap items-center gap-2">
+                  <label class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-600">
+                    <span class="font-semibold capitalize">{{ line.unitName || $t('expiry.boxFallback') }}</span>
+                    <input
+                      :value="line.unitQty"
+                      type="number"
+                      min="0"
+                      :max="Math.floor(line.maxStock / line.itemsPerUnit)"
+                      :aria-label="line.unitName || $t('expiry.boxFallback')"
+                      class="w-11 bg-transparent text-center text-xs font-bold text-slate-900 tabular-nums focus:outline-none"
+                      @change="onUnitOrItemInput(line.maxOptionId, 'unit', $event)"
+                    >
+                  </label>
+
+                  <label class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-600">
+                    <span class="font-semibold capitalize">{{ line.itemUnitName }}</span>
+                    <input
+                      :value="line.itemQty"
+                      type="number"
+                      min="0"
+                      :max="line.maxStock"
+                      :aria-label="line.itemUnitName"
+                      class="w-11 bg-transparent text-center text-xs font-bold text-slate-900 tabular-nums focus:outline-none"
+                      @change="onUnitOrItemInput(line.maxOptionId, 'item', $event)"
+                    >
+                  </label>
 
                   <button
                     type="button"
-                    class="rounded p-1 text-slate-400 transition hover:bg-red-50 hover:text-red-600"
-                    title="Remove item"
-                    aria-label="Remove cart item"
-                    @click="removeCartItem(line.maxOptionId)"
+                    class="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40"
+                    :disabled="line.qty + line.itemsPerUnit > line.maxStock"
+                    @click="updateCartQty(line.maxOptionId, line.qty + line.itemsPerUnit)"
                   >
-                    <Trash2 class="h-3.5 w-3.5" />
+                    +1 {{ line.unitName || $t('expiry.boxFallback') }}
                   </button>
                 </div>
 
-                <div class="mt-2.5 space-y-2">
-                  <!-- Box + Item inputs when product has container unit (itemsPerUnit > 1) -->
-                  <div v-if="line.itemsPerUnit > 1" class="flex flex-wrap items-center gap-2">
-                    <label class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-600">
-                      <span class="font-semibold capitalize">{{ line.unitName || 'box' }}</span>
-                      <input
-                        :value="line.unitQty"
-                        type="number"
-                        min="0"
-                        :max="Math.floor(line.maxStock / line.itemsPerUnit)"
-                        :aria-label="`${line.unitName || 'box'} quantity`"
-                        class="w-11 bg-transparent text-center text-xs font-bold text-slate-900 tabular-nums focus:outline-none"
-                        @change="onUnitOrItemInput(line.maxOptionId, 'unit', $event)"
-                      >
-                    </label>
-
-                    <label class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-slate-50 px-2 py-1 text-[11px] text-slate-600">
-                      <span class="font-semibold capitalize">{{ line.itemUnitName }}</span>
-                      <input
-                        :value="line.itemQty"
-                        type="number"
-                        min="0"
-                        :max="line.maxStock"
-                        :aria-label="`${line.itemUnitName} quantity`"
-                        class="w-11 bg-transparent text-center text-xs font-bold text-slate-900 tabular-nums focus:outline-none"
-                        @change="onUnitOrItemInput(line.maxOptionId, 'item', $event)"
-                      >
-                    </label>
-
+                <div class="flex items-center justify-between gap-2">
+                  <!-- Simple Item Qty Stepper -->
+                  <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50">
                     <button
                       type="button"
-                      class="rounded-md border border-indigo-200 bg-indigo-50 px-2 py-1 text-[10px] font-semibold text-indigo-700 transition hover:bg-indigo-100 disabled:cursor-not-allowed disabled:opacity-40"
-                      :disabled="line.qty + line.itemsPerUnit > line.maxStock"
-                      @click="updateCartQty(line.maxOptionId, line.qty + line.itemsPerUnit)"
+                      class="flex h-7 w-7 items-center justify-center text-slate-600 transition hover:bg-slate-100"
+                      :aria-label="$t('maxOptions.decreaseStockAria')"
+                      @click="updateCartQty(line.maxOptionId, line.qty - 1)"
                     >
-                      +1 {{ line.unitName || 'box' }}
+                      <Minus class="h-3 w-3" />
+                    </button>
+                    <input
+                      :value="line.qty"
+                      type="number"
+                      min="1"
+                      :max="line.maxStock"
+                      :aria-label="$t('pos.quantity')"
+                      class="w-11 bg-transparent text-center text-xs font-bold text-slate-900 tabular-nums focus:outline-none"
+                      @change="onQtyInput(line.maxOptionId, $event)"
+                    >
+                    <button
+                      type="button"
+                      class="flex h-7 w-7 items-center justify-center text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                      :disabled="line.qty >= line.maxStock"
+                      :aria-label="$t('maxOptions.increaseStockAria')"
+                      @click="updateCartQty(line.maxOptionId, line.qty + 1)"
+                    >
+                      <Plus class="h-3 w-3" />
                     </button>
                   </div>
 
-                  <div class="flex items-center justify-between gap-2">
-                    <!-- Simple Item Qty Stepper -->
-                    <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50">
-                      <button
-                        type="button"
-                        class="flex h-7 w-7 items-center justify-center text-slate-600 transition hover:bg-slate-100"
-                        aria-label="Decrease quantity"
-                        @click="updateCartQty(line.maxOptionId, line.qty - 1)"
-                      >
-                        <Minus class="h-3 w-3" />
-                      </button>
-                      <input
-                        :value="line.qty"
-                        type="number"
-                        min="1"
-                        :max="line.maxStock"
-                        aria-label="Quantity"
-                        class="w-11 bg-transparent text-center text-xs font-bold text-slate-900 tabular-nums focus:outline-none"
-                        @change="onQtyInput(line.maxOptionId, $event)"
-                      >
-                      <button
-                        type="button"
-                        class="flex h-7 w-7 items-center justify-center text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
-                        :disabled="line.qty >= line.maxStock"
-                        aria-label="Increase quantity"
-                        @click="updateCartQty(line.maxOptionId, line.qty + 1)"
-                      >
-                        <Plus class="h-3 w-3" />
-                      </button>
-                    </div>
-
-                    <div class="text-right">
-                      <p class="text-xs font-bold text-slate-900 tabular-nums">
-                        {{ formatCurrency(line.unitPrice * line.qty) }}
-                      </p>
-                      <p class="text-[10px] text-slate-400 tabular-nums">
-                        {{ formatCurrency(line.unitPrice) }} each · max {{ line.maxStock }}
-                      </p>
-                    </div>
+                  <div class="text-right">
+                    <p class="text-xs font-bold text-slate-900 tabular-nums">
+                      {{ formatCurrency(line.unitPrice * line.qty) }}
+                    </p>
+                    <p class="text-[10px] text-slate-400 tabular-nums">
+                      {{ $t('pos.eachMax', { price: formatCurrency(line.unitPrice), max: line.maxStock }) }}
+                    </p>
                   </div>
                 </div>
               </div>
             </div>
           </div>
-
-          <!-- Checkout Footer -->
-          <div class="space-y-4 border-t border-slate-200 bg-slate-50/60 p-5">
-            <!-- Customer / Note & Discount -->
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
-              <div>
-                <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                  Customer / Order Note
-                </label>
-                <input
-                  v-model.trim="customerName"
-                  type="text"
-                  placeholder="Walk-in Customer"
-                  class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none"
-                >
-              </div>
-            </div>
-
-            <!-- Payment Method -->
-            <div>
-              <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                Payment Method
-              </p>
-              <div class="grid grid-cols-3 gap-2">
-                <button
-                  v-for="method in paymentMethods"
-                  :key="method"
-                  type="button"
-                  class="rounded-lg border py-1.5 text-xs font-semibold transition"
-                  :class="
-                    paymentMethod === method
-                      ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                  "
-                  @click="paymentMethod = method"
-                >
-                  {{ method }}
-                </button>
-              </div>
-            </div>
-
-            <!-- Totals Breakdown -->
-            <div class="space-y-2 border-t border-slate-200 pt-3 text-xs">
-              <div class="flex items-center justify-between text-slate-600">
-                <span>Subtotal</span>
-                <span class="font-semibold text-slate-900 tabular-nums">
-                  {{ formatCurrency(cartSubtotal) }}
-                </span>
-              </div>
-
-              <div class="flex items-center justify-between gap-3 text-slate-600">
-                <label for="order-discount-input">Discount ($)</label>
-                <input
-                  id="order-discount-input"
-                  v-model.number="orderDiscount"
-                  type="number"
-                  min="0"
-                  :max="cartSubtotal"
-                  step="0.01"
-                  class="w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-right text-xs font-semibold text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
-                >
-              </div>
-
-              <div class="flex items-center justify-between border-t border-slate-200 pt-2.5">
-                <span class="text-sm font-bold text-slate-900">Total</span>
-                <span class="text-lg font-extrabold text-indigo-600 tabular-nums">
-                  {{ formatCurrency(cartGrandTotal) }}
-                </span>
-              </div>
-            </div>
-
-            <div
-              v-if="checkoutError"
-              class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
-              role="alert"
-            >
-              {{ checkoutError }}
-            </div>
-
-            <button
-              type="button"
-              class="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-              :disabled="cartItems.length === 0 || isSubmittingOrder"
-              @click="completeSale"
-            >
-              <CheckCircle2 class="h-4 w-4" />
-              <span>{{ isSubmittingOrder ? 'Completing Sale...' : 'Complete Sale' }}</span>
-            </button>
-          </div>
         </div>
-      </aside>
+
+        <!-- Checkout Footer -->
+        <div class="space-y-4 border-t border-slate-200 bg-slate-50/60 p-5">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <div>
+              <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                {{ $t('pos.customerNoteLabel') }}
+              </label>
+              <input
+                v-model.trim="customerName"
+                type="text"
+                :placeholder="$t('pos.walkInCustomer')"
+                class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none"
+              >
+            </div>
+          </div>
+
+          <!-- Payment Method -->
+          <div>
+            <p class="mb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+              {{ $t('pos.paymentMethod') }}
+            </p>
+            <div class="grid grid-cols-3 gap-2">
+              <button
+                v-for="method in paymentMethods"
+                :key="method.value"
+                type="button"
+                class="rounded-lg border py-1.5 text-xs font-semibold transition"
+                :class="
+                  paymentMethod === method.value
+                    ? 'border-indigo-600 bg-indigo-50 text-indigo-700'
+                    : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                "
+                @click="paymentMethod = method.value"
+              >
+                {{ method.label }}
+              </button>
+            </div>
+          </div>
+
+          <!-- Totals Breakdown -->
+          <div class="space-y-2 border-t border-slate-200 pt-3 text-xs">
+            <div class="flex items-center justify-between text-slate-600">
+              <span>{{ $t('pos.subtotal') }}</span>
+              <span class="font-semibold text-slate-900 tabular-nums">
+                {{ formatCurrency(cartSubtotal) }}
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between gap-3 text-slate-600">
+              <label for="order-discount-input">{{ $t('pos.discountUsd') }}</label>
+              <input
+                id="order-discount-input"
+                v-model.number="orderDiscount"
+                type="number"
+                min="0"
+                :max="cartSubtotal"
+                step="0.01"
+                class="w-24 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-right text-xs font-semibold text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+              >
+            </div>
+
+            <div class="flex items-center justify-between border-t border-slate-200 pt-2.5">
+              <span class="text-sm font-bold text-slate-900">{{ $t('pos.total') }}</span>
+              <span class="text-lg font-extrabold text-indigo-600 tabular-nums">
+                {{ formatCurrency(cartGrandTotal) }}
+              </span>
+            </div>
+          </div>
+
+          <div
+            v-if="checkoutError"
+            class="rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700"
+            role="alert"
+          >
+            {{ checkoutError }}
+          </div>
+
+          <button
+            type="button"
+            class="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300"
+            :disabled="cartItems.length === 0 || isSubmittingOrder"
+            @click="completeSale"
+          >
+            <CheckCircle2 class="h-4 w-4" />
+            <span>{{ isSubmittingOrder ? $t('pos.completingSale') : $t('pos.completeSale') }}</span>
+          </button>
+        </div>
+      </div>
+    </aside>
 
     <!-- Sale Receipt Modal -->
     <div
@@ -553,7 +552,7 @@
             </div>
             <div>
               <h3 class="text-base font-bold text-slate-900">
-                {{ activeReceipt.status === 'cancelled' ? 'Order Cancelled' : 'Sale Completed' }}
+                {{ activeReceipt.status === 'cancelled' ? $t('pos.orderCancelled') : $t('pos.saleCompleted') }}
               </h3>
               <p class="text-xs text-slate-500">
                 {{ activeReceipt.order_number }} · {{ formatOrderTime(activeReceipt.created_at) }}
@@ -564,7 +563,7 @@
           <button
             type="button"
             class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close receipt"
+            :aria-label="$t('common.close')"
             @click="activeReceipt = null"
           >
             <X class="h-5 w-5" />
@@ -573,24 +572,24 @@
 
         <div class="mt-4 space-y-2 border-y border-slate-200 py-3 text-xs">
           <div class="flex justify-between text-slate-500">
-            <span>Customer</span>
+            <span>{{ $t('pos.customer') }}</span>
             <span class="font-semibold text-slate-800">{{ activeReceipt.customer_name }}</span>
           </div>
           <div class="flex justify-between text-slate-500">
-            <span>Payment</span>
-            <span class="font-semibold text-slate-800">{{ activeReceipt.payment_method }}</span>
+            <span>{{ $t('pos.payment') }}</span>
+            <span class="font-semibold text-slate-800">{{ paymentLabel(activeReceipt.payment_method) }}</span>
           </div>
           <div class="flex justify-between text-slate-500">
-            <span>Status</span>
+            <span>{{ $t('common.status') }}</span>
             <span
-              class="rounded-full px-2 py-0.5 text-[11px] font-semibold capitalize"
+              class="rounded-full px-2 py-0.5 text-[11px] font-semibold"
               :class="
                 activeReceipt.status === 'cancelled'
                   ? 'bg-rose-50 text-rose-700'
                   : 'bg-emerald-50 text-emerald-700'
               "
             >
-              {{ activeReceipt.status }}
+              {{ statusLabel(activeReceipt.status) }}
             </span>
           </div>
         </div>
@@ -616,15 +615,15 @@
 
         <div class="space-y-1 border-t border-slate-200 pt-3 text-xs">
           <div class="flex justify-between text-slate-500">
-            <span>Subtotal</span>
+            <span>{{ $t('pos.subtotal') }}</span>
             <span class="tabular-nums">{{ formatCurrency(activeReceipt.subtotal) }}</span>
           </div>
           <div v-if="activeReceipt.discount > 0" class="flex justify-between text-rose-600">
-            <span>Discount</span>
+            <span>{{ $t('pos.discount') }}</span>
             <span class="tabular-nums">-{{ formatCurrency(activeReceipt.discount) }}</span>
           </div>
           <div class="flex justify-between pt-1 text-sm font-bold text-slate-900">
-            <span>Total Paid</span>
+            <span>{{ $t('pos.totalPaid') }}</span>
             <span class="text-emerald-600 tabular-nums">{{ formatCurrency(activeReceipt.total) }}</span>
           </div>
         </div>
@@ -635,7 +634,7 @@
             class="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
             @click="activeReceipt = null"
           >
-            New Sale
+            {{ $t('pos.newSale') }}
           </button>
         </div>
       </div>
@@ -661,7 +660,7 @@
               >
                 {{ findUnitTypeById(activeModalProduct.unittype_id)?.name }}
                 ({{ findUnitTypeById(activeModalProduct.unittype_id)?.item }}
-                {{ findUnitTypeById(activeModalProduct.unittype_id)?.item_name || 'items' }})
+                {{ findUnitTypeById(activeModalProduct.unittype_id)?.item_name || $t('expiry.itemFallback') }})
               </span>
               <span
                 v-if="activeModalProduct.discount > 0"
@@ -678,7 +677,7 @@
           <button
             type="button"
             class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close product detail"
+            :aria-label="$t('pos.closeDetailAria')"
             @click="closeProductModal"
           >
             <X class="h-5 w-5" />
@@ -721,7 +720,7 @@
                   class="space-y-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3 text-xs"
                 >
                   <div class="flex flex-wrap items-center justify-between gap-2">
-                    <span class="text-slate-500">Available Stock</span>
+                    <span class="text-slate-500">{{ $t('pos.availableStock') }}</span>
                     <span
                       class="inline-flex items-center rounded-full px-2.5 py-0.5 font-semibold tabular-nums"
                       :class="
@@ -730,7 +729,7 @@
                           : 'bg-rose-50 text-rose-700'
                       "
                     >
-                      {{ modalComboSellableStock }} in stock
+                      {{ $t('stockIn.inStockCount', { count: modalComboSellableStock }) }}
                     </span>
                   </div>
 
@@ -738,7 +737,7 @@
                     v-if="modalSelectedCombo.expired_stock > 0"
                     class="flex items-center justify-between gap-2 text-rose-600"
                   >
-                    <span>Expired Stock (Blocked)</span>
+                    <span>{{ $t('pos.expiredStockBlocked') }}</span>
                     <span class="font-semibold tabular-nums">{{ modalSelectedCombo.expired_stock }}</span>
                   </div>
 
@@ -746,7 +745,7 @@
                     v-if="modalSelectedCombo.next_expired_date || modalSelectedCombo.expired_date"
                     class="flex flex-wrap items-center justify-between gap-2"
                   >
-                    <span class="text-slate-500">Expired Date</span>
+                    <span class="text-slate-500">{{ $t('stockIn.colExpiredDate') }}</span>
                     <div class="flex items-center gap-1.5">
                       <span class="font-medium text-slate-800 tabular-nums">
                         {{ formatDateShort(modalSelectedCombo.next_expired_date ?? modalSelectedCombo.expired_date) }}
@@ -765,7 +764,7 @@
                   v-else
                   class="rounded-xl border border-dashed border-slate-300 bg-slate-50 px-4 py-3 text-xs text-slate-500"
                 >
-                  This option combination has not been configured or stocked yet.
+                  {{ $t('pos.comboNotConfigured') }}
                 </div>
               </div>
 
@@ -773,12 +772,12 @@
                 v-if="modalSelectedCombo && cartQtyForCombo(modalSelectedCombo.id) > 0"
                 class="text-xs font-semibold text-indigo-600 tabular-nums"
               >
-                Already in cart: {{ cartQtyForCombo(modalSelectedCombo.id) }} item(s)
+                {{ $t('pos.alreadyInCart', { count: cartQtyForCombo(modalSelectedCombo.id) }) }}
               </p>
             </div>
           </div>
 
-          <!-- Grouped Option Selectors (Select Size, Select Color, etc.) -->
+          <!-- Grouped Option Selectors -->
           <div v-if="modalOptionGroups.length > 0" class="space-y-4 border-t border-slate-200 pt-4">
             <div
               v-for="group in modalOptionGroups"
@@ -787,7 +786,7 @@
             >
               <div class="flex items-center justify-between">
                 <p class="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                  Select {{ group.name }}
+                  {{ $t('pos.selectOptionGroup', { name: group.name }) }}
                 </p>
                 <span class="text-xs font-semibold text-indigo-700">
                   {{ modalSelectedOptions[group.key] || '—' }}
@@ -833,19 +832,19 @@
             class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-4"
           >
             <div class="flex flex-wrap items-center justify-between gap-3">
-              <span class="text-xs font-semibold text-slate-700">Quantity</span>
+              <span class="text-xs font-semibold text-slate-700">{{ $t('pos.quantity') }}</span>
 
               <div class="flex flex-wrap items-center gap-2">
                 <template v-if="modalItemsPerUnit > 1">
                   <label class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs text-slate-600">
-                    <span class="font-semibold capitalize">{{ modalUnitName || 'box' }}</span>
+                    <span class="font-semibold capitalize">{{ modalUnitName || $t('expiry.boxFallback') }}</span>
                     <input
                       :value="modalUnitQty"
                       type="number"
                       min="0"
                       :max="Math.floor(modalMaxAddableQty / modalItemsPerUnit)"
                       :disabled="modalMaxAddableQty <= 0"
-                      :aria-label="`${modalUnitName || 'box'} quantity`"
+                      :aria-label="modalUnitName || $t('expiry.boxFallback')"
                       class="w-12 bg-transparent text-center font-bold text-slate-900 tabular-nums focus:outline-none"
                       @change="onModalUnitOrItemInput('unit', $event)"
                     >
@@ -859,7 +858,7 @@
                       min="0"
                       :max="modalMaxAddableQty"
                       :disabled="modalMaxAddableQty <= 0"
-                      :aria-label="`${modalItemUnitName} quantity`"
+                      :aria-label="modalItemUnitName"
                       class="w-12 bg-transparent text-center font-bold text-slate-900 tabular-nums focus:outline-none"
                       @change="onModalUnitOrItemInput('item', $event)"
                     >
@@ -871,7 +870,7 @@
                     type="button"
                     class="flex h-8 w-8 items-center justify-center text-slate-600 transition hover:bg-slate-100 disabled:opacity-40"
                     :disabled="modalQty <= 1 || modalMaxAddableQty <= 0"
-                    aria-label="Decrease modal quantity"
+                    :aria-label="$t('maxOptions.decreaseStockAria')"
                     @click="setModalQty(modalQty - 1)"
                   >
                     <Minus class="h-3.5 w-3.5" />
@@ -882,7 +881,7 @@
                     min="1"
                     :max="Math.max(1, modalMaxAddableQty)"
                     :disabled="modalMaxAddableQty <= 0"
-                    aria-label="Modal quantity"
+                    :aria-label="$t('pos.quantity')"
                     class="w-12 bg-transparent text-center text-xs font-bold text-slate-900 tabular-nums focus:outline-none"
                     @change="onModalTotalQtyInput($event)"
                   >
@@ -890,7 +889,7 @@
                     type="button"
                     class="flex h-8 w-8 items-center justify-center text-slate-600 transition hover:bg-slate-100 disabled:opacity-40"
                     :disabled="modalQty >= modalMaxAddableQty || modalMaxAddableQty <= 0"
-                    aria-label="Increase modal quantity"
+                    :aria-label="$t('maxOptions.increaseStockAria')"
                     @click="setModalQty(modalQty + 1)"
                   >
                     <Plus class="h-3.5 w-3.5" />
@@ -901,7 +900,7 @@
 
             <div class="flex items-center justify-between border-t border-slate-200/80 pt-2.5 text-xs">
               <span class="text-slate-500">
-                Total: <span class="font-semibold text-slate-800 tabular-nums">{{ modalMaxAddableQty > 0 ? modalQty : 0 }}</span> item(s)
+                {{ $t('pos.totalItemsLine', { count: modalMaxAddableQty > 0 ? modalQty : 0 }) }}
               </span>
               <span class="text-sm font-bold text-slate-900 tabular-nums">
                 {{ formatCurrency(modalUnitPrice * (modalMaxAddableQty > 0 ? modalQty : 0)) }}
@@ -916,7 +915,7 @@
               class="rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
               @click="closeProductModal"
             >
-              Cancel
+              {{ $t('common.cancel') }}
             </button>
             <button
               type="button"
@@ -952,9 +951,9 @@
               <ScanBarcode class="h-5 w-5" />
             </div>
             <div>
-              <h2 class="text-base font-bold text-slate-900">Scan Product Barcode</h2>
+              <h2 class="text-base font-bold text-slate-900">{{ $t('pos.scannerTitle') }}</h2>
               <p class="text-xs text-slate-500">
-                Use a USB/Bluetooth scanner, type a barcode/SKU, or scan with camera.
+                {{ $t('pos.scannerSubtitle') }}
               </p>
             </div>
           </div>
@@ -962,7 +961,7 @@
           <button
             type="button"
             class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close barcode scanner"
+            :aria-label="$t('common.close')"
             @click="closeScannerModal"
           >
             <X class="h-5 w-5" />
@@ -988,7 +987,7 @@
           <!-- Manual / USB Scanner Input -->
           <form class="space-y-2" @submit.prevent="submitManualBarcode">
             <label for="pos-barcode-input" class="block text-xs font-semibold text-slate-700">
-              Barcode or SKU
+              {{ $t('pos.barcodeOrSku') }}
             </label>
             <div class="flex gap-2">
               <div class="relative flex-1">
@@ -998,7 +997,7 @@
                   ref="barcodeInputRef"
                   v-model.trim="manualBarcode"
                   type="text"
-                  placeholder="Scan or enter barcode / SKU..."
+                  :placeholder="$t('pos.barcodeInputPlaceholder')"
                   autocomplete="off"
                   class="w-full rounded-lg border border-slate-300 bg-white py-2 pr-3 pl-9 font-mono text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                 >
@@ -1008,7 +1007,7 @@
                 class="rounded-lg bg-indigo-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-50"
                 :disabled="!manualBarcode"
               >
-                Scan / Find
+                {{ $t('pos.scanFindBtn') }}
               </button>
             </div>
           </form>
@@ -1020,13 +1019,13 @@
               type="checkbox"
               class="h-3.5 w-3.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-600"
             >
-            <span>Auto-add to cart when product has no options (single default)</span>
+            <span>{{ $t('pos.autoAddToggle') }}</span>
           </label>
 
           <!-- Camera Scanner Section -->
           <div class="space-y-3 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
             <div class="flex items-center justify-between gap-2">
-              <span class="text-xs font-semibold text-slate-700">Camera Live Scanner</span>
+              <span class="text-xs font-semibold text-slate-700">{{ $t('pos.cameraLiveScanner') }}</span>
               <button
                 v-if="!isCameraActive"
                 type="button"
@@ -1034,7 +1033,7 @@
                 @click="startCameraScan"
               >
                 <Camera class="h-3.5 w-3.5" />
-                <span>Start Camera</span>
+                <span>{{ $t('pos.startCamera') }}</span>
               </button>
               <button
                 v-else
@@ -1043,7 +1042,7 @@
                 @click="stopCameraScan"
               >
                 <CameraOff class="h-3.5 w-3.5" />
-                <span>Stop Camera</span>
+                <span>{{ $t('pos.stopCamera') }}</span>
               </button>
             </div>
 
@@ -1062,7 +1061,7 @@
                 <div class="h-28 w-56 rounded-xl border-2 border-emerald-400/90 shadow-[0_0_0_9999px_rgba(15,23,42,0.35)]" />
               </div>
               <span class="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-slate-900/75 px-2.5 py-0.5 text-[10px] font-medium text-white">
-                Align barcode inside frame
+                {{ $t('pos.alignBarcode') }}
               </span>
             </div>
 
@@ -1082,11 +1081,11 @@
     >
       <div class="max-h-[85vh] w-full max-w-xl overflow-y-auto rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
         <div class="flex items-center justify-between border-b border-slate-200 pb-3">
-          <h3 class="text-base font-bold text-slate-900">Recent Sales</h3>
+          <h3 class="text-base font-bold text-slate-900">{{ $t('pos.recentSalesTitle') }}</h3>
           <button
             type="button"
             class="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close history"
+            :aria-label="$t('common.close')"
             @click="isHistoryOpen = false"
           >
             <X class="h-5 w-5" />
@@ -1103,18 +1102,18 @@
               <div class="flex items-center gap-2">
                 <p class="font-bold text-slate-900">{{ order.order_number }} · {{ order.customer_name }}</p>
                 <span
-                  class="rounded-full px-2 py-0.5 text-[10px] font-semibold capitalize"
+                  class="rounded-full px-2 py-0.5 text-[10px] font-semibold"
                   :class="
                     order.status === 'cancelled'
                       ? 'bg-rose-50 text-rose-700'
                       : 'bg-emerald-50 text-emerald-700'
                   "
                 >
-                  {{ order.status }}
+                  {{ statusLabel(order.status) }}
                 </span>
               </div>
               <p class="text-slate-500">
-                {{ formatOrderTime(order.created_at) }} · {{ order.payment_method }} · {{ order.items.reduce((s, i) => s + i.qty, 0) }} item(s)
+                {{ formatOrderTime(order.created_at) }} · {{ paymentLabel(order.payment_method) }} · {{ $t('orderHistory.itemsCount', { count: order.items.reduce((s, i) => s + i.qty, 0) }) }}
               </p>
             </div>
             <div class="flex items-center gap-2">
@@ -1124,7 +1123,7 @@
                 class="rounded-md border border-slate-200 px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
                 @click="viewReceipt(order)"
               >
-                View
+                {{ $t('pos.viewBtn') }}
               </button>
               <button
                 v-if="order.status === 'completed'"
@@ -1133,7 +1132,7 @@
                 :disabled="cancellingOrderId === order.id"
                 @click="handleCancelOrder(order.id)"
               >
-                {{ cancellingOrderId === order.id ? 'Cancelling...' : 'Cancel' }}
+                {{ cancellingOrderId === order.id ? $t('pos.cancelling') : $t('common.cancel') }}
               </button>
             </div>
           </div>
@@ -1176,8 +1175,10 @@ definePageMeta({
   title: 'Sell',
 })
 
+const { t, locale } = useI18n()
+
 useHead({
-  title: 'Sell | Ads Management',
+  title: computed(() => t('pos.headTitle')),
 })
 
 interface CartLine {
@@ -1208,6 +1209,19 @@ const isPageLoading = computed(
   () => productsLoading.value || maxOptionsLoading.value || ordersLoading.value,
 )
 
+function paymentLabel(method: string): string {
+  if (method === 'Cash') return t('pos.payCash')
+  if (method === 'Card') return t('pos.payCard')
+  if (method === 'QR / Bank') return t('pos.payQrBank')
+  return method
+}
+
+function statusLabel(status: string): string {
+  if (status === 'cancelled') return t('orderHistory.statusCancelled')
+  if (status === 'completed') return t('orderHistory.statusCompleted')
+  return status
+}
+
 function extractApiError(err: unknown, fallback: string): string {
   const fetchErr = err as {
     data?: { message?: string | string[]; statusMessage?: string }
@@ -1231,7 +1245,7 @@ async function loadCatalog() {
       fetchOrders(),
     ])
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to load products for Sell page.')
+    pageError.value = extractApiError(err, t('pos.loadFailed'))
   }
 }
 
@@ -1282,7 +1296,7 @@ function productCardExpiryAlert(
 
   if (totalSellable === 0 && totalExpired > 0) {
     return {
-      label: `Expired (${totalExpired} blocked)`,
+      label: t('pos.expiredBlockedBadge', { count: totalExpired }),
       badgeClass: 'border-rose-200 bg-rose-50 text-rose-700',
     }
   }
@@ -1296,7 +1310,7 @@ function productCardExpiryAlert(
 
   if (totalExpired > 0 && totalSellable > 0) {
     return {
-      label: `${totalExpired} expired excluded`,
+      label: t('pos.expiredExcludedBadge', { count: totalExpired }),
       badgeClass: 'border-rose-200 bg-rose-50 text-rose-600',
     }
   }
@@ -1353,13 +1367,18 @@ function formatCurrency(value: number): string {
   }).format(value)
 }
 
-// Cart State (Right Drawer shared with layout header)
+// Cart State
 const isCartOpen = useState<boolean>('sell_cart_open', () => false)
 const sellCartCount = useState<number>('sell_cart_count', () => 0)
 const cartItems = ref<CartLine[]>([])
 const customerName = ref('')
-const paymentMethods = ['Cash', 'Card', 'QR / Bank'] as const
-const paymentMethod = ref<(typeof paymentMethods)[number]>('Cash')
+type PaymentMethodValue = 'Cash' | 'Card' | 'QR / Bank'
+const paymentMethods = computed<Array<{ value: PaymentMethodValue; label: string }>>(() => [
+  { value: 'Cash', label: t('pos.payCash') },
+  { value: 'Card', label: t('pos.payCard') },
+  { value: 'QR / Bank', label: t('pos.payQrBank') },
+])
+const paymentMethod = ref<PaymentMethodValue>('Cash')
 const orderDiscount = ref(0)
 
 function cartQtyForCombo(comboId?: number): number {
@@ -1489,9 +1508,11 @@ const modalItemsPerUnit = computed(() => {
   return raw > 1 ? Math.floor(raw) : 1
 })
 const modalUnitName = computed(() =>
-  modalItemsPerUnit.value > 1 ? modalUnitType.value?.name ?? 'box' : null,
+  modalItemsPerUnit.value > 1 ? modalUnitType.value?.name ?? t('expiry.boxFallback') : null,
 )
-const modalItemUnitName = computed(() => modalUnitType.value?.item_name || 'piece')
+const modalItemUnitName = computed(
+  () => modalUnitType.value?.item_name || t('expiry.pieceFallback'),
+)
 
 const modalUnitPrice = computed(() => {
   if (modalSelectedCombo.value) return modalSelectedCombo.value.total_price
@@ -1516,12 +1537,12 @@ const canAddModalToCart = computed(
 
 const modalAddButtonLabel = computed(() => {
   const combo = modalSelectedCombo.value
-  if (!combo) return 'Unavailable'
+  if (!combo) return t('pos.unavailable')
   if (modalComboSellableStock.value <= 0) {
-    return (combo.expired_stock ?? 0) > 0 ? 'Expired' : 'Out of Stock'
+    return (combo.expired_stock ?? 0) > 0 ? t('expiry.expired') : t('stockIn.outOfStockBadge')
   }
-  if (modalMaxAddableQty.value <= 0) return 'Max in Cart'
-  return `Add to Cart · ${formatCurrency(modalUnitPrice.value * modalQty.value)}`
+  if (modalMaxAddableQty.value <= 0) return t('pos.maxInCart')
+  return t('pos.addToCartPrice', { price: formatCurrency(modalUnitPrice.value * modalQty.value) })
 })
 
 function setModalQty(nextQty: number) {
@@ -1683,8 +1704,8 @@ function addComboToCart(
       ok: false,
       reason:
         (combo.expired_stock ?? 0) > 0
-          ? `"${product.name}" stock is expired and blocked from sale.`
-          : `"${product.name}" is out of stock.`,
+          ? t('pos.errStockExpired', { name: product.name })
+          : t('pos.errOutOfStock', { name: product.name }),
     }
   }
 
@@ -1692,14 +1713,18 @@ function addComboToCart(
   if (alreadyInCart + qtyToAdd > available) {
     return {
       ok: false,
-      reason: `Cannot add more "${product.name}" (max sellable stock: ${available}, in cart: ${alreadyInCart}).`,
+      reason: t('pos.errMaxReached', {
+        name: product.name,
+        max: available,
+        inCart: alreadyInCart,
+      }),
     }
   }
 
   const unitType = findUnitTypeById(product.unittype_id)
   const itemsPerUnit = unitType && unitType.item > 1 ? Math.floor(unitType.item) : 1
-  const unitName = itemsPerUnit > 1 ? unitType?.name ?? 'box' : null
-  const itemUnitName = unitType?.item_name || 'piece'
+  const unitName = itemsPerUnit > 1 ? unitType?.name ?? t('expiry.boxFallback') : null
+  const itemUnitName = unitType?.item_name || t('expiry.pieceFallback')
 
   const existing = cartItems.value.find((line) => line.maxOptionId === combo.id)
   if (existing) {
@@ -1716,7 +1741,7 @@ function addComboToCart(
     productId: product.id,
     productName: product.name,
     productImage: displayImage || product.image,
-    optionLabel: combo.label || 'Default',
+    optionLabel: combo.label || t('products.defaultLabel'),
     sku: combo.sku,
     unitPrice: combo.total_price,
     maxStock: available,
@@ -1811,8 +1836,7 @@ async function startCameraScan() {
   scannerError.value = ''
   cameraNotice.value = ''
   if (!navigator.mediaDevices?.getUserMedia) {
-    cameraNotice.value =
-      'Camera access is unavailable in this browser context. Use a USB scanner or enter the barcode manually.'
+    cameraNotice.value = t('pos.cameraUnavailable')
     return
   }
 
@@ -1821,8 +1845,7 @@ async function startCameraScan() {
   ).BarcodeDetector
 
   if (!BarcodeDetectorCtor) {
-    cameraNotice.value =
-      'Live camera barcode detection is not supported in this browser (requires Chrome/Edge/Android). You can still use a USB scanner or type the barcode above.'
+    cameraNotice.value = t('pos.detectorUnsupported')
     return
   }
 
@@ -1870,8 +1893,7 @@ async function startCameraScan() {
     scanFrameId = requestAnimationFrame(scanLoop)
   } catch {
     stopCameraScan()
-    cameraNotice.value =
-      'Could not start camera (permission denied or no camera detected). Use a USB scanner or enter the barcode above.'
+    cameraNotice.value = t('pos.cameraStartFailed')
   }
 }
 
@@ -1899,7 +1921,7 @@ function processScannedBarcode(rawCode: string, fromCamera = false): boolean {
         if (!fromCamera) focusBarcodeInput()
         return false
       }
-      scannerSuccess.value = `Added "${matchedProduct.name}" × 1 to cart.`
+      scannerSuccess.value = t('pos.scanAddedProduct', { name: matchedProduct.name })
       manualBarcode.value = ''
       if (!fromCamera) focusBarcodeInput()
       return true
@@ -1926,7 +1948,10 @@ function processScannedBarcode(rawCode: string, fromCamera = false): boolean {
           if (!fromCamera) focusBarcodeInput()
           return false
         }
-        scannerSuccess.value = `Added "${parentProduct.name} (${matchedSkuCombo.label})" × 1 to cart.`
+        scannerSuccess.value = t('pos.scanAddedCombo', {
+          name: parentProduct.name,
+          label: matchedSkuCombo.label,
+        })
         manualBarcode.value = ''
         if (!fromCamera) focusBarcodeInput()
         return true
@@ -1938,7 +1963,7 @@ function processScannedBarcode(rawCode: string, fromCamera = false): boolean {
     }
   }
 
-  scannerError.value = `No on-sell product found for barcode or SKU "${code}".`
+  scannerError.value = t('pos.scanNotFound', { code })
   if (!fromCamera) focusBarcodeInput()
   return false
 }
@@ -2003,8 +2028,8 @@ function onUnitOrItemInput(maxOptionId: number, kind: 'unit' | 'item', event: Ev
 function formatOrderItemQty(item: OrderItemDTO): string {
   if (item.items_per_unit > 1) {
     const parts: string[] = []
-    if (item.unit_qty > 0) parts.push(`${item.unit_qty} ${item.unit_name || 'box'}`)
-    if (item.item_qty > 0) parts.push(`${item.item_qty} ${item.item_unit_name || 'piece'}`)
+    if (item.unit_qty > 0) parts.push(`${item.unit_qty} ${item.unit_name || t('expiry.boxFallback')}`)
+    if (item.item_qty > 0) parts.push(`${item.item_qty} ${item.item_unit_name || t('expiry.pieceFallback')}`)
     const breakdown = parts.join(' + ')
     return breakdown ? `${item.qty} (${breakdown})` : String(item.qty)
   }
@@ -2066,7 +2091,7 @@ const isHistoryOpen = ref(false)
 function formatOrderTime(iso: string): string {
   const parsed = new Date(iso)
   if (Number.isNaN(parsed.getTime())) return iso
-  return parsed.toLocaleString([], {
+  return parsed.toLocaleString(locale.value === 'en' ? 'en-US' : 'km-KH', {
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
@@ -2081,7 +2106,7 @@ async function completeSale() {
   isSubmittingOrder.value = true
   try {
     const created = await createOrder({
-      customer_name: customerName.value || 'Walk-in Customer',
+      customer_name: customerName.value || t('pos.walkInCustomer'),
       payment_method: paymentMethod.value,
       discount: normalizedOrderDiscount.value,
       note: null,
@@ -2099,7 +2124,7 @@ async function completeSale() {
     isCartOpen.value = false
     activeReceipt.value = created
   } catch (err: unknown) {
-    checkoutError.value = extractApiError(err, 'Failed to complete order.')
+    checkoutError.value = extractApiError(err, t('pos.checkoutFailed'))
     await fetchMaxOptions().catch(() => {})
   } finally {
     isSubmittingOrder.value = false
@@ -2117,7 +2142,7 @@ async function handleCancelOrder(orderId: number) {
       activeReceipt.value = updated
     }
   } catch (err: unknown) {
-    pageError.value = extractApiError(err, 'Failed to cancel order.')
+    pageError.value = extractApiError(err, t('pos.cancelFailed'))
   } finally {
     cancellingOrderId.value = null
   }

@@ -20,7 +20,7 @@
             </span>
           </div>
           <p class="mt-0.5 truncate text-xs text-slate-500">
-            Post ID: <span class="font-mono">{{ post.facebook_post_id || 'Pending' }}</span>
+            {{ $t('fbEngagement.postId') }} <span class="font-mono">{{ post.facebook_post_id || $t('common.pending') }}</span>
           </p>
         </div>
 
@@ -28,10 +28,10 @@
           <span
             v-if="isSocketConnected"
             class="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700"
-            title="Receiving live comments & reactions over WebSocket"
+            :title="$t('fbEngagement.realtimeSocketHint')"
           >
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span>Real-Time Socket</span>
+            <span>{{ $t('fbEngagement.realtimeSocket') }}</span>
           </span>
 
           <button
@@ -41,13 +41,13 @@
             @click="loadEngagement"
           >
             <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': isLoading }" />
-            <span>Sync Facebook</span>
+            <span>{{ $t('fbEngagement.syncFacebook') }}</span>
           </button>
 
           <button
             type="button"
             class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
-            aria-label="Close modal"
+            :aria-label="$t('fbEngagement.closeAria')"
             @click="emit('close')"
           >
             <X class="h-5 w-5" />
@@ -61,7 +61,7 @@
         <div class="grid grid-cols-2 gap-3 sm:grid-cols-4">
           <div class="rounded-xl border border-sky-100 bg-sky-50/70 p-3.5">
             <div class="flex items-center justify-between text-xs font-semibold text-sky-700">
-              <span>Likes</span>
+              <span>{{ $t('fbEngagement.likes') }}</span>
               <ThumbsUp class="h-4 w-4" />
             </div>
             <p class="mt-1.5 text-xl font-bold text-slate-900 tabular-nums">
@@ -71,7 +71,7 @@
 
           <div class="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3.5">
             <div class="flex items-center justify-between text-xs font-semibold text-indigo-700">
-              <span>Comments</span>
+              <span>{{ $t('fbEngagement.comments') }}</span>
               <MessageSquare class="h-4 w-4" />
             </div>
             <p class="mt-1.5 text-xl font-bold text-slate-900 tabular-nums">
@@ -81,7 +81,7 @@
 
           <div class="rounded-xl border border-violet-100 bg-violet-50/70 p-3.5">
             <div class="flex items-center justify-between text-xs font-semibold text-violet-700">
-              <span>Shares</span>
+              <span>{{ $t('fbEngagement.shares') }}</span>
               <Share2 class="h-4 w-4" />
             </div>
             <p class="mt-1.5 text-xl font-bold text-slate-900 tabular-nums">
@@ -91,14 +91,14 @@
 
           <div class="rounded-xl border border-emerald-100 bg-emerald-50/70 p-3.5">
             <div class="flex items-center justify-between text-xs font-semibold text-emerald-700">
-              <span>Product Sells</span>
+              <span>{{ $t('fbEngagement.productSells') }}</span>
               <ShoppingBag class="h-4 w-4" />
             </div>
             <p class="mt-1.5 text-xl font-bold text-slate-900 tabular-nums">
               {{ formatCurrency(sellStats.revenue) }}
             </p>
             <p class="mt-0.5 text-[11px] font-medium text-emerald-700 tabular-nums">
-              {{ sellStats.units_sold }} sold · {{ sellStats.orders_count }} orders
+              {{ $t('fbEngagement.soldOrders', { sold: sellStats.units_sold, orders: sellStats.orders_count }) }}
             </p>
           </div>
         </div>
@@ -106,7 +106,7 @@
         <!-- Original Post Preview -->
         <div class="rounded-xl border border-slate-200 bg-slate-50/70 p-4">
           <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
-            Published Message
+            {{ $t('fbEngagement.publishedMessage') }}
           </p>
           <p class="mt-1.5 whitespace-pre-line text-xs leading-relaxed text-slate-700">
             {{ post.message }}
@@ -119,7 +119,7 @@
           class="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-900"
           role="alert"
         >
-          <p class="font-semibold">Facebook Sync Notice</p>
+          <p class="font-semibold">{{ $t('fbEngagement.syncNotice') }}</p>
           <p class="mt-0.5">{{ facebookError }}</p>
         </div>
 
@@ -127,23 +127,23 @@
         <div class="space-y-3">
           <div class="flex items-center justify-between">
             <h3 class="text-sm font-bold text-slate-900">
-              Comments &amp; Replies ({{ comments.length }})
+              {{ $t('fbEngagement.commentsAndReplies', { count: comments.length }) }}
             </h3>
-            <span v-if="isLoading" class="text-xs text-slate-400">Syncing...</span>
+            <span v-if="isLoading" class="text-xs text-slate-400">{{ $t('common.syncing') }}</span>
           </div>
 
           <div
             v-if="isLoading && comments.length === 0"
             class="rounded-xl border border-slate-200 px-4 py-10 text-center text-xs text-slate-500"
           >
-            Loading comments and likes from Facebook...
+            {{ $t('fbEngagement.loadingComments') }}
           </div>
 
           <div
             v-else-if="comments.length === 0"
             class="rounded-xl border border-dashed border-slate-200 px-4 py-8 text-center text-xs text-slate-400"
           >
-            No comments found on this Facebook post yet.
+            {{ $t('fbEngagement.noComments') }}
           </div>
 
           <div v-else class="space-y-3">
@@ -163,14 +163,14 @@
                       v-if="comment.author_id && comment.author_id === post.page_id"
                       class="rounded-full bg-indigo-50 px-2 py-0.5 text-[10px] font-semibold text-indigo-700"
                     >
-                      Page
+                      {{ $t('fbEngagement.pageBadge') }}
                     </span>
                     <span v-if="comment.created_time" class="text-[11px] text-slate-400">
                       {{ formatDate(comment.created_time) }}
                     </span>
                   </div>
                   <p class="mt-1 whitespace-pre-line text-sm text-slate-800">
-                    {{ comment.message || '(Empty comment / attachment)' }}
+                    {{ comment.message || $t('fbEngagement.emptyComment') }}
                   </p>
                 </div>
 
@@ -185,7 +185,7 @@
                     @click="toggleReplyBox(comment.id)"
                   >
                     <CornerDownRight class="h-3 w-3" />
-                    <span>Reply</span>
+                    <span>{{ $t('fbEngagement.reply') }}</span>
                   </button>
                 </div>
               </div>
@@ -206,7 +206,7 @@
                       v-if="reply.author_id && reply.author_id === post.page_id"
                       class="rounded-full bg-indigo-100 px-2 py-0.5 text-[10px] font-semibold text-indigo-700"
                     >
-                      Page
+                      {{ $t('fbEngagement.pageBadge') }}
                     </span>
                     <span v-if="reply.created_time" class="text-[11px] text-slate-400">
                       {{ formatDate(reply.created_time) }}
@@ -230,7 +230,7 @@
                   v-model.trim="replyText"
                   type="text"
                   required
-                  :placeholder="`Reply to ${comment.author_name} as Page...`"
+                  :placeholder="$t('fbEngagement.replyPlaceholder', { name: comment.author_name })"
                   class="flex-1 rounded-lg border border-indigo-300 bg-white px-3 py-1.5 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
                 >
                 <div class="flex items-center gap-1.5">
@@ -240,14 +240,14 @@
                     :disabled="isSubmittingReply || !replyText"
                   >
                     <Send class="h-3 w-3" />
-                    <span>{{ isSubmittingReply ? 'Sending...' : 'Send Reply' }}</span>
+                    <span>{{ isSubmittingReply ? $t('fbEngagement.sending') : $t('fbEngagement.sendReply') }}</span>
                   </button>
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50"
                     @click="activeReplyCommentId = null"
                   >
-                    Cancel
+                    {{ $t('common.cancel') }}
                   </button>
                 </div>
               </form>
@@ -281,7 +281,7 @@
         <input
           v-model.trim="newCommentText"
           type="text"
-          placeholder="Write a public comment on this post as your Facebook Page..."
+          :placeholder="$t('fbEngagement.newCommentPlaceholder')"
           class="flex-1 rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
         >
         <button
@@ -290,7 +290,7 @@
           :disabled="isSubmittingComment || !newCommentText"
         >
           <Send class="h-4 w-4" />
-          <span>{{ isSubmittingComment ? 'Posting...' : 'Comment as Page' }}</span>
+          <span>{{ isSubmittingComment ? $t('fbEngagement.posting') : $t('fbEngagement.commentAsPage') }}</span>
         </button>
       </form>
     </div>
@@ -326,6 +326,8 @@ const props = defineProps<{
 const emit = defineEmits<{
   close: []
 }>()
+
+const { t } = useI18n()
 
 const {
   fetchFacebookPostEngagement,
@@ -405,7 +407,7 @@ async function loadEngagement() {
     comments.value = res.comments
     facebookError.value = res.facebook_error ?? ''
   } catch (err: unknown) {
-    actionError.value = extractApiError(err, 'Failed to load post engagement.')
+    actionError.value = extractApiError(err, t('fbEngagement.loadFailed'))
   } finally {
     isLoading.value = false
   }
@@ -513,9 +515,9 @@ async function submitReply(comment: FacebookCommentItem) {
     commentsCount.value = res.post.comments_count
     activeReplyCommentId.value = null
     replyText.value = ''
-    actionSuccess.value = 'Reply sent to Facebook.'
+    actionSuccess.value = t('fbEngagement.replySent')
   } catch (err: unknown) {
-    actionError.value = extractApiError(err, 'Failed to send reply to Facebook comment.')
+    actionError.value = extractApiError(err, t('fbEngagement.replyFailed'))
   } finally {
     isSubmittingReply.value = false
   }
@@ -536,9 +538,9 @@ async function submitNewComment() {
     })
     commentsCount.value = res.post.comments_count
     newCommentText.value = ''
-    actionSuccess.value = 'Comment posted to Facebook.'
+    actionSuccess.value = t('fbEngagement.commentPosted')
   } catch (err: unknown) {
-    actionError.value = extractApiError(err, 'Failed to post comment on Facebook.')
+    actionError.value = extractApiError(err, t('fbEngagement.commentFailed'))
   } finally {
     isSubmittingComment.value = false
   }

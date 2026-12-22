@@ -5,19 +5,19 @@
     <!-- Summary & Page Size -->
     <div class="flex flex-wrap items-center gap-3 text-xs text-slate-500">
       <span>
-        Showing
+        {{ $t('pagination.showing') }}
         <span class="font-semibold text-slate-700 tabular-nums">{{ startItem }}</span>
         –
         <span class="font-semibold text-slate-700 tabular-nums">{{ endItem }}</span>
-        of
+        {{ $t('pagination.of') }}
         <span class="font-semibold text-slate-700 tabular-nums">{{ totalItems }}</span>
       </span>
 
       <label class="inline-flex items-center gap-1.5">
-        <span>Rows:</span>
+        <span>{{ $t('pagination.rows') }}</span>
         <select
           :value="pageSize"
-          aria-label="Rows per page"
+          :aria-label="$t('pagination.rowsPerPage')"
           class="rounded-md border border-slate-200 bg-white px-2 py-1 text-xs font-medium text-slate-700 focus:border-indigo-600 focus:outline-none"
           @change="onPageSizeChange"
         >
@@ -29,16 +29,16 @@
     </div>
 
     <!-- Page Controls -->
-    <nav class="flex items-center gap-1" aria-label="Pagination">
+    <nav class="flex items-center gap-1" :aria-label="$t('pagination.ariaLabel')">
       <button
         type="button"
         class="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
         :disabled="page <= 1"
-        aria-label="Previous page"
+        :aria-label="$t('pagination.prevAria')"
         @click="goToPage(page - 1)"
       >
         <ChevronLeft class="h-3.5 w-3.5" />
-        <span class="hidden sm:inline">Prev</span>
+        <span class="hidden sm:inline">{{ $t('pagination.prev') }}</span>
       </button>
 
       <template v-for="(entry, idx) in visiblePages" :key="`${entry}-${idx}`">
@@ -68,10 +68,10 @@
         type="button"
         class="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-600 transition hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-45"
         :disabled="page >= totalPages"
-        aria-label="Next page"
+        :aria-label="$t('pagination.nextAria')"
         @click="goToPage(page + 1)"
       >
-        <span class="hidden sm:inline">Next</span>
+        <span class="hidden sm:inline">{{ $t('pagination.next') }}</span>
         <ChevronRight class="h-3.5 w-3.5" />
       </button>
     </nav>

@@ -4,10 +4,10 @@
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
       <div>
         <h1 class="text-2xl font-bold tracking-tight text-slate-900">
-          Dashboard
+          {{ $t('dashboard.title') }}
         </h1>
         <p class="mt-1 text-sm text-slate-500">
-          Monitor products, orders, Facebook likes, sells, and reply to customer comments.
+          {{ $t('dashboard.subtitle') }}
         </p>
       </div>
 
@@ -19,23 +19,23 @@
           @click="loadDashboard"
         >
           <RefreshCw class="h-4 w-4" :class="{ 'animate-spin': isDashboardLoading }" />
-          <span>Refresh</span>
+          <span>{{ $t('common.refresh') }}</span>
         </button>
 
         <select
           v-model="selectedRange"
-          aria-label="Date range"
+          :aria-label="$t('dashboard.dateRangeAria')"
           class="rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-medium text-slate-700 shadow-xs focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
         >
-          <option value="7d">Last 7 days</option>
-          <option value="30d">Last 30 days</option>
-          <option value="90d">Last 90 days</option>
+          <option value="7d">{{ $t('dashboard.last7Days') }}</option>
+          <option value="30d">{{ $t('dashboard.last30Days') }}</option>
+          <option value="90d">{{ $t('dashboard.last90Days') }}</option>
         </select>
       </div>
     </div>
 
     <!-- Store & Facebook KPI Cards -->
-    <section aria-label="Store overview metrics">
+    <section :aria-label="$t('dashboard.metricsAria')">
       <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <li
           v-for="card in statCards"
@@ -86,10 +86,10 @@
       <div class="flex flex-col gap-3 border-b border-slate-200 p-5 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h2 class="text-base font-bold text-slate-900">
-            Facebook Post Engagement &amp; Product Sells
+            {{ $t('dashboard.fbSectionTitle') }}
           </h2>
           <p class="text-xs text-slate-500">
-            Inspect live likes, shares, product sales, read comments, and reply as your Facebook Page.
+            {{ $t('dashboard.fbSectionDesc') }}
           </p>
         </div>
 
@@ -99,8 +99,8 @@
             <input
               v-model.trim="postSearch"
               type="search"
-              placeholder="Search Facebook posts..."
-              aria-label="Search Facebook posts"
+              :placeholder="$t('dashboard.searchPostsPlaceholder')"
+              :aria-label="$t('dashboard.searchPostsAria')"
               class="w-full rounded-lg border border-slate-200 bg-slate-50 py-1.5 pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:bg-white focus:outline-none"
             >
           </div>
@@ -112,14 +112,14 @@
             @click="handleSyncPageFeed"
           >
             <RefreshCw class="h-3.5 w-3.5" :class="{ 'animate-spin': isSyncingPage }" />
-            <span>{{ isSyncingPage ? 'Syncing...' : 'Sync Page Posts' }}</span>
+            <span>{{ isSyncingPage ? $t('common.syncing') : $t('dashboard.syncPagePosts') }}</span>
           </button>
 
           <NuxtLink
             to="/dashboard/post/facebook"
             class="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-700"
           >
-            <span>Manage Posts</span>
+            <span>{{ $t('dashboard.managePosts') }}</span>
             <ArrowRight class="h-3.5 w-3.5" />
           </NuxtLink>
         </div>
@@ -129,18 +129,18 @@
         <table class="w-full min-w-[840px] border-collapse text-left text-sm">
           <thead>
             <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
-              <th class="px-5 py-3.5">Product / Post</th>
-              <th class="px-4 py-3.5">Facebook Page</th>
-              <th class="px-4 py-3.5">Likes · Comments · Shares</th>
-              <th class="px-4 py-3.5">Product Sells</th>
-              <th class="w-44 px-5 py-3.5 text-right">Action</th>
+              <th class="px-5 py-3.5">{{ $t('dashboard.colProductPost') }}</th>
+              <th class="px-4 py-3.5">{{ $t('dashboard.colFbPage') }}</th>
+              <th class="px-4 py-3.5">{{ $t('dashboard.colEngagement') }}</th>
+              <th class="px-4 py-3.5">{{ $t('dashboard.colSells') }}</th>
+              <th class="w-44 px-5 py-3.5 text-right">{{ $t('dashboard.colAction') }}</th>
             </tr>
           </thead>
 
           <tbody class="divide-y divide-slate-100">
             <tr v-if="isLoadingFbPosts && sentFacebookPosts.length === 0">
               <td colspan="5" class="px-5 py-10 text-center text-sm text-slate-500">
-                Loading Facebook posts...
+                {{ $t('dashboard.loadingPosts') }}
               </td>
             </tr>
 
@@ -188,7 +188,7 @@
                   {{ formatCurrency(post.sell_stats?.revenue ?? 0) }}
                 </p>
                 <p class="text-[11px] text-slate-500 tabular-nums">
-                  {{ post.sell_stats?.units_sold ?? 0 }} sold · {{ post.sell_stats?.orders_count ?? 0 }} orders
+                  {{ $t('dashboard.soldOrders', { sold: post.sell_stats?.units_sold ?? 0, orders: post.sell_stats?.orders_count ?? 0 }) }}
                 </p>
               </td>
 
@@ -197,11 +197,11 @@
                   <button
                     type="button"
                     class="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
-                    title="Preview old post"
+                    :title="$t('dashboard.previewTitle')"
                     @click="openPreviewModal(post)"
                   >
                     <Eye class="h-3.5 w-3.5" />
-                    <span>Preview</span>
+                    <span>{{ $t('dashboard.previewBtn') }}</span>
                   </button>
                   <button
                     type="button"
@@ -209,7 +209,7 @@
                     @click="openEngagementModal(post)"
                   >
                     <MessageSquare class="h-3.5 w-3.5" />
-                    <span>Comments &amp; Reply</span>
+                    <span>{{ $t('dashboard.commentsReplyBtn') }}</span>
                   </button>
                 </div>
               </td>
@@ -217,9 +217,9 @@
 
             <tr v-if="!isLoadingFbPosts && filteredSentPosts.length === 0">
               <td colspan="5" class="px-5 py-10 text-center">
-                <p class="text-sm font-medium text-slate-600">No published Facebook posts found</p>
+                <p class="text-sm font-medium text-slate-600">{{ $t('dashboard.emptyTitle') }}</p>
                 <p class="mt-1 text-xs text-slate-400">
-                  Publish a product from Facebook Post to track likes, comments, sells, and reply here.
+                  {{ $t('dashboard.emptyDesc') }}
                 </p>
               </td>
             </tr>
@@ -233,8 +233,8 @@
       :open="Boolean(previewSummary)"
       platform="facebook"
       :title="previewSummary?.product_name ?? ''"
-      :subtitle="previewSummary ? `Log #${previewSummary.id}` : ''"
-      :author-title="previewSummary?.page_name || previewSummary?.page_id || 'Facebook Page'"
+      :subtitle="previewSummary ? $t('dashboard.logNumber', { id: previewSummary.id }) : ''"
+      :author-title="previewSummary?.page_name || previewSummary?.page_id || $t('dashboard.fbPageFallback')"
       :message="previewSummary?.message ?? ''"
       :media="previewMedia"
       :loading="isLoadingPreview"
@@ -281,8 +281,10 @@ definePageMeta({
   title: 'Dashboard',
 })
 
+const { t } = useI18n()
+
 useHead({
-  title: 'Dashboard | Ads Management',
+  title: computed(() => t('dashboard.headTitle')),
 })
 
 interface StatDetail {
@@ -421,7 +423,7 @@ async function openPreviewModal(post: FacebookPostRecord) {
     previewMedia.value = detail.images ?? []
   } catch (err: unknown) {
     previewError.value =
-      err instanceof Error ? err.message : 'Failed to load post preview.'
+      err instanceof Error ? err.message : t('dashboard.previewLoadFailed')
   } finally {
     isLoadingPreview.value = false
   }
@@ -454,21 +456,21 @@ const statCards = computed<StatCard[]>(() => {
   return [
     {
       id: 'total-product',
-      title: 'Total Product',
+      title: t('dashboard.kpiTotalProduct'),
       value: products.value.length,
-      unit: 'Products',
+      unit: t('dashboard.kpiProductsUnit'),
       icon: Package,
       iconBgClass: 'bg-indigo-50',
       iconColorClass: 'text-indigo-600',
       details: [
         {
-          label: 'On Sell',
+          label: t('dashboard.kpiOnSell'),
           value: onSellCount,
           badgeClass: 'bg-emerald-50 text-emerald-700',
           dotClass: 'bg-emerald-500',
         },
         {
-          label: 'Off Sell',
+          label: t('dashboard.kpiOffSell'),
           value: offSellCount,
           badgeClass: 'bg-slate-100 text-slate-600',
         },
@@ -476,15 +478,15 @@ const statCards = computed<StatCard[]>(() => {
     },
     {
       id: 'total-sell',
-      title: 'Total Sell',
+      title: t('dashboard.kpiTotalSell'),
       value: formatCurrency(totalSellRevenue.value),
-      unit: `${ordersInRange.value.length} orders`,
+      unit: t('dashboard.kpiOrdersUnit', { count: ordersInRange.value.length }),
       icon: ShoppingBag,
       iconBgClass: 'bg-emerald-50',
       iconColorClass: 'text-emerald-600',
       details: [
         {
-          label: 'Units Sold',
+          label: t('dashboard.kpiUnitsSold'),
           value: totalUnitsSold.value,
           badgeClass: 'bg-emerald-50 text-emerald-700',
           dotClass: 'bg-emerald-500',
@@ -493,21 +495,21 @@ const statCards = computed<StatCard[]>(() => {
     },
     {
       id: 'stock',
-      title: 'Stock',
+      title: t('dashboard.kpiStock'),
       value: stockSummary.value.availableUnits,
-      unit: 'Available',
+      unit: t('dashboard.kpiAvailableUnit'),
       icon: Boxes,
       iconBgClass: 'bg-amber-50',
       iconColorClass: 'text-amber-600',
       details: [
         {
-          label: 'In Stock',
+          label: t('dashboard.kpiInStock'),
           value: stockSummary.value.inStockVariants,
           badgeClass: 'bg-emerald-50 text-emerald-700',
           dotClass: 'bg-emerald-500',
         },
         {
-          label: 'Out of Stock',
+          label: t('dashboard.kpiOutOfStock'),
           value: stockSummary.value.outOfStockVariants,
           badgeClass: 'bg-rose-50 text-rose-700',
           dotClass: 'bg-rose-500',
@@ -516,21 +518,21 @@ const statCards = computed<StatCard[]>(() => {
     },
     {
       id: 'fb-engagement',
-      title: 'FB Engagement',
+      title: t('dashboard.kpiFbEngagement'),
       value: fbEngagementSummary.value.likes,
-      unit: 'Likes',
+      unit: t('dashboard.kpiLikesUnit'),
       icon: ThumbsUp,
       iconBgClass: 'bg-sky-50',
       iconColorClass: 'text-sky-600',
       details: [
         {
-          label: 'Comments',
+          label: t('dashboard.kpiComments'),
           value: fbEngagementSummary.value.comments,
           badgeClass: 'bg-indigo-50 text-indigo-700',
           dotClass: 'bg-indigo-500',
         },
         {
-          label: 'Shares',
+          label: t('dashboard.kpiShares'),
           value: fbEngagementSummary.value.shares,
           badgeClass: 'bg-violet-50 text-violet-700',
         },

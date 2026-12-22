@@ -1,7 +1,7 @@
 <template>
   <div>
     <label :for="inputId" class="block text-sm font-semibold text-slate-700">
-      {{ label }}
+      {{ resolvedLabel }}
     </label>
 
     <input
@@ -22,7 +22,7 @@
           <img
             v-if="!previewBroken"
             :src="modelValue"
-            :alt="`${label} preview`"
+            :alt="$t('upload.previewAlt', { label: resolvedLabel })"
             class="h-full w-full object-cover"
             @error="previewBroken = true"
           >
@@ -30,10 +30,10 @@
         </div>
         <div class="min-w-0">
           <p class="truncate text-xs font-semibold text-slate-800">
-            {{ uploadedFileName || 'Image loaded' }}
+            {{ uploadedFileName || $t('upload.imageLoaded') }}
           </p>
           <p class="mt-0.5 text-[11px] text-slate-500">
-            {{ modelValue.startsWith('data:') ? 'Base64 encoded image ready' : 'Existing image URL' }}
+            {{ modelValue.startsWith('data:') ? $t('upload.base64Ready') : $t('upload.existingUrl') }}
           </p>
         </div>
       </div>
@@ -44,14 +44,14 @@
           class="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50"
           @click="triggerPicker"
         >
-          Change
+          {{ $t('common.change') }}
         </button>
         <button
           type="button"
           class="rounded-lg border border-red-200 bg-white px-3 py-1.5 text-xs font-semibold text-red-600 transition hover:bg-red-50"
           @click="clearImage"
         >
-          Remove
+          {{ $t('common.remove') }}
         </button>
       </div>
     </div>
@@ -74,10 +74,10 @@
         <Upload class="h-5 w-5" />
       </div>
       <p class="text-sm font-semibold text-slate-700">
-        Click to upload or drag and drop
+        {{ $t('upload.clickOrDrop') }}
       </p>
       <p class="text-xs text-slate-400">
-        PNG, JPG, WEBP up to {{ maxSizeMb }} MB (saved as Base64)
+        {{ $t('upload.formatHint', { max: maxSizeMb }) }}
       </p>
     </button>
 
@@ -99,7 +99,7 @@ const props = withDefaults(
     inputId?: string
   }>(),
   {
-    label: 'Image',
+    label: '',
     error: '',
     maxSizeMb: 5,
     inputId: 'base64-image-upload',
@@ -110,6 +110,10 @@ const emit = defineEmits<{
   'update:modelValue': [value: string]
   'clear-error': []
 }>()
+
+const { t } = useI18n()
+
+const resolvedLabel = computed(() => props.label || t('upload.image'))
 
 const inputRef = ref<HTMLInputElement | null>(null)
 const uploadedFileName = ref('')
@@ -141,13 +145,13 @@ function readFile(file: File) {
   emit('clear-error')
 
   if (!file.type.startsWith('image/')) {
-    localError.value = 'Please select a valid image file (PNG, JPG, WEBP, GIF).'
+    localError.value = t('upload.invalidType')
     return
   }
 
   const maxBytes = props.maxSizeMb * 1024 * 1024
   if (file.size > maxBytes) {
-    localError.value = `Image size must be ${props.maxSizeMb} MB or smaller.`
+    localError.value = t('upload.tooLarge', { max: props.maxSizeMb })
     return
   }
 
@@ -160,7 +164,7 @@ function readFile(file: File) {
     }
   }
   reader.onerror = () => {
-    localError.value = 'Failed to read the selected image.'
+    localError.value = t('upload.readFailed')
   }
   reader.readAsDataURL(file)
 }
