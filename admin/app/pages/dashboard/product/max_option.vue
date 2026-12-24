@@ -134,7 +134,10 @@
                 {{ $t('maxOptions.colStock') }}
               </th>
               <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                {{ $t('maxOptions.colAutoCalc') }}
+                {{ $t('stockIn.colCostIn') }}
+              </th>
+              <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                {{ $t('priceTiers.colTierPrices') }}
               </th>
               <th class="px-5 py-3 text-xs font-semibold uppercase tracking-wider text-slate-500">
                 {{ $t('maxOptions.colTotalPrice') }}
@@ -249,9 +252,43 @@
                 </div>
               </td>
 
-              <!-- Auto Calculated Price -->
-              <td class="px-5 py-3.5 whitespace-nowrap text-xs text-slate-500 tabular-nums">
-                {{ formatCurrency(item.calculated_price) }}
+              <!-- FIFO Cost In -->
+              <td class="px-5 py-3.5 whitespace-nowrap text-xs tabular-nums">
+                <template v-if="item.fifo_cost_per_item > 0">
+                  <p class="font-semibold text-slate-800">
+                    <template v-if="item.items_per_unit > 1">
+                      {{ formatCurrency(item.fifo_cost_per_unit) }} / {{ item.unit_name || $t('expiry.boxFallback') }}
+                    </template>
+                    <template v-else>
+                      {{ formatCurrency4(item.fifo_cost_per_item) }}
+                    </template>
+                  </p>
+                  <p v-if="item.items_per_unit > 1" class="text-[11px] text-slate-500">
+                    {{ formatCurrency4(item.fifo_cost_per_item) }} / {{ item.item_unit_name || $t('expiry.pieceFallback') }}
+                  </p>
+                </template>
+                <span v-else class="text-slate-400">—</span>
+              </td>
+
+              <!-- Tier Prices Summary -->
+              <td class="px-5 py-3.5 whitespace-nowrap text-[11px] tabular-nums">
+                <div class="space-y-0.5">
+                  <p class="text-slate-800">
+                    <span class="font-semibold">{{ $t('customers.tierWalkIn') }}:</span>
+                    {{ formatCurrency(item.resolved_prices?.walk_in?.box_price ?? item.total_price) }}
+                    <span v-if="item.items_per_unit > 1" class="text-slate-500">
+                      ({{ formatCurrency(item.resolved_prices?.walk_in?.item_price ?? 0) }}/{{ item.item_unit_name || $t('expiry.pieceFallback') }})
+                    </span>
+                  </p>
+                  <p class="text-sky-700">
+                    <span class="font-semibold">{{ $t('customers.tierNormal') }}:</span>
+                    {{ formatCurrency(item.resolved_prices?.normal?.box_price ?? item.total_price) }}
+                  </p>
+                  <p class="text-amber-700">
+                    <span class="font-semibold">{{ $t('customers.tierSpecial') }}:</span>
+                    {{ formatCurrency(item.resolved_prices?.special?.box_price ?? item.total_price) }}
+                  </p>
+                </div>
               </td>
 
               <!-- Total Price -->
@@ -276,6 +313,15 @@
               <!-- Actions -->
               <td class="px-5 py-3.5 text-right whitespace-nowrap">
                 <div class="inline-flex items-center justify-end gap-1.5">
+                  <button
+                    type="button"
+                    class="inline-flex h-8 items-center gap-1 rounded-lg border border-amber-200 bg-amber-50 px-2.5 text-xs font-semibold text-amber-800 transition hover:bg-amber-100"
+                    :title="$t('priceTiers.setPricesBtn')"
+                    @click="priceTierTarget = item"
+                  >
+                    <Tag class="h-3.5 w-3.5" />
+                    <span>{{ $t('priceTiers.pricesShort') }}</span>
+                  </button>
                   <button
                     type="button"
                     class="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-500 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
@@ -581,11 +627,19 @@
       @confirm="confirmDelete"
       @cancel="pendingDelete = null"
     />
+
+    <!-- Price Tiers Modal -->
+    <PriceTiersModal
+      :open="Boolean(priceTierTarget)"
+      :max-option="priceTierTarget"
+      @close="priceTierTarget = null"
+      @saved="handlePriceTiersSaved"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { Layers, Minus, Pencil, Plus, Search, Sparkles, Trash2, X } from '@lucide/vue'
+import { Layers, Minus, Pencil, Plus, Search, Sparkles, Tag, Trash2, X } from '@lucide/vue'
 import type { ProductMaxOptionDTO } from '~/composables/useProductMaxOptions'
 import type { ProductDTO } from '~/composables/useProducts'
 
@@ -688,6 +742,24 @@ function formatCurrency(value: number): string {
     currency: 'USD',
     maximumFractionDigits: value % 1 === 0 ? 0 : 2,
   }).format(value)
+}
+
+function formatCurrency4(value: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  }).format(value)
+}
+
+const priceTierTarget = ref<ProductMaxOptionDTO | null>(null)
+function handlePriceTiersSaved(updated: ProductMaxOptionDTO) {
+  priceTierTarget.value = null
+  pageSuccess.value = t('priceTiers.savedMsg', {
+    name: updated.product_name,
+    label: updated.label || t('products.defaultLabel'),
+  })
 }
 
 function extractApiError(err: unknown, fallback: string): string {

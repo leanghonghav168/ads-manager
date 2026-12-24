@@ -1,3 +1,5 @@
+import type { CustomerTier } from './useCustomers'
+
 export type OrderPaymentMethod = 'Cash' | 'Card' | 'QR / Bank'
 
 export interface OrderItemDTO {
@@ -10,6 +12,9 @@ export interface OrderItemDTO {
   option_label: string
   sku: string | null
   unit_price: number
+  box_price: number
+  item_price: number
+  price_tier: CustomerTier
   unit_name: string | null
   item_unit_name: string | null
   items_per_unit: number
@@ -17,17 +22,27 @@ export interface OrderItemDTO {
   item_qty: number
   qty: number
   line_total: number
+  allocated_discount: number
+  cost_per_item: number
+  cost_total: number
+  profit: number
+  is_below_cost: boolean
 }
 
 export interface OrderDTO {
   id: number
   order_number: string
+  customer_id: number | null
   customer_name: string
+  customer_tier: CustomerTier
   payment_method: string
   status: string
   subtotal: number
   discount: number
   total: number
+  total_cost: number
+  profit: number
+  has_below_cost: boolean
   note: string | null
   created_by_id: number | null
   created_at: string
@@ -35,15 +50,78 @@ export interface OrderDTO {
 }
 
 export interface CreateOrderPayload {
+  customer_id?: number | null
   customer_name?: string
+  customer_tier?: CustomerTier
   payment_method: OrderPaymentMethod
   discount: number
+  allow_below_cost?: boolean
   note?: string | null
   items: Array<{
     product_max_option_id: number
     unit_qty?: number
     item_qty?: number
     qty?: number
+  }>
+}
+
+export interface ProfitReportDTO {
+  summary: {
+    orders_count: number
+    units_sold: number
+    gross_revenue: number
+    discounts: number
+    net_revenue: number
+    total_cost: number
+    gross_profit: number
+    margin_percent: number
+    markup_percent: number
+    below_cost_orders_count: number
+  }
+  inventory: {
+    total_sellable_items: number
+    total_expired_items: number
+    total_stock_value: number
+    potential_walk_in_revenue: number
+    active_batches_count: number
+  }
+  by_day: Array<{
+    date: string
+    orders_count: number
+    revenue: number
+    cost: number
+    profit: number
+  }>
+  by_product: Array<{
+    product_id: number | null
+    product_name: string
+    option_label: string
+    units_sold: number
+    revenue: number
+    cost: number
+    profit: number
+    margin_percent: number
+  }>
+  by_tier: Array<{
+    tier: CustomerTier
+    orders_count: number
+    revenue: number
+    cost: number
+    profit: number
+    margin_percent: number
+  }>
+  low_margin_alerts: Array<{
+    max_option_id: number
+    product_id: number
+    product_name: string
+    option_label: string
+    customer_tier: CustomerTier
+    box_price: number
+    item_price: number
+    fifo_cost_per_unit: number
+    fifo_cost_per_item: number
+    margin_percent: number
+    is_below_cost: boolean
   }>
 }
 
@@ -97,11 +175,21 @@ export function useOrders() {
     return res.order
   }
 
+  async function fetchProfitReport(days = '30'): Promise<ProfitReportDTO> {
+    return $fetch<ProfitReportDTO>(
+      `${apiBaseUrl}/orders/reports/profit?days=${encodeURIComponent(days)}`,
+      {
+        headers: authHeaders(),
+      },
+    )
+  }
+
   return {
     orders,
     isLoading,
     fetchOrders,
     createOrder,
     cancelOrder,
+    fetchProfitReport,
   }
 }

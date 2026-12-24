@@ -31,7 +31,7 @@
     </div>
 
     <!-- Summary KPI Cards -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
       <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('orderHistory.kpiTotalOrders') }}</p>
         <p class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">{{ orders.length }}</p>
@@ -48,6 +48,18 @@
         <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('orderHistory.kpiCompletedRevenue') }}</p>
         <p class="mt-2 text-2xl font-bold text-indigo-600 tabular-nums">
           {{ formatCurrency(completedRevenue) }}
+        </p>
+      </div>
+      <div class="rounded-xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-xs">
+        <p class="text-xs font-medium uppercase tracking-wider text-emerald-700">{{ $t('orderHistory.kpiCompletedProfit') }}</p>
+        <p
+          class="mt-2 text-2xl font-bold tabular-nums"
+          :class="completedProfit >= 0 ? 'text-emerald-700' : 'text-rose-700'"
+        >
+          {{ formatCurrency(completedProfit) }}
+        </p>
+        <p class="mt-0.5 text-[11px] font-medium text-emerald-700/80 tabular-nums">
+          {{ $t('orderHistory.profitMarginSub', { margin: completedMarginPct.toFixed(1), cost: formatCurrency(completedCost) }) }}
         </p>
       </div>
     </div>
@@ -156,7 +168,15 @@
                 </td>
 
                 <td class="px-4 py-3.5">
-                  <p class="font-semibold text-slate-900">{{ order.customer_name }}</p>
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <p class="font-semibold text-slate-900">{{ order.customer_name }}</p>
+                    <span
+                      class="inline-flex items-center rounded-md px-1.5 py-0.5 text-[10px] font-semibold"
+                      :class="tierBadgeClass(order.customer_tier)"
+                    >
+                      {{ tierLabel(order.customer_tier) }}
+                    </span>
+                  </div>
                   <p v-if="order.note" class="truncate text-xs text-slate-400">
                     {{ order.note }}
                   </p>
@@ -189,6 +209,23 @@
                   <p v-if="order.discount > 0" class="text-[11px] text-rose-600">
                     {{ $t('orderHistory.discShort', { amount: formatCurrency(order.discount) }) }}
                   </p>
+                  <div v-if="order.status === 'completed'" class="mt-0.5 flex flex-wrap items-center gap-1.5 text-[11px]">
+                    <span class="text-slate-500">
+                      {{ $t('orderHistory.costShort', { cost: formatCurrency(order.total_cost || 0) }) }}
+                    </span>
+                    <span
+                      class="font-semibold"
+                      :class="(order.profit ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'"
+                    >
+                      {{ $t('orderHistory.profitShort', { profit: formatCurrency(order.profit || 0) }) }}
+                    </span>
+                    <span
+                      v-if="order.has_below_cost"
+                      class="rounded bg-rose-100 px-1.5 py-0.5 text-[10px] font-semibold text-rose-700"
+                    >
+                      {{ $t('orderHistory.belowCostBadge') }}
+                    </span>
+                  </div>
                 </td>
 
                 <td class="px-4 py-3.5 whitespace-nowrap">
@@ -246,6 +283,8 @@
                           <th class="px-4 py-2.5">{{ $t('orderHistory.colUnitPrice') }}</th>
                           <th class="px-4 py-2.5">{{ $t('orderHistory.colQty') }}</th>
                           <th class="px-4 py-2.5 text-right">{{ $t('orderHistory.colLineTotal') }}</th>
+                          <th class="px-4 py-2.5 text-right">{{ $t('orderHistory.colCost') }}</th>
+                          <th class="px-4 py-2.5 text-right">{{ $t('orderHistory.colProfit') }}</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-slate-100">
@@ -267,6 +306,15 @@
                           </td>
                           <td class="px-4 py-2.5 text-right font-semibold tabular-nums text-slate-900">
                             {{ formatCurrency(item.line_total) }}
+                          </td>
+                          <td class="px-4 py-2.5 text-right tabular-nums text-slate-600">
+                            {{ formatCurrency(item.total_cost || 0) }}
+                          </td>
+                          <td
+                            class="px-4 py-2.5 text-right font-semibold tabular-nums"
+                            :class="(item.profit ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'"
+                          >
+                            {{ formatCurrency(item.profit || 0) }}
                           </td>
                         </tr>
                       </tbody>
@@ -328,6 +376,15 @@
             <span class="font-semibold text-slate-800">{{ activeOrder.customer_name }}</span>
           </div>
           <div class="flex justify-between text-slate-500">
+            <span>{{ $t('customers.colTier') }}</span>
+            <span
+              class="rounded-md px-2 py-0.5 text-[11px] font-semibold"
+              :class="tierBadgeClass(activeOrder.customer_tier)"
+            >
+              {{ tierLabel(activeOrder.customer_tier) }}
+            </span>
+          </div>
+          <div class="flex justify-between text-slate-500">
             <span>{{ $t('pos.payment') }}</span>
             <span class="font-semibold text-slate-800">{{ paymentLabel(activeOrder.payment_method) }}</span>
           </div>
@@ -377,6 +434,15 @@
           <div class="flex justify-between pt-1 text-sm font-bold text-slate-900">
             <span>{{ $t('pos.total') }}</span>
             <span class="text-indigo-600 tabular-nums">{{ formatCurrency(activeOrder.total) }}</span>
+          </div>
+          <div v-if="activeOrder.status === 'completed'" class="mt-2 flex items-center justify-between border-t border-dashed border-slate-200 pt-2 text-[11px] text-slate-500">
+            <span>{{ $t('orderHistory.costShort', { cost: formatCurrency(activeOrder.total_cost || 0) }) }}</span>
+            <span
+              class="font-semibold"
+              :class="(activeOrder.profit ?? 0) >= 0 ? 'text-emerald-600' : 'text-rose-600'"
+            >
+              {{ $t('orderHistory.profitShort', { profit: formatCurrency(activeOrder.profit || 0) }) }}
+            </span>
           </div>
         </div>
 
@@ -495,6 +561,31 @@ const completedRevenue = computed(() =>
     .filter((order) => order.status === 'completed')
     .reduce((sum, order) => sum + (Number(order.total) || 0), 0),
 )
+const completedCost = computed(() =>
+  orders.value
+    .filter((order) => order.status === 'completed')
+    .reduce((sum, order) => sum + (Number(order.total_cost) || 0), 0),
+)
+const completedProfit = computed(() =>
+  orders.value
+    .filter((order) => order.status === 'completed')
+    .reduce((sum, order) => sum + (Number(order.profit) || 0), 0),
+)
+const completedMarginPct = computed(() =>
+  completedRevenue.value > 0 ? (completedProfit.value / completedRevenue.value) * 100 : 0,
+)
+
+function tierLabel(tier?: string): string {
+  if (tier === 'special') return t('customers.tierSpecial')
+  if (tier === 'normal') return t('customers.tierNormal')
+  return t('customers.tierWalkIn')
+}
+
+function tierBadgeClass(tier?: string): string {
+  if (tier === 'special') return 'bg-amber-50 text-amber-700 border border-amber-200'
+  if (tier === 'normal') return 'bg-indigo-50 text-indigo-700 border border-indigo-200'
+  return 'bg-slate-100 text-slate-600 border border-slate-200'
+}
 
 // Filters & Pagination
 const searchQuery = ref('')

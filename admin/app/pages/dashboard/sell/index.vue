@@ -82,7 +82,25 @@
             </button>
           </div>
 
-          <div class="flex items-center gap-2">
+          <div class="flex flex-wrap items-center gap-2">
+            <!-- Quick Customer Tier Switcher -->
+            <div class="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
+              <button
+                v-for="tierOpt in tierOptions"
+                :key="tierOpt.value"
+                type="button"
+                class="rounded-md px-2.5 py-1.5 transition"
+                :class="
+                  selectedTier === tierOpt.value
+                    ? 'bg-indigo-600 text-white shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                "
+                @click="onQuickTierSelect(tierOpt.value)"
+              >
+                {{ tierOpt.label }}
+              </button>
+            </div>
+
             <label class="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700">
               <input
                 v-model="inStockOnly"
@@ -436,10 +454,21 @@
 
                   <div class="text-right">
                     <p class="text-xs font-bold text-slate-900 tabular-nums">
-                      {{ formatCurrency(line.unitPrice * line.qty) }}
+                      {{ formatCurrency(lineTotalFor(line)) }}
                     </p>
                     <p class="text-[10px] text-slate-400 tabular-nums">
-                      {{ $t('pos.eachMax', { price: formatCurrency(line.unitPrice), max: line.maxStock }) }}
+                      <template v-if="line.itemsPerUnit > 1">
+                        {{ formatCurrency(line.boxPrice) }}/{{ line.unitName || $t('expiry.boxFallback') }} · {{ formatCurrency(line.itemPrice) }}/{{ line.itemUnitName }}
+                      </template>
+                      <template v-else>
+                        {{ $t('pos.eachMax', { price: formatCurrency(line.itemPrice), max: line.maxStock }) }}
+                      </template>
+                    </p>
+                    <p
+                      v-if="line.fifoCostPerItem > 0 && lineTotalFor(line) < line.fifoCostPerItem * line.qty"
+                      class="text-[10px] font-bold text-rose-600"
+                    >
+                      {{ $t('priceTiers.belowCostWarning') }}
                     </p>
                   </div>
                 </div>
@@ -449,18 +478,53 @@
         </div>
 
         <!-- Checkout Footer -->
-        <div class="space-y-4 border-t border-slate-200 bg-slate-50/60 p-5">
-          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-1">
+        <div class="space-y-3 border-t border-slate-200 bg-slate-50/60 p-5">
+          <!-- Saved Customer & Price Tier Selection -->
+          <div class="grid grid-cols-1 gap-2.5">
             <div>
-              <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-                {{ $t('pos.customerNoteLabel') }}
+              <label for="pos-saved-customer" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                {{ $t('pos.savedCustomerLabel') }}
               </label>
-              <input
-                v-model.trim="customerName"
-                type="text"
-                :placeholder="$t('pos.walkInCustomer')"
-                class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none"
+              <select
+                id="pos-saved-customer"
+                v-model="selectedCustomerId"
+                class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-900 focus:border-indigo-600 focus:outline-none"
+                @change="onCustomerSelectChange"
               >
+                <option :value="null">{{ $t('pos.manualWalkInCustomer') }}</option>
+                <option v-for="cust in activeCustomers" :key="cust.id" :value="cust.id">
+                  {{ cust.name }}{{ cust.phone ? ` (${cust.phone})` : '' }} — {{ tierLabel(cust.tier) }}
+                </option>
+              </select>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2">
+              <div>
+                <label class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  {{ $t('pos.customerNoteLabel') }}
+                </label>
+                <input
+                  v-model.trim="customerName"
+                  type="text"
+                  :placeholder="$t('pos.walkInCustomer')"
+                  class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-600 focus:outline-none"
+                >
+              </div>
+
+              <div>
+                <label for="pos-tier-select" class="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  {{ $t('customers.colTier') }}
+                </label>
+                <select
+                  id="pos-tier-select"
+                  v-model="selectedTier"
+                  class="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-indigo-700 focus:border-indigo-600 focus:outline-none"
+                >
+                  <option v-for="tierOpt in tierOptions" :key="tierOpt.value" :value="tierOpt.value">
+                    {{ tierOpt.label }}
+                  </option>
+                </select>
+              </div>
             </div>
           </div>
 
@@ -487,8 +551,8 @@
             </div>
           </div>
 
-          <!-- Totals Breakdown -->
-          <div class="space-y-2 border-t border-slate-200 pt-3 text-xs">
+          <!-- Totals & Profit Breakdown -->
+          <div class="space-y-1.5 border-t border-slate-200 pt-3 text-xs">
             <div class="flex items-center justify-between text-slate-600">
               <span>{{ $t('pos.subtotal') }}</span>
               <span class="font-semibold text-slate-900 tabular-nums">
@@ -509,12 +573,38 @@
               >
             </div>
 
-            <div class="flex items-center justify-between border-t border-slate-200 pt-2.5">
+            <div v-if="cartEstimatedCost > 0" class="flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
+              <span>{{ $t('pos.estCostProfit') }}</span>
+              <span>
+                {{ formatCurrency(cartEstimatedCost) }} ·
+                <strong :class="cartEstimatedProfit >= 0 ? 'text-emerald-600' : 'text-rose-600'">
+                  {{ cartEstimatedProfit >= 0 ? '+' : '' }}{{ formatCurrency(cartEstimatedProfit) }}
+                </strong>
+              </span>
+            </div>
+
+            <div class="flex items-center justify-between border-t border-slate-200 pt-2">
               <span class="text-sm font-bold text-slate-900">{{ $t('pos.total') }}</span>
               <span class="text-lg font-extrabold text-indigo-600 tabular-nums">
                 {{ formatCurrency(cartGrandTotal) }}
               </span>
             </div>
+          </div>
+
+          <!-- Below-cost warning -->
+          <div
+            v-if="hasCartBelowCost"
+            class="space-y-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700"
+          >
+            <p class="font-semibold">{{ $t('pos.belowCostBanner') }}</p>
+            <label class="inline-flex cursor-pointer items-center gap-2 font-medium text-rose-800">
+              <input
+                v-model="confirmBelowCostSale"
+                type="checkbox"
+                class="h-3.5 w-3.5 rounded border-rose-300 text-rose-600 focus:ring-rose-600"
+              >
+              <span>{{ $t('pos.confirmBelowCostCheck') }}</span>
+            </label>
           </div>
 
           <div
@@ -528,7 +618,7 @@
           <button
             type="button"
             class="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 text-sm font-semibold text-white shadow-sm transition hover:bg-emerald-700 disabled:cursor-not-allowed disabled:bg-slate-300"
-            :disabled="cartItems.length === 0 || isSubmittingOrder"
+            :disabled="cartItems.length === 0 || isSubmittingOrder || (hasCartBelowCost && !confirmBelowCostSale)"
             @click="completeSale"
           >
             <CheckCircle2 class="h-4 w-4" />
@@ -702,16 +792,32 @@
 
             <div class="flex flex-1 flex-col justify-between gap-3">
               <div class="space-y-2">
-                <div class="flex items-baseline justify-between gap-2">
-                  <p class="text-2xl font-bold text-slate-900 tabular-nums">
-                    {{ formatCurrency(modalUnitPrice) }}
-                  </p>
-                  <span
-                    v-if="modalSelectedCombo?.sku"
-                    class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600"
-                  >
-                    SKU: {{ modalSelectedCombo.sku }}
-                  </span>
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                  <div>
+                    <p class="text-2xl font-bold text-slate-900 tabular-nums">
+                      <template v-if="modalItemsPerUnit > 1">
+                        {{ formatCurrency(modalBoxPrice) }}
+                        <span class="text-xs font-semibold text-slate-500">/ {{ modalUnitName }}</span>
+                      </template>
+                      <template v-else>
+                        {{ formatCurrency(modalItemPrice) }}
+                      </template>
+                    </p>
+                    <p v-if="modalItemsPerUnit > 1" class="text-xs font-semibold text-indigo-600 tabular-nums">
+                      {{ formatCurrency(modalItemPrice) }} / {{ modalItemUnitName }}
+                    </p>
+                  </div>
+                  <div class="flex items-center gap-1.5">
+                    <span class="rounded-full bg-indigo-50 px-2.5 py-0.5 text-[11px] font-semibold text-indigo-700">
+                      {{ tierLabel(selectedTier) }}
+                    </span>
+                    <span
+                      v-if="modalSelectedCombo?.sku"
+                      class="rounded bg-slate-100 px-2 py-0.5 font-mono text-[11px] text-slate-600"
+                    >
+                      SKU: {{ modalSelectedCombo.sku }}
+                    </span>
+                  </div>
                 </div>
 
                 <!-- Selected Stock & Expiry Status -->
@@ -903,7 +1009,7 @@
                 {{ $t('pos.totalItemsLine', { count: modalMaxAddableQty > 0 ? modalQty : 0 }) }}
               </span>
               <span class="text-sm font-bold text-slate-900 tabular-nums">
-                {{ formatCurrency(modalUnitPrice * (modalMaxAddableQty > 0 ? modalQty : 0)) }}
+                {{ formatCurrency(modalLinePreviewTotal) }}
               </span>
             </div>
           </div>
@@ -1160,6 +1266,7 @@ import {
   Trash2,
   X,
 } from '@lucide/vue'
+import type { CustomerTier } from '~/composables/useCustomers'
 import type { OrderDTO, OrderItemDTO } from '~/composables/useOrders'
 import {
   formatDateShort,
@@ -1188,7 +1295,10 @@ interface CartLine {
   productImage: string
   optionLabel: string
   sku: string | null
+  boxPrice: number
+  itemPrice: number
   unitPrice: number
+  fifoCostPerItem: number
   maxStock: number
   unitName: string | null
   itemUnitName: string
@@ -1202,6 +1312,7 @@ const { products, isLoading: productsLoading, fetchProducts } = useProducts()
 const { maxOptions, isLoading: maxOptionsLoading, fetchMaxOptions } = useProductMaxOptions()
 const { categories, fetchCategories } = useCategories()
 const { findUnitTypeById, fetchUnitTypes } = useUnitTypes()
+const { activeCustomers, fetchCustomers } = useCustomers()
 const { orders, isLoading: ordersLoading, fetchOrders, createOrder, cancelOrder } = useOrders()
 
 const pageError = ref('')
@@ -1242,6 +1353,7 @@ async function loadCatalog() {
       fetchMaxOptions(),
       fetchCategories(),
       fetchUnitTypes(),
+      fetchCustomers(),
       fetchOrders(),
     ])
   } catch (err: unknown) {
@@ -1317,6 +1429,38 @@ function productCardExpiryAlert(
   return null
 }
 
+function tierLabel(tier: CustomerTier): string {
+  if (tier === 'special') return t('customers.tierSpecial')
+  if (tier === 'normal') return t('customers.tierNormal')
+  return t('customers.tierWalkIn')
+}
+
+function resolveComboPrices(
+  combo: ProductMaxOptionDTO,
+  tier: CustomerTier,
+  itemsPerUnit: number,
+): { boxPrice: number; itemPrice: number } {
+  const tierEntry = combo.resolved_prices?.[tier]
+  if (tierEntry) {
+    return {
+      boxPrice: Number(tierEntry.box_price) || 0,
+      itemPrice: Number(tierEntry.item_price) || 0,
+    }
+  }
+  const baseItem = Number(combo.total_price) || 0
+  return {
+    boxPrice: itemsPerUnit > 1 ? baseItem * itemsPerUnit : baseItem,
+    itemPrice: baseItem,
+  }
+}
+
+function lineTotalFor(line: CartLine): number {
+  if (line.itemsPerUnit > 1) {
+    return line.unitQty * line.boxPrice + line.itemQty * line.itemPrice
+  }
+  return line.qty * line.itemPrice
+}
+
 function productCardPriceLabel(product: ProductDTO): string {
   const combos = productCombinations(product.id)
   if (combos.length === 0) {
@@ -1326,10 +1470,20 @@ function productCardPriceLabel(product: ProductDTO): string {
         : Math.max(0, product.price * (1 - product.discount / 100))
     return formatCurrency(base)
   }
-  const prices = combos.map((c) => Number(c.total_price) || 0)
+  const unitType = findUnitTypeById(product.unittype_id)
+  const perUnit = unitType && unitType.item > 1 ? Math.floor(unitType.item) : 1
+  const prices = combos.map((c) => {
+    const p = resolveComboPrices(c, selectedTier.value, perUnit)
+    return perUnit > 1 ? p.boxPrice : p.itemPrice
+  })
   const min = Math.min(...prices)
   const max = Math.max(...prices)
-  return min === max ? formatCurrency(min) : `${formatCurrency(min)} – ${formatCurrency(max)}`
+  const label = min === max ? formatCurrency(min) : `${formatCurrency(min)} – ${formatCurrency(max)}`
+  if (perUnit > 1 && unitType) {
+    const itemP = resolveComboPrices(combos[0]!, selectedTier.value, perUnit).itemPrice
+    return `${label}/${unitType.name} · ${formatCurrency(itemP)}/${unitType.item_name || t('expiry.pieceFallback')}`
+  }
+  return label
 }
 
 const filteredProducts = computed(() => {
@@ -1367,11 +1521,49 @@ function formatCurrency(value: number): string {
   }).format(value)
 }
 
-// Cart State
+// Cart & Customer Tier State
 const isCartOpen = useState<boolean>('sell_cart_open', () => false)
 const sellCartCount = useState<number>('sell_cart_count', () => 0)
 const cartItems = ref<CartLine[]>([])
+const selectedCustomerId = ref<number | null>(null)
+const selectedTier = ref<CustomerTier>('walk_in')
 const customerName = ref('')
+const confirmBelowCostSale = ref(false)
+const tierOptions = computed<Array<{ value: CustomerTier; label: string }>>(() => [
+  { value: 'walk_in', label: t('customers.tierWalkIn') },
+  { value: 'normal', label: t('customers.tierNormal') },
+  { value: 'special', label: t('customers.tierSpecial') },
+])
+
+function onQuickTierSelect(tier: CustomerTier) {
+  selectedTier.value = tier
+  selectedCustomerId.value = null
+}
+
+function onCustomerSelectChange() {
+  if (selectedCustomerId.value === null) {
+    selectedTier.value = 'walk_in'
+    customerName.value = ''
+    return
+  }
+  const cust = activeCustomers.value.find((c) => c.id === selectedCustomerId.value)
+  if (cust) {
+    selectedTier.value = cust.tier
+    customerName.value = cust.name
+  }
+}
+
+watch(selectedTier, (nextTier) => {
+  for (const line of cartItems.value) {
+    const combo = maxOptions.value.find((c) => c.id === line.maxOptionId)
+    if (!combo) continue
+    const resolved = resolveComboPrices(combo, nextTier, line.itemsPerUnit)
+    line.boxPrice = resolved.boxPrice
+    line.itemPrice = resolved.itemPrice
+    line.unitPrice = line.qty > 0 ? lineTotalFor(line) / line.qty : resolved.itemPrice
+    line.fifoCostPerItem = Number(combo.fifo_cost_per_item) || 0
+  }
+})
 type PaymentMethodValue = 'Cash' | 'Card' | 'QR / Bank'
 const paymentMethods = computed<Array<{ value: PaymentMethodValue; label: string }>>(() => [
   { value: 'Cash', label: t('pos.payCash') },
@@ -1514,12 +1706,33 @@ const modalItemUnitName = computed(
   () => modalUnitType.value?.item_name || t('expiry.pieceFallback'),
 )
 
-const modalUnitPrice = computed(() => {
-  if (modalSelectedCombo.value) return modalSelectedCombo.value.total_price
+const modalResolvedPrices = computed(() => {
+  if (modalSelectedCombo.value) {
+    return resolveComboPrices(
+      modalSelectedCombo.value,
+      selectedTier.value,
+      modalItemsPerUnit.value,
+    )
+  }
   const product = activeModalProduct.value
-  if (!product) return 0
-  if (!product.discount || product.discount <= 0) return product.price
-  return Math.max(0, product.price * (1 - product.discount / 100))
+  if (!product) return { boxPrice: 0, itemPrice: 0 }
+  const base =
+    !product.discount || product.discount <= 0
+      ? product.price
+      : Math.max(0, product.price * (1 - product.discount / 100))
+  return {
+    boxPrice: modalItemsPerUnit.value > 1 ? base * modalItemsPerUnit.value : base,
+    itemPrice: base,
+  }
+})
+const modalBoxPrice = computed(() => modalResolvedPrices.value.boxPrice)
+const modalItemPrice = computed(() => modalResolvedPrices.value.itemPrice)
+const modalLinePreviewTotal = computed(() => {
+  if (modalMaxAddableQty.value <= 0) return 0
+  if (modalItemsPerUnit.value > 1) {
+    return modalUnitQty.value * modalBoxPrice.value + modalItemQty.value * modalItemPrice.value
+  }
+  return modalQty.value * modalItemPrice.value
 })
 
 const modalComboSellableStock = computed(() =>
@@ -1542,7 +1755,7 @@ const modalAddButtonLabel = computed(() => {
     return (combo.expired_stock ?? 0) > 0 ? t('expiry.expired') : t('stockIn.outOfStockBadge')
   }
   if (modalMaxAddableQty.value <= 0) return t('pos.maxInCart')
-  return t('pos.addToCartPrice', { price: formatCurrency(modalUnitPrice.value * modalQty.value) })
+  return t('pos.addToCartPrice', { price: formatCurrency(modalLinePreviewTotal.value) })
 })
 
 function setModalQty(nextQty: number) {
@@ -1725,6 +1938,8 @@ function addComboToCart(
   const itemsPerUnit = unitType && unitType.item > 1 ? Math.floor(unitType.item) : 1
   const unitName = itemsPerUnit > 1 ? unitType?.name ?? t('expiry.boxFallback') : null
   const itemUnitName = unitType?.item_name || t('expiry.pieceFallback')
+  const { boxPrice, itemPrice } = resolveComboPrices(combo, selectedTier.value, itemsPerUnit)
+  const fifoCostPerItem = Number(combo.fifo_cost_per_item) || 0
 
   const existing = cartItems.value.find((line) => line.maxOptionId === combo.id)
   if (existing) {
@@ -1732,7 +1947,11 @@ function addComboToCart(
     existing.itemsPerUnit = itemsPerUnit
     existing.unitName = unitName
     existing.itemUnitName = itemUnitName
+    existing.boxPrice = boxPrice
+    existing.itemPrice = itemPrice
+    existing.fifoCostPerItem = fifoCostPerItem
     syncLineBreakdown(existing, existing.qty + qtyToAdd)
+    existing.unitPrice = existing.qty > 0 ? lineTotalFor(existing) / existing.qty : itemPrice
     return { ok: true }
   }
 
@@ -1743,7 +1962,10 @@ function addComboToCart(
     productImage: displayImage || product.image,
     optionLabel: combo.label || t('products.defaultLabel'),
     sku: combo.sku,
-    unitPrice: combo.total_price,
+    boxPrice,
+    itemPrice,
+    unitPrice: itemPrice,
+    fifoCostPerItem,
     maxStock: available,
     unitName,
     itemUnitName,
@@ -1753,6 +1975,7 @@ function addComboToCart(
     qty: qtyToAdd,
   }
   syncLineBreakdown(line, qtyToAdd)
+  line.unitPrice = line.qty > 0 ? lineTotalFor(line) / line.qty : itemPrice
   cartItems.value.push(line)
   return { ok: true }
 }
@@ -2068,7 +2291,7 @@ watch(
 )
 
 const cartSubtotal = computed(() =>
-  cartItems.value.reduce((sum, item) => sum + item.unitPrice * item.qty, 0),
+  cartItems.value.reduce((sum, item) => sum + lineTotalFor(item), 0),
 )
 
 const normalizedOrderDiscount = computed(() => {
@@ -2080,6 +2303,23 @@ const normalizedOrderDiscount = computed(() => {
 const cartGrandTotal = computed(() =>
   Math.max(0, cartSubtotal.value - normalizedOrderDiscount.value),
 )
+
+const cartEstimatedCost = computed(() =>
+  cartItems.value.reduce((sum, item) => sum + item.fifoCostPerItem * item.qty, 0),
+)
+
+const cartEstimatedProfit = computed(() => cartGrandTotal.value - cartEstimatedCost.value)
+
+const hasCartBelowCost = computed(() => {
+  if (cartItems.value.some((item) => item.fifoCostPerItem > 0 && lineTotalFor(item) < item.fifoCostPerItem * item.qty)) {
+    return true
+  }
+  return cartEstimatedCost.value > 0 && cartGrandTotal.value < cartEstimatedCost.value
+})
+
+watch(hasCartBelowCost, (val) => {
+  if (!val) confirmBelowCostSale.value = false
+})
 
 // Order Checkout & Receipt State
 const isSubmittingOrder = ref(false)
@@ -2106,9 +2346,12 @@ async function completeSale() {
   isSubmittingOrder.value = true
   try {
     const created = await createOrder({
+      customer_id: selectedCustomerId.value,
       customer_name: customerName.value || t('pos.walkInCustomer'),
+      customer_tier: selectedTier.value,
       payment_method: paymentMethod.value,
       discount: normalizedOrderDiscount.value,
+      allow_below_cost: true,
       note: null,
       items: cartItems.value.map((line) => ({
         product_max_option_id: line.maxOptionId,
@@ -2118,9 +2361,11 @@ async function completeSale() {
       })),
     })
 
-    await Promise.all([fetchMaxOptions(), fetchProducts()])
+    await Promise.all([fetchMaxOptions(), fetchProducts(), fetchCustomers()])
     clearCart()
+    selectedCustomerId.value = null
     customerName.value = ''
+    confirmBelowCostSale.value = false
     isCartOpen.value = false
     activeReceipt.value = created
   } catch (err: unknown) {

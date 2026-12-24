@@ -8,6 +8,11 @@ import {
   PrimaryGeneratedColumn,
   type Relation,
 } from 'typeorm';
+import {
+  type CustomerTier,
+  nonNullNumericTransformer,
+} from '../common/numeric.util.js';
+import { Customer } from '../customer/customer.entity.js';
 import { User } from '../user/user.entity.js';
 import { OrderItem } from './order-item.entity.js';
 
@@ -19,8 +24,18 @@ export class Order {
   @Column({ type: 'varchar', length: 40, unique: true })
   order_number!: string;
 
+  @Column({ type: 'int', nullable: true })
+  customer_id?: number | null;
+
+  @ManyToOne(() => Customer, { nullable: true, onDelete: 'SET NULL' })
+  @JoinColumn({ name: 'customer_id' })
+  customer?: Relation<Customer> | null;
+
   @Column({ type: 'varchar', length: 180, default: 'Walk-in Customer' })
   customer_name!: string;
+
+  @Column({ type: 'varchar', length: 30, default: 'walk_in' })
+  customer_tier?: CustomerTier;
 
   @Column({ type: 'varchar', length: 40, default: 'Cash' })
   payment_method!: string;
@@ -28,14 +43,53 @@ export class Order {
   @Column({ type: 'varchar', length: 30, default: 'completed' })
   status!: string;
 
-  @Column({ type: 'double precision', default: 0 })
+  @Column({
+    type: 'numeric',
+    precision: 12,
+    scale: 4,
+    default: 0,
+    transformer: nonNullNumericTransformer,
+  })
   subtotal!: number;
 
-  @Column({ type: 'double precision', default: 0 })
+  @Column({
+    type: 'numeric',
+    precision: 12,
+    scale: 4,
+    default: 0,
+    transformer: nonNullNumericTransformer,
+  })
   discount!: number;
 
-  @Column({ type: 'double precision', default: 0 })
+  @Column({
+    type: 'numeric',
+    precision: 12,
+    scale: 4,
+    default: 0,
+    transformer: nonNullNumericTransformer,
+  })
   total!: number;
+
+  @Column({
+    type: 'numeric',
+    precision: 12,
+    scale: 4,
+    default: 0,
+    transformer: nonNullNumericTransformer,
+  })
+  total_cost?: number;
+
+  @Column({
+    type: 'numeric',
+    precision: 12,
+    scale: 4,
+    default: 0,
+    transformer: nonNullNumericTransformer,
+  })
+  profit?: number;
+
+  @Column({ type: 'boolean', default: false })
+  has_below_cost?: boolean;
 
   @Column({ type: 'text', nullable: true })
   note!: string | null;

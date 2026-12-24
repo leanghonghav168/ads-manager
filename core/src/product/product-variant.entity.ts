@@ -1,4 +1,5 @@
 import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn, type Relation } from 'typeorm';
+import { nonNullNumericTransformer } from '../common/numeric.util.js';
 import { ProductOptionItem } from '../option/option-item.entity.js';
 import { ProductOption } from '../option/option.entity.js';
 import { Product } from './product.entity.js';
@@ -38,7 +39,13 @@ export class ProductVariant {
   @Column({ type: 'text', nullable: true })
   image!: string | null;
 
-  @Column({ type: 'double precision', default: 0 })
+  @Column({
+    type: 'numeric',
+    precision: 12,
+    scale: 4,
+    default: 0,
+    transformer: nonNullNumericTransformer,
+  })
   price!: number;
 
   // @Column({ type: 'int', default: 0 })

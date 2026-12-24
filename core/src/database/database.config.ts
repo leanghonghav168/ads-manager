@@ -1,11 +1,14 @@
 import type { DataSourceOptions } from 'typeorm';
 import { Category } from '../category/category.entity.js';
+import { Customer } from '../customer/customer.entity.js';
 import { ProductOptionItem } from '../option/option-item.entity.js';
 import { ProductOption } from '../option/option.entity.js';
 import { ProductMaxOption } from '../product/product-max-option.entity.js';
+import { ProductPriceTier } from '../product/product-price-tier.entity.js';
 import { ProductVariant } from '../product/product-variant.entity.js';
 import { Product } from '../product/product.entity.js';
 import { StockBatch } from '../product/stock-batch.entity.js';
+import { TrashStock } from '../product/trash-stock.entity.js';
 import { OrderItem } from '../order/order-item.entity.js';
 import { Order } from '../order/order.entity.js';
 import { TelegramPost } from '../telegram/telegram-post.entity.js';
@@ -26,11 +29,14 @@ export function getDatabaseOptions(overrides: Partial<DataSourceOptions> = {}): 
     database: process.env.DB_NAME ?? 'ads',
     entities: [
       User,
+      Customer,
       Category,
       Product,
       ProductVariant,
       ProductMaxOption,
+      ProductPriceTier,
       StockBatch,
+      TrashStock,
       ProductOption,
       ProductOptionItem,
       UnitName,

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { CUSTOMER_TIERS } from '../common/numeric.util.js';
 
 export const PAYMENT_METHODS = ['Cash', 'Card', 'QR / Bank'] as const;
 
@@ -18,14 +19,17 @@ const orderItemInputSchema = z
   );
 
 export const createOrderSchema = z.object({
+  customer_id: z.coerce.number().int().positive().nullable().optional(),
   customer_name: z
     .string()
     .trim()
     .max(180, 'Customer name must be 180 characters or fewer.')
     .optional()
     .transform((value) => (!value ? 'Walk-in Customer' : value)),
+  customer_tier: z.enum(CUSTOMER_TIERS).optional(),
   payment_method: z.enum(PAYMENT_METHODS).default('Cash'),
   discount: z.coerce.number().min(0, 'Discount cannot be negative.').default(0),
+  allow_below_cost: z.boolean().default(true),
   note: z
     .string()
     .trim()

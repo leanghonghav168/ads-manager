@@ -8,6 +8,8 @@ import {
   PrimaryGeneratedColumn,
   type Relation,
 } from 'typeorm';
+import { nonNullNumericTransformer } from '../common/numeric.util.js';
+import { ProductPriceTier } from './product-price-tier.entity.js';
 import { Product } from './product.entity.js';
 import { StockBatch } from './stock-batch.entity.js';
 
@@ -47,10 +49,22 @@ export class ProductMaxOption {
   @Column({ type: 'int', default: 0 })
   stock!: number;
 
-  @Column({ type: 'double precision', default: 0 })
+  @Column({
+    type: 'numeric',
+    precision: 12,
+    scale: 4,
+    default: 0,
+    transformer: nonNullNumericTransformer,
+  })
   calculated_price!: number;
 
-  @Column({ type: 'double precision', default: 0 })
+  @Column({
+    type: 'numeric',
+    precision: 12,
+    scale: 4,
+    default: 0,
+    transformer: nonNullNumericTransformer,
+  })
   total_price!: number;
 
   @Column({ type: 'boolean', default: false })
@@ -60,4 +74,9 @@ export class ProductMaxOption {
     cascade: true,
   })
   batches?: Relation<StockBatch[]>;
+
+  @OneToMany(() => ProductPriceTier, (tier) => tier.product_max_option, {
+    cascade: true,
+  })
+  price_tiers?: Relation<ProductPriceTier[]>;
 }

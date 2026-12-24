@@ -306,6 +306,7 @@ interface StatCard {
 }
 
 const { products, isLoading: isLoadingProducts, fetchProducts } = useProducts()
+const { maxOptions, isLoading: isLoadingMaxOptions, fetchMaxOptions } = useProductMaxOptions()
 const { orders, isLoading: isLoadingOrders, fetchOrders } = useOrders()
 const {
   posts: facebookPosts,
@@ -321,7 +322,11 @@ const engagementPostId = ref<number | null>(null)
 const isSyncingPage = ref(false)
 
 const isDashboardLoading = computed(
-  () => isLoadingProducts.value || isLoadingOrders.value || isLoadingFbPosts.value,
+  () =>
+    isLoadingProducts.value ||
+    isLoadingMaxOptions.value ||
+    isLoadingOrders.value ||
+    isLoadingFbPosts.value,
 )
 
 const rangeCutoffMs = computed(() => {
@@ -339,6 +344,14 @@ const ordersInRange = computed(() =>
 
 const totalSellRevenue = computed(() =>
   ordersInRange.value.reduce((sum, ord) => sum + (Number(ord.total) || 0), 0),
+)
+
+const totalSellProfit = computed(() =>
+  ordersInRange.value.reduce((sum, ord) => sum + (Number(ord.profit) || 0), 0),
+)
+
+const totalStockValue = computed(() =>
+  maxOptions.value.reduce((sum, item) => sum + (Number(item.stock_value) || 0), 0),
 )
 
 const totalUnitsSold = computed(() =>
@@ -491,6 +504,15 @@ const statCards = computed<StatCard[]>(() => {
           badgeClass: 'bg-emerald-50 text-emerald-700',
           dotClass: 'bg-emerald-500',
         },
+        {
+          label: t('dashboard.kpiProfit'),
+          value: formatCurrency(totalSellProfit.value),
+          badgeClass:
+            totalSellProfit.value >= 0
+              ? 'bg-indigo-50 text-indigo-700'
+              : 'bg-rose-50 text-rose-700',
+          dotClass: totalSellProfit.value >= 0 ? 'bg-indigo-500' : 'bg-rose-500',
+        },
       ],
     },
     {
@@ -513,6 +535,12 @@ const statCards = computed<StatCard[]>(() => {
           value: stockSummary.value.outOfStockVariants,
           badgeClass: 'bg-rose-50 text-rose-700',
           dotClass: 'bg-rose-500',
+        },
+        {
+          label: t('dashboard.kpiStockValue'),
+          value: formatCurrency(totalStockValue.value),
+          badgeClass: 'bg-amber-50 text-amber-700',
+          dotClass: 'bg-amber-500',
         },
       ],
     },
@@ -555,6 +583,7 @@ async function handleSyncPageFeed() {
 async function loadDashboard() {
   await Promise.all([
     fetchProducts().catch(() => {}),
+    fetchMaxOptions().catch(() => {}),
     fetchOrders().catch(() => {}),
     fetchFacebookPosts().catch(() => {}),
   ])

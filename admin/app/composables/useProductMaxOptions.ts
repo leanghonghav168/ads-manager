@@ -1,10 +1,85 @@
+import type { CustomerTier } from './useCustomers'
+
 export type ExpiryStatus = 'expired' | 'expiring_soon' | 'fresh' | 'none'
+export type CostInputMode = 'total' | 'per_unit' | 'per_item'
+export type TrashStockSourceType = 'batch' | 'opening'
+
+export interface TrashStockDTO {
+  id: number
+  product_id: number
+  product_max_option_id: number
+  stock_batch_id: number | null
+  source_type: TrashStockSourceType
+  product_name: string
+  option_label: string
+  sku: string | null
+  qty_removed: number
+  items_per_unit: number
+  unit_qty_removed: number
+  item_qty_removed: number
+  unit_name: string | null
+  item_unit_name: string | null
+  cost_per_item: number
+  cost_per_unit: number
+  total_cost: number
+  supplier_name: string | null
+  stock_in_date: string | null
+  expired_date: string | null
+  reason: string | null
+  removed_by: string | null
+  deleted_at: string
+  expires_at: string
+  days_remaining: number
+}
+
+export interface RemoveStockPayload {
+  product_max_option_id: number
+  stock_batch_id?: number | null
+  qty?: number
+  unit_qty?: number
+  item_qty?: number
+  items_per_unit?: number
+  reason?: string | null
+}
+
+export interface RemoveStockResult {
+  trash_item: TrashStockDTO
+  max_option: ProductMaxOptionDTO
+}
+
+export interface RestoreTrashResult {
+  restored_qty: number
+  max_option: ProductMaxOptionDTO
+}
+
+export interface ResolvedTierPrice {
+  customer_tier: CustomerTier
+  box_price: number
+  item_price: number
+  raw_box_price: number | null
+  raw_item_price: number | null
+  is_inherited_box: boolean
+  is_inherited_item: boolean
+}
+
+export type ResolvedPriceTierMap = Record<CustomerTier, ResolvedTierPrice>
 
 export interface StockBatchDTO {
   id: number
   product_max_option_id: number
   qty_in: number
   qty_remaining: number
+  unit_qty_in: number
+  item_qty_in: number
+  free_qty: number
+  cost_input_mode: CostInputMode
+  gross_cost: number
+  extra_fee: number
+  supplier_discount: number
+  total_cost: number
+  cost_per_item: number
+  cost_per_unit: number
+  supplier_name: string | null
   stock_in_date: string
   expired_date: string | null
   note: string | null
@@ -28,6 +103,9 @@ export interface ProductMaxOptionDTO {
   product_image: string
   product_base_price: number
   product_discount: number
+  items_per_unit: number
+  unit_name: string | null
+  item_unit_name: string | null
   sku: string | null
   label: string
   combination_key: string
@@ -42,6 +120,12 @@ export interface ProductMaxOptionDTO {
   expiry_status: ExpiryStatus
   days_until_expiry: number | null
   batches: StockBatchDTO[]
+  fifo_cost_per_item: number
+  fifo_cost_per_unit: number
+  latest_cost_per_item: number
+  latest_cost_per_unit: number
+  stock_value: number
+  resolved_prices: ResolvedPriceTierMap
   calculated_price: number
   total_price: number
   is_custom_price: boolean
@@ -49,7 +133,17 @@ export interface ProductMaxOptionDTO {
 
 export interface StockInItemPayload {
   product_max_option_id: number
-  qty: number
+  qty?: number
+  unit_qty?: number
+  item_qty?: number
+  items_per_unit?: number
+  free_qty?: number
+  cost_input_mode?: CostInputMode
+  cost_amount?: number
+  total_cost?: number
+  extra_fee?: number
+  supplier_discount?: number
+  supplier_name?: string | null
   stock_in_date?: string
   expired_date?: string | null
   note?: string | null
@@ -66,9 +160,20 @@ export interface StockInResult {
 
 export interface UpdateStockBatchPayload {
   qty_remaining?: number
+  gross_cost?: number
+  extra_fee?: number
+  supplier_discount?: number
+  total_cost?: number
+  supplier_name?: string | null
   stock_in_date?: string
   expired_date?: string | null
   note?: string | null
+}
+
+export interface PriceTierEntryPayload {
+  customer_tier: CustomerTier
+  box_price?: number | null
+  item_price?: number | null
 }
 
 export interface CreateProductMaxOptionPayload {
@@ -83,6 +188,7 @@ export interface CreateProductMaxOptionPayload {
   stock: number
   total_price?: number
   use_auto_price?: boolean
+  price_tiers?: PriceTierEntryPayload[]
 }
 
 export interface UpdateProductMaxOptionPayload {
@@ -96,6 +202,7 @@ export interface UpdateProductMaxOptionPayload {
   stock?: number
   total_price?: number | null
   use_auto_price?: boolean
+  price_tiers?: PriceTierEntryPayload[]
 }
 
 export interface GenerateProductMaxOptionsPayload {
@@ -116,6 +223,9 @@ export function useProductMaxOptions() {
 
   const maxOptions = useState<ProductMaxOptionDTO[]>('product_max_options', () => [])
   const isLoading = useState<boolean>('product_max_options_loading', () => false)
+  const trashItems = useState<TrashStockDTO[]>('product_trash_stock', () => [])
+  const trashRetentionDays = useState<number>('product_trash_retention_days', () => 30)
+  const isTrashLoading = useState<boolean>('product_trash_stock_loading', () => false)
 
   function authHeaders() {
     return {
@@ -193,6 +303,25 @@ export function useProductMaxOptions() {
     return res.max_option
   }
 
+  async function updatePriceTiers(
+    id: number,
+    tiers: PriceTierEntryPayload[],
+  ): Promise<ProductMaxOptionDTO> {
+    const res = await $fetch<{ max_option: ProductMaxOptionDTO }>(
+      `${apiBaseUrl}/product-max-options/${id}/prices`,
+      {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: { tiers },
+      },
+    )
+    const index = maxOptions.value.findIndex((item) => item.id === id)
+    if (index !== -1) {
+      maxOptions.value[index] = res.max_option
+    }
+    return res.max_option
+  }
+
   async function deleteMaxOption(id: number): Promise<void> {
     await $fetch(`${apiBaseUrl}/product-max-options/${id}`, {
       method: 'DELETE',
@@ -252,17 +381,96 @@ export function useProductMaxOptions() {
     return res.max_option
   }
 
+  async function fetchTrashStock(): Promise<TrashStockDTO[]> {
+    if (!token.value) return trashItems.value
+    isTrashLoading.value = true
+    try {
+      const res = await $fetch<{ items: TrashStockDTO[]; retention_days: number }>(
+        `${apiBaseUrl}/product-max-options/trash`,
+        {
+          headers: authHeaders(),
+        },
+      )
+      trashItems.value = res.items
+      if (res.retention_days) {
+        trashRetentionDays.value = res.retention_days
+      }
+      return res.items
+    } finally {
+      isTrashLoading.value = false
+    }
+  }
+
+  async function removeStock(payload: RemoveStockPayload): Promise<RemoveStockResult> {
+    const res = await $fetch<RemoveStockResult>(`${apiBaseUrl}/product-max-options/remove-stock`, {
+      method: 'POST',
+      headers: authHeaders(),
+      body: payload,
+    })
+    const index = maxOptions.value.findIndex((item) => item.id === res.max_option.id)
+    if (index !== -1) {
+      maxOptions.value[index] = res.max_option
+    }
+    trashItems.value = [res.trash_item, ...trashItems.value]
+    return res
+  }
+
+  async function restoreTrashStock(trashId: number): Promise<RestoreTrashResult> {
+    const res = await $fetch<RestoreTrashResult>(
+      `${apiBaseUrl}/product-max-options/trash/${trashId}/restore`,
+      {
+        method: 'POST',
+        headers: authHeaders(),
+      },
+    )
+    const index = maxOptions.value.findIndex((item) => item.id === res.max_option.id)
+    if (index !== -1) {
+      maxOptions.value[index] = res.max_option
+    }
+    trashItems.value = trashItems.value.filter((item) => item.id !== trashId)
+    return res
+  }
+
+  async function deleteTrashItem(trashId: number): Promise<void> {
+    await $fetch(`${apiBaseUrl}/product-max-options/trash/${trashId}`, {
+      method: 'DELETE',
+      headers: authHeaders(),
+    })
+    trashItems.value = trashItems.value.filter((item) => item.id !== trashId)
+  }
+
+  async function emptyTrash(): Promise<number> {
+    const res = await $fetch<{ deleted_count: number }>(
+      `${apiBaseUrl}/product-max-options/trash`,
+      {
+        method: 'DELETE',
+        headers: authHeaders(),
+      },
+    )
+    trashItems.value = []
+    return res.deleted_count
+  }
+
   return {
     maxOptions,
     isLoading,
+    trashItems,
+    trashRetentionDays,
+    isTrashLoading,
     fetchMaxOptions,
     createMaxOption,
     generateMaxOptions,
     updateMaxOption,
+    updatePriceTiers,
     deleteMaxOption,
     stockIn,
     writeOffBatch,
     updateStockBatch,
+    fetchTrashStock,
+    removeStock,
+    restoreTrashStock,
+    deleteTrashItem,
+    emptyTrash,
   }
 }
 

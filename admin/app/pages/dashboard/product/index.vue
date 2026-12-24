@@ -297,6 +297,7 @@
                           <th class="px-4 py-2.5">{{ $t('products.colOptionCombination') }}</th>
                           <th class="px-4 py-2.5">{{ $t('maxOptions.colSku') }}</th>
                           <th class="px-4 py-2.5">{{ $t('maxOptions.colTotalPrice') }}</th>
+                          <th class="px-4 py-2.5 text-right">{{ $t('common.actions') }}</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-slate-100">
@@ -348,6 +349,16 @@
                                 {{ maxOpt.is_custom_price ? $t('maxOptions.customBadge') : $t('maxOptions.autoBadge') }}
                               </span>
                             </div>
+                          </td>
+                          <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                            <button
+                              type="button"
+                              class="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 transition hover:bg-amber-100"
+                              @click="openTierPricesForCombo(item.id, maxOpt.id)"
+                            >
+                              <Tag class="h-3 w-3" />
+                              <span>{{ $t('priceTiers.setPricesBtn') }}</span>
+                            </button>
                           </td>
                         </tr>
                       </tbody>
@@ -787,6 +798,14 @@
       @confirm="confirmDelete"
       @cancel="cancelDelete"
     />
+
+    <!-- Price Tiers Modal -->
+    <PriceTiersModal
+      :open="Boolean(priceTierTarget)"
+      :max-option="priceTierTarget"
+      @close="priceTierTarget = null"
+      @saved="handlePriceTiersSaved"
+    />
   </div>
 </template>
 
@@ -799,10 +818,12 @@ import {
   RefreshCw,
   ScanBarcode,
   Search,
+  Tag,
   Trash2,
   Upload,
   X,
 } from '@lucide/vue'
+import type { ProductMaxOptionDTO } from '~/composables/useProductMaxOptions'
 import type { ProductDTO, ProductOption } from '~/composables/useProducts'
 
 definePageMeta({
@@ -829,6 +850,25 @@ const {
 const { optionsList, findOptionByName, fetchOptionVariants, fetchOptions } = useProductOptions()
 const { categories, fetchCategories } = useCategories()
 const { unitTypes, activeUnitTypes, findUnitTypeById, fetchUnitTypes } = useUnitTypes()
+const { maxOptions: fullMaxOptions, fetchMaxOptions } = useProductMaxOptions()
+
+const priceTierTarget = ref<ProductMaxOptionDTO | null>(null)
+
+async function openTierPricesForCombo(productId: number, maxOptionId: number) {
+  let found = fullMaxOptions.value.find((m) => m.id === maxOptionId) ?? null
+  if (!found) {
+    await fetchMaxOptions(productId)
+    found = fullMaxOptions.value.find((m) => m.id === maxOptionId) ?? null
+  }
+  if (found) {
+    priceTierTarget.value = found
+  }
+}
+
+async function handlePriceTiersSaved() {
+  priceTierTarget.value = null
+  await fetchProducts()
+}
 
 const pageError = ref('')
 

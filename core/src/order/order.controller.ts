@@ -7,12 +7,17 @@ import {
   ParseIntPipe,
   Patch,
   Post,
+  Query,
   Req,
   UseGuards,
 } from '@nestjs/common';
 import { type AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { type CreateOrderDto, createOrderSchema } from './order.dto.js';
-import { type OrderResponse, OrderService } from './order.service.js';
+import {
+  type OrderResponse,
+  OrderService,
+  type ProfitReportResponse,
+} from './order.service.js';
 
 @Controller('orders')
 @UseGuards(JwtAuthGuard)
@@ -23,6 +28,13 @@ export class OrderController {
   async findAll(): Promise<{ orders: OrderResponse[] }> {
     const orders = await this.orderService.findAll();
     return { orders };
+  }
+
+  @Get('reports/profit')
+  async profitReport(
+    @Query('days') days?: string,
+  ): Promise<ProfitReportResponse> {
+    return this.orderService.getProfitReport(days);
   }
 
   @Get(':id')

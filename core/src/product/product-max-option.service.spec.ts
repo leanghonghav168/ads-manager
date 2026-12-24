@@ -5,9 +5,11 @@ import {
   stockInSchema,
 } from './product-max-option.dto.js';
 import type { ProductMaxOption } from './product-max-option.entity.js';
+import type { ProductPriceTier } from './product-price-tier.entity.js';
 import { ProductMaxOptionService } from './product-max-option.service.js';
 import type { Product } from './product.entity.js';
 import type { StockBatch } from './stock-batch.entity.js';
+import type { TrashStock } from './trash-stock.entity.js';
 import { getTodayDateString } from './stock-expiry.util.js';
 
 describe('ProductMaxOptionService', () => {
@@ -64,18 +66,26 @@ describe('ProductMaxOptionService', () => {
     ],
   };
 
-  const createDeps = () => {
+  const createDeps = (customProduct?: Product) => {
+    const activeProduct = customProduct ?? sampleProduct;
     const store: ProductMaxOption[] = [];
     const batchStore: StockBatch[] = [];
+    const tierStore: ProductPriceTier[] = [];
+    const trashStore: TrashStock[] = [];
     let seq = 1;
     let batchSeq = 1;
+    let tierSeq = 1;
+    let trashSeq = 1;
 
     const attachRelations = (row: ProductMaxOption): ProductMaxOption =>
       Object.assign({}, row, {
-        product: sampleProduct,
+        product: activeProduct,
         batches: batchStore
           .filter((b) => b.product_max_option_id === row.id)
           .map((b) => Object.assign({}, b)),
+        price_tiers: tierStore
+          .filter((t) => t.product_max_option_id === row.id)
+          .map((t) => Object.assign({}, t)),
       });
 
     const maxOptionRepo = {
@@ -138,11 +148,24 @@ describe('ProductMaxOptionService', () => {
     };
 
     const batchRepo = {
-      findOne: vi.fn(async (options?: { where?: { id?: number } }) => {
-        const id = options?.where?.id;
-        const found = batchStore.find((b) => b.id === id);
-        return found ? Object.assign({}, found) : null;
+      find: vi.fn(async (options?: { where?: { product_max_option_id?: number } }) => {
+        const oid = options?.where?.product_max_option_id;
+        return batchStore
+          .filter((b) => oid === undefined || b.product_max_option_id === oid)
+          .map((b) => Object.assign({}, b));
       }),
+      findOne: vi.fn(
+        async (options?: { where?: { id?: number; product_max_option_id?: number } }) => {
+          const id = options?.where?.id;
+          const oid = options?.where?.product_max_option_id;
+          const found = batchStore.find(
+            (b) =>
+              (id === undefined || b.id === id) &&
+              (oid === undefined || b.product_max_option_id === oid),
+          );
+          return found ? Object.assign({}, found) : null;
+        },
+      ),
       create: vi.fn((data: Partial<StockBatch>) => data as StockBatch),
       save: vi.fn(async (entityOrList: StockBatch | StockBatch[]) => {
         const items = Array.isArray(entityOrList) ? entityOrList : [entityOrList];
@@ -166,16 +189,112 @@ describe('ProductMaxOptionService', () => {
     };
 
     const productRepo = {
-      findOne: vi.fn().mockResolvedValue(sampleProduct),
+      findOne: vi.fn().mockResolvedValue(activeProduct),
+      find: vi.fn().mockResolvedValue([activeProduct]),
+    };
+
+    const tierRepo = {
+      find: vi.fn(async (options?: { where?: { product_max_option_id?: number } }) => {
+        const oid = options?.where?.product_max_option_id;
+        return tierStore
+          .filter((t) => oid === undefined || t.product_max_option_id === oid)
+          .map((t) => Object.assign({}, t));
+      }),
+      create: vi.fn((data: Partial<ProductPriceTier>) => data as ProductPriceTier),
+      save: vi.fn(async (entityOrList: ProductPriceTier | ProductPriceTier[]) => {
+        const items = Array.isArray(entityOrList) ? entityOrList : [entityOrList];
+        for (const item of items) {
+          if (item.id) {
+            const idx = tierStore.findIndex((t) => t.id === item.id);
+            if (idx !== -1) {
+              tierStore[idx] = Object.assign({}, item);
+              continue;
+            }
+          }
+          const next = Object.assign({}, item, { id: tierSeq++ });
+          tierStore.push(next);
+          item.id = next.id;
+        }
+        return entityOrList;
+      }),
+    };
+
+    const trashRepo = {
+      find: vi.fn(async () =>
+        [...trashStore]
+          .sort((a, b) => b.id - a.id)
+          .map((t) => Object.assign({}, t)),
+      ),
+      findOne: vi.fn(async (options?: { where?: { id?: number } }) => {
+        const id = options?.where?.id;
+        const found = trashStore.find((t) => t.id === id);
+        return found ? Object.assign({}, found) : null;
+      }),
+      create: vi.fn((data: Partial<TrashStock>) => data as TrashStock),
+      save: vi.fn(async (entityOrList: TrashStock | TrashStock[]) => {
+        const items = Array.isArray(entityOrList) ? entityOrList : [entityOrList];
+        for (const item of items) {
+          if (item.id) {
+            const idx = trashStore.findIndex((t) => t.id === item.id);
+            if (idx !== -1) {
+              trashStore[idx] = Object.assign({}, item);
+              continue;
+            }
+          }
+          const next = Object.assign({}, item, {
+            id: trashSeq++,
+            deleted_at: item.deleted_at ?? new Date(),
+          });
+          trashStore.push(next);
+          item.id = next.id;
+        }
+        return entityOrList;
+      }),
+      remove: vi.fn(async (entity: TrashStock) => {
+        const idx = trashStore.findIndex((t) => t.id === entity.id);
+        if (idx !== -1) trashStore.splice(idx, 1);
+        return entity;
+      }),
+      delete: vi.fn(async (criteria?: { expires_at?: { _value?: Date; value?: Date } }) => {
+        if (!criteria || Object.keys(criteria).length === 0) {
+          const count = trashStore.length;
+          trashStore.splice(0, count);
+          return { affected: count };
+        }
+        const cutoff =
+          criteria.expires_at?._value ?? criteria.expires_at?.value ?? new Date();
+        let affected = 0;
+        for (let i = trashStore.length - 1; i >= 0; i -= 1) {
+          const row = trashStore[i]!;
+          if (new Date(row.expires_at).getTime() <= new Date(cutoff).getTime()) {
+            trashStore.splice(i, 1);
+            affected += 1;
+          }
+        }
+        return { affected };
+      }),
     };
 
     const service = new ProductMaxOptionService(
       maxOptionRepo as unknown as Repository<ProductMaxOption>,
       productRepo as unknown as Repository<Product>,
       batchRepo as unknown as Repository<StockBatch>,
+      undefined,
+      tierRepo as unknown as Repository<ProductPriceTier>,
+      trashRepo as unknown as Repository<TrashStock>,
     );
 
-    return { service, maxOptionRepo, productRepo, batchRepo, store, batchStore };
+    return {
+      service,
+      maxOptionRepo,
+      productRepo,
+      batchRepo,
+      trashRepo,
+      store,
+      batchStore,
+      tierStore,
+      trashStore,
+    };
   };
 
   it('validates that at least one option variant is selected in createProductMaxOptionSchema', () => {
@@ -530,5 +649,187 @@ describe('ProductMaxOptionService', () => {
       expired_date: soonDateStr,
       note: 'Updated count',
     });
+  });
+
+  it('calculates per-box and total cost in stockIn (including fee, discount, free qty) and resolves tier pricing', async () => {
+    const canProduct: Product = {
+      id: 2,
+      name: 'Energy Drink A',
+      image: 'data:image/png;base64,abc=',
+      price: 10,
+      discount: 0,
+      on_sell: true,
+      category_id: 1,
+      unittype_id: 1,
+      unit_type: {
+        id: 1,
+        unit_name_id: 1,
+        name: 'box',
+        item_unit_id: 2,
+        item_name: 'can',
+        item: 24,
+        active: true,
+      },
+      variants: [],
+    };
+    const { service } = createDeps(canProduct);
+
+    const generated = await service.generateForProduct({
+      product_id: 2,
+      default_stock: 0,
+    });
+    const optionId = generated.max_options[0]!.id;
+
+    // Case 1: 20 boxes entered in per_unit = $10/box -> $200 total, 480 cans, $0.416667/can
+    const in1 = await service.stockIn({
+      items: [
+        {
+          product_max_option_id: optionId,
+          unit_qty: 20,
+          item_qty: 0,
+          free_qty: 0,
+          cost_input_mode: 'per_unit',
+          cost_amount: 10,
+          extra_fee: 0,
+          supplier_discount: 0,
+          stock_in_date: '2026-12-20',
+          expired_date: null,
+        },
+      ],
+    });
+    const optAfter1 = in1.max_options[0]!;
+    expect(optAfter1.stock).toBe(480);
+    expect(optAfter1.stock_value).toBe(200);
+    expect(optAfter1.fifo_cost_per_unit).toBe(10);
+    expect(optAfter1.batches[0]).toMatchObject({
+      qty_in: 480,
+      gross_cost: 200,
+      total_cost: 200,
+      cost_per_unit: 10,
+      cost_per_item: 0.416667,
+    });
+
+    // Case 2: 20 boxes entered as Total $200 + $10 shipping - $5 discount + 1 free box (24 cans) = 504 cans @ $205
+    const in2 = await service.stockIn({
+      items: [
+        {
+          product_max_option_id: optionId,
+          unit_qty: 20,
+          item_qty: 0,
+          free_qty: 24,
+          cost_input_mode: 'total',
+          cost_amount: 200,
+          extra_fee: 10,
+          supplier_discount: 5,
+          supplier_name: 'Drink Supplier Co',
+          stock_in_date: '2026-12-21',
+          expired_date: null,
+        },
+      ],
+    });
+    expect(in2.max_options[0]!.stock).toBe(984);
+    expect(in2.max_options[0]!.stock_value).toBe(405);
+
+    // Price Tiers: Walk-in $10 box / $0.50 can, Normal $9.80 box (inherits $0.50 can), Special $9.50 box / $0.45 can
+    const priced = await service.updatePriceTiers(optionId, {
+      tiers: [
+        { customer_tier: 'walk_in', box_price: 10, item_price: 0.5 },
+        { customer_tier: 'normal', box_price: 9.8, item_price: null },
+        { customer_tier: 'special', box_price: 9.5, item_price: 0.45 },
+      ],
+    });
+    expect(priced.resolved_prices.walk_in).toMatchObject({
+      box_price: 10,
+      item_price: 0.5,
+    });
+    expect(priced.resolved_prices.normal).toMatchObject({
+      box_price: 9.8,
+      item_price: 0.5,
+      is_inherited_item: true,
+    });
+    expect(priced.resolved_prices.special).toMatchObject({
+      box_price: 9.5,
+      item_price: 0.45,
+      is_inherited_item: false,
+    });
+  });
+
+  it('removes batch and opening stock into trash_stock with 30-day retention, restores it, and purges expired trash', async () => {
+    const { service, store, trashStore } = createDeps();
+
+    // Opening stock row (15 items unbatched)
+    const openingOpt = await service.create({
+      product_id: 1,
+      variant_ids: [11, 21],
+      stock: 0,
+    });
+    store[0]!.stock = 15;
+
+    // Remove 5 items from opening stock
+    const removedOpening = await service.removeStock(
+      {
+        product_max_option_id: openingOpt.id,
+        unit_qty: 0,
+        item_qty: 5,
+        reason: 'Damaged display units',
+      },
+      'admin',
+    );
+    expect(removedOpening.max_option.stock).toBe(10);
+    expect(removedOpening.trash_item).toMatchObject({
+      source_type: 'opening',
+      qty_removed: 5,
+      reason: 'Damaged display units',
+      removed_by: 'admin',
+      days_remaining: 30,
+    });
+
+    // Add a batch with cost ($100 for 10 units = $10/unit) and remove 4 items
+    const stocked = await service.stockIn({
+      items: [
+        {
+          product_max_option_id: openingOpt.id,
+          qty: 10,
+          unit_qty: 0,
+          item_qty: 10,
+          free_qty: 0,
+          cost_input_mode: 'total',
+          cost_amount: 100,
+          extra_fee: 0,
+          supplier_discount: 0,
+          stock_in_date: '2026-12-20',
+          expired_date: null,
+        },
+      ],
+    });
+    const batch = stocked.max_options[0]!.batches[0]!;
+    const removedBatch = await service.removeStock({
+      product_max_option_id: openingOpt.id,
+      stock_batch_id: batch.id,
+      unit_qty: 0,
+      item_qty: 4,
+      reason: 'Broken seals',
+    });
+    expect(removedBatch.max_option.stock).toBe(16); // 10 opening + 6 batch remaining
+    expect(removedBatch.max_option.stock_value).toBe(60);
+    expect(removedBatch.trash_item).toMatchObject({
+      source_type: 'batch',
+      stock_batch_id: batch.id,
+      qty_removed: 4,
+      total_cost: 40,
+      cost_per_item: 10,
+    });
+
+    // Restore batch trash item
+    const restored = await service.restoreTrashItem(removedBatch.trash_item.id);
+    expect(restored.restored_qty).toBe(4);
+    expect(restored.max_option.stock).toBe(20);
+    expect(restored.max_option.stock_value).toBe(100);
+
+    // Backdate remaining opening trash item past 30 days and verify auto-purge
+    trashStore[0]!.expires_at = new Date(Date.now() - 1000);
+    const activeTrash = await service.findAllTrash();
+    expect(activeTrash).toHaveLength(0);
+    expect(trashStore).toHaveLength(0);
   });
 });

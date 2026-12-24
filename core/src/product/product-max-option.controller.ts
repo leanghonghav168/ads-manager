@@ -9,16 +9,21 @@ import {
   Patch,
   Post,
   Query,
+  Req,
   UseGuards,
 } from '@nestjs/common';
-import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
+import { type AuthenticatedRequest, JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import {
   type CreateProductMaxOptionDto,
   createProductMaxOptionSchema,
   type GenerateProductMaxOptionsDto,
   generateProductMaxOptionsSchema,
+  type RemoveStockDto,
+  removeStockSchema,
   type StockInDto,
   stockInSchema,
+  type UpdatePriceTiersDto,
+  updatePriceTiersSchema,
   type UpdateProductMaxOptionDto,
   updateProductMaxOptionSchema,
   type UpdateStockBatchDto,
@@ -27,7 +32,9 @@ import {
 import {
   type ProductMaxOptionResponse,
   ProductMaxOptionService,
+  type TrashStockResponse,
 } from './product-max-option.service.js';
+import { TRASH_STOCK_RETENTION_DAYS } from './trash-stock.entity.js';
 
 @Controller('product-max-options')
 @UseGuards(JwtAuthGuard)
@@ -48,6 +55,49 @@ export class ProductMaxOptionController {
         : undefined;
     const max_options = await this.maxOptionService.findAll(validProductId);
     return { max_options };
+  }
+
+  @Get('trash')
+  async findAllTrash(): Promise<{
+    items: TrashStockResponse[];
+    retention_days: number;
+  }> {
+    const items = await this.maxOptionService.findAllTrash();
+    return {
+      items,
+      retention_days: TRASH_STOCK_RETENTION_DAYS,
+    };
+  }
+
+  @Post('remove-stock')
+  async removeStock(
+    @Body({ schema: removeStockSchema }) body: RemoveStockDto,
+    @Req() req: AuthenticatedRequest,
+  ): Promise<{
+    trash_item: TrashStockResponse;
+    max_option: ProductMaxOptionResponse;
+  }> {
+    const removedBy = req.user?.username ?? null;
+    return this.maxOptionService.removeStock(body, removedBy);
+  }
+
+  @Post('trash/:trashId/restore')
+  async restoreTrashItem(
+    @Param('trashId', ParseIntPipe) trashId: number,
+  ): Promise<{ restored_qty: number; max_option: ProductMaxOptionResponse }> {
+    return this.maxOptionService.restoreTrashItem(trashId);
+  }
+
+  @Delete('trash/:trashId')
+  async deleteTrashItem(
+    @Param('trashId', ParseIntPipe) trashId: number,
+  ): Promise<{ success: true }> {
+    return this.maxOptionService.deleteTrashItem(trashId);
+  }
+
+  @Delete('trash')
+  async emptyTrash(): Promise<{ deleted_count: number }> {
+    return this.maxOptionService.emptyTrash();
   }
 
   @Get(':id')
@@ -104,6 +154,15 @@ export class ProductMaxOptionController {
     @Body({ schema: updateStockBatchSchema }) body: UpdateStockBatchDto,
   ): Promise<{ max_option: ProductMaxOptionResponse }> {
     const max_option = await this.maxOptionService.updateBatch(batchId, body);
+    return { max_option };
+  }
+
+  @Patch(':id/prices')
+  async updatePriceTiers(
+    @Param('id', ParseIntPipe) id: number,
+    @Body({ schema: updatePriceTiersSchema }) body: UpdatePriceTiersDto,
+  ): Promise<{ max_option: ProductMaxOptionResponse }> {
+    const max_option = await this.maxOptionService.updatePriceTiers(id, body);
     return { max_option };
   }
 

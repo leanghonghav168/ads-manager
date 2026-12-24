@@ -1,11 +1,28 @@
-import { BadRequestException, Injectable, NotFoundException, Optional } from '@nestjs/common';
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+  type OnModuleDestroy,
+  type OnModuleInit,
+  Optional,
+} from '@nestjs/common';
 import { InjectDataSource, InjectRepository } from '@nestjs/typeorm';
-import { type DataSource, In, type Repository } from 'typeorm';
+import { type DataSource, In, LessThanOrEqual, type Repository } from 'typeorm';
+import {
+  type CostInputMode,
+  type CustomerTier,
+  roundCost6,
+  roundMoney,
+  roundMoney4,
+} from '../common/numeric.util.js';
 import type {
   CreateProductMaxOptionDto,
   GenerateProductMaxOptionsDto,
+  PriceTierEntryDto,
   ProductMaxOptionSelectionInputDto,
+  RemoveStockDto,
   StockInDto,
+  UpdatePriceTiersDto,
   UpdateProductMaxOptionDto,
   UpdateStockBatchDto,
 } from './product-max-option.dto.js';
@@ -13,9 +30,20 @@ import {
   ProductMaxOption,
   type ProductMaxOptionSelection,
 } from './product-max-option.entity.js';
+import { ProductPriceTier } from './product-price-tier.entity.js';
+import {
+  extractProductUnitMeta,
+  type ResolvedPriceTierMap,
+  resolveAllPriceTiers,
+} from './product-pricing.util.js';
 import type { ProductVariant } from './product-variant.entity.js';
 import { Product } from './product.entity.js';
 import { StockBatch } from './stock-batch.entity.js';
+import {
+  TRASH_STOCK_RETENTION_DAYS,
+  TrashStock,
+  type TrashStockSourceType,
+} from './trash-stock.entity.js';
 import {
   classifyExpiry,
   type ExpiryStatus,
@@ -24,17 +52,58 @@ import {
   sortBatchesFefo,
 } from './stock-expiry.util.js';
 
+export { roundMoney };
+
 export interface StockBatchResponse {
   id: number;
   product_max_option_id: number;
   qty_in: number;
   qty_remaining: number;
+  unit_qty_in: number;
+  item_qty_in: number;
+  free_qty: number;
+  cost_input_mode: CostInputMode;
+  gross_cost: number;
+  extra_fee: number;
+  supplier_discount: number;
+  total_cost: number;
+  cost_per_item: number;
+  cost_per_unit: number;
+  supplier_name: string | null;
   stock_in_date: string;
   expired_date: string | null;
   note: string | null;
   expiry_status: ExpiryStatus;
   days_until_expiry: number | null;
   created_at: string;
+}
+
+export interface TrashStockResponse {
+  id: number;
+  product_id: number;
+  product_max_option_id: number;
+  stock_batch_id: number | null;
+  source_type: TrashStockSourceType;
+  product_name: string;
+  option_label: string;
+  sku: string | null;
+  qty_removed: number;
+  items_per_unit: number;
+  unit_qty_removed: number;
+  item_qty_removed: number;
+  unit_name: string | null;
+  item_unit_name: string | null;
+  cost_per_item: number;
+  cost_per_unit: number;
+  total_cost: number;
+  supplier_name: string | null;
+  stock_in_date: string | null;
+  expired_date: string | null;
+  reason: string | null;
+  removed_by: string | null;
+  deleted_at: string;
+  expires_at: string;
+  days_remaining: number;
 }
 
 export interface ProductMaxOptionResponse {
@@ -44,6 +113,9 @@ export interface ProductMaxOptionResponse {
   product_image: string;
   product_base_price: number;
   product_discount: number;
+  items_per_unit: number;
+  unit_name: string | null;
+  item_unit_name: string | null;
   sku: string | null;
   label: string;
   combination_key: string;
@@ -58,13 +130,15 @@ export interface ProductMaxOptionResponse {
   expiry_status: ExpiryStatus;
   days_until_expiry: number | null;
   batches: StockBatchResponse[];
+  fifo_cost_per_item: number;
+  fifo_cost_per_unit: number;
+  latest_cost_per_item: number;
+  latest_cost_per_unit: number;
+  stock_value: number;
+  resolved_prices: ResolvedPriceTierMap;
   calculated_price: number;
   total_price: number;
   is_custom_price: boolean;
-}
-
-export function roundMoney(value: number): number {
-  return Math.round((value + Number.EPSILON) * 100) / 100;
 }
 
 export function computeProductEffectiveBasePrice(product: Pick<Product, 'price' | 'discount'>): number {
@@ -104,8 +178,13 @@ export function buildCombinationMetadata(selections: ProductMaxOptionSelection[]
   return { label, combination_key };
 }
 
+const MS_PER_DAY = 24 * 60 * 60 * 1000;
+const TRASH_CLEANUP_INTERVAL_MS = 6 * 60 * 60 * 1000;
+
 @Injectable()
-export class ProductMaxOptionService {
+export class ProductMaxOptionService implements OnModuleInit, OnModuleDestroy {
+  private trashCleanupTimer: ReturnType<typeof setInterval> | null = null;
+
   constructor(
     @InjectRepository(ProductMaxOption)
     private readonly maxOptionRepository: Repository<ProductMaxOption>,
@@ -117,12 +196,36 @@ export class ProductMaxOptionService {
     @Optional()
     @InjectDataSource()
     private readonly dataSource?: DataSource,
+    @Optional()
+    @InjectRepository(ProductPriceTier)
+    private readonly priceTierRepository?: Repository<ProductPriceTier>,
+    @Optional()
+    @InjectRepository(TrashStock)
+    private readonly trashStockRepository?: Repository<TrashStock>,
   ) {}
+
+  onModuleInit() {
+    if (process.env.VITEST || process.env.NODE_ENV === 'test' || !this.trashStockRepository) {
+      return;
+    }
+    void this.purgeExpiredTrash().catch(() => {});
+    this.trashCleanupTimer = setInterval(() => {
+      void this.purgeExpiredTrash().catch(() => {});
+    }, TRASH_CLEANUP_INTERVAL_MS);
+    this.trashCleanupTimer.unref?.();
+  }
+
+  onModuleDestroy() {
+    if (this.trashCleanupTimer) {
+      clearInterval(this.trashCleanupTimer);
+      this.trashCleanupTimer = null;
+    }
+  }
 
   async findAll(productId?: number): Promise<ProductMaxOptionResponse[]> {
     const rows = await this.maxOptionRepository.find({
       where: productId !== undefined ? { product_id: productId } : {},
-      relations: { product: true, batches: true },
+      relations: { product: { unit_type: true }, batches: true, price_tiers: true },
       order: { product_id: 'ASC', id: 'ASC' },
     });
     return rows.map((row) => this.toResponse(row));
@@ -131,7 +234,7 @@ export class ProductMaxOptionService {
   async findById(id: number): Promise<ProductMaxOptionResponse | null> {
     const row = await this.maxOptionRepository.findOne({
       where: { id },
-      relations: { product: true, batches: true },
+      relations: { product: { unit_type: true }, batches: true, price_tiers: true },
     });
     return row ? this.toResponse(row) : null;
   }
@@ -183,6 +286,17 @@ export class ProductMaxOptionService {
         product_max_option_id: saved.id,
         qty_in: initialStock,
         qty_remaining: initialStock,
+        unit_qty_in: 0,
+        item_qty_in: initialStock,
+        free_qty: 0,
+        cost_input_mode: 'total',
+        gross_cost: 0,
+        extra_fee: 0,
+        supplier_discount: 0,
+        total_cost: 0,
+        cost_per_item: 0,
+        cost_per_unit: 0,
+        supplier_name: null,
         stock_in_date: stockInDate,
         expired_date: expiredDate,
         note: 'Initial stock',
@@ -190,7 +304,91 @@ export class ProductMaxOptionService {
       await this.stockBatchRepository.save(batch);
     }
 
+    if (dto.price_tiers && dto.price_tiers.length > 0 && this.priceTierRepository) {
+      await this.upsertPriceTiers(saved.id, dto.price_tiers);
+    }
+
     return (await this.findById(saved.id)) ?? this.toResponse(saved, product);
+  }
+
+  async updatePriceTiers(
+    id: number,
+    dto: UpdatePriceTiersDto,
+  ): Promise<ProductMaxOptionResponse> {
+    const existing = await this.maxOptionRepository.findOne({
+      where: { id },
+      relations: { product: { unit_type: true }, price_tiers: true },
+    });
+    if (!existing) {
+      throw new NotFoundException(`Product max option #${id} not found.`);
+    }
+
+    if (this.priceTierRepository) {
+      await this.upsertPriceTiers(id, dto.tiers);
+    }
+
+    const walkInEntry = dto.tiers.find((entry) => entry.customer_tier === 'walk_in');
+    if (walkInEntry) {
+      const { items_per_unit } = extractProductUnitMeta(existing.product);
+      if (walkInEntry.item_price !== undefined && walkInEntry.item_price !== null) {
+        existing.total_price = roundMoney4(walkInEntry.item_price);
+        existing.is_custom_price = true;
+        await this.maxOptionRepository.save(existing);
+      } else if (
+        walkInEntry.box_price !== undefined &&
+        walkInEntry.box_price !== null &&
+        items_per_unit > 0
+      ) {
+        existing.total_price = roundMoney4(walkInEntry.box_price / items_per_unit);
+        existing.is_custom_price = true;
+        await this.maxOptionRepository.save(existing);
+      }
+    }
+
+    const refreshed = await this.findById(id);
+    if (!refreshed) {
+      throw new NotFoundException(`Product max option #${id} not found.`);
+    }
+    return refreshed;
+  }
+
+  private async upsertPriceTiers(
+    maxOptionId: number,
+    entries: PriceTierEntryDto[],
+  ): Promise<void> {
+    if (!this.priceTierRepository) return;
+    const existingTiers = await this.priceTierRepository.find({
+      where: { product_max_option_id: maxOptionId },
+    });
+    const byTier = new Map(existingTiers.map((row) => [row.customer_tier, row]));
+    const toSave: ProductPriceTier[] = [];
+
+    for (const entry of entries) {
+      const current = byTier.get(entry.customer_tier);
+      const nextBoxPrice =
+        entry.box_price === undefined ? (current?.box_price ?? null) : entry.box_price;
+      const nextItemPrice =
+        entry.item_price === undefined ? (current?.item_price ?? null) : entry.item_price;
+
+      if (current) {
+        current.box_price = nextBoxPrice;
+        current.item_price = nextItemPrice;
+        toSave.push(current);
+      } else {
+        toSave.push(
+          this.priceTierRepository.create({
+            product_max_option_id: maxOptionId,
+            customer_tier: entry.customer_tier as CustomerTier,
+            box_price: nextBoxPrice,
+            item_price: nextItemPrice,
+          }),
+        );
+      }
+    }
+
+    if (toSave.length > 0) {
+      await this.priceTierRepository.save(toSave);
+    }
   }
 
   async stockIn(dto: StockInDto): Promise<{
@@ -198,26 +396,25 @@ export class ProductMaxOptionService {
     max_options: ProductMaxOptionResponse[];
   }> {
     const today = getTodayDateString();
-    const normalizedItems = dto.items.map((item) => {
+    const rawItems = dto.items.map((item) => {
       const stockInDate = normalizeDateOnly(item.stock_in_date) ?? today;
       const expiredDate = normalizeDateOnly(item.expired_date);
       if (expiredDate && expiredDate < stockInDate) {
         throw new BadRequestException('Expired date cannot be earlier than Stock In date.');
       }
       return {
-        product_max_option_id: item.product_max_option_id,
-        qty: Math.max(1, Math.floor(Number(item.qty) || 0)),
-        stock_in_date: stockInDate,
-        expired_date: expiredDate,
-        note: item.note ?? null,
+        ...item,
+        stockInDate,
+        expiredDate,
       };
     });
 
-    const optionIds = [...new Set(normalizedItems.map((item) => item.product_max_option_id))];
+    const optionIds = [...new Set(rawItems.map((item) => item.product_max_option_id))];
 
     const runWork = async (
       maxOptionRepo: Repository<ProductMaxOption>,
       batchRepo: Repository<StockBatch>,
+      productRepo: Repository<Product>,
     ) => {
       const rows = await maxOptionRepo.find({
         where: { id: In(optionIds) },
@@ -230,18 +427,102 @@ export class ProductMaxOptionService {
         }
       }
 
+      const productIds = [...new Set(rows.map((r) => r.product_id))];
+      const loadedProducts = productIds.length
+        ? await productRepo.find({
+            where: { id: In(productIds) },
+            relations: { unit_type: true },
+          })
+        : [];
+      const productById = new Map(loadedProducts.map((p) => [p.id, p]));
+
       const newBatches: StockBatch[] = [];
-      for (const item of normalizedItems) {
+      for (const item of rawItems) {
         const target = byId.get(item.product_max_option_id)!;
-        target.stock = Math.max(0, Number(target.stock) || 0) + item.qty;
+        const product = productById.get(target.product_id) ?? target.product;
+        const productUnitMeta = extractProductUnitMeta(product);
+        const itemsPerUnit =
+          item.items_per_unit && item.items_per_unit >= 1
+            ? Math.floor(item.items_per_unit)
+            : productUnitMeta.items_per_unit;
+
+        const unitQtyIn = Math.max(0, Math.floor(Number(item.unit_qty ?? 0) || 0));
+        const itemQtyIn = Math.max(0, Math.floor(Number(item.item_qty ?? 0) || 0));
+        const freeQty = Math.max(0, Math.floor(Number(item.free_qty ?? 0) || 0));
+
+        const paidQty =
+          unitQtyIn > 0 || itemQtyIn > 0
+            ? unitQtyIn * itemsPerUnit + itemQtyIn
+            : Math.max(0, Math.floor(Number(item.qty ?? 0) || 0));
+
+        const totalQtyIn = paidQty + freeQty;
+        if (totalQtyIn < 1) {
+          throw new BadRequestException('Stock-in quantity must be at least 1.');
+        }
+
+        const resolvedUnitQty =
+          unitQtyIn > 0 || itemQtyIn > 0
+            ? unitQtyIn
+            : itemsPerUnit > 1
+              ? Math.floor(paidQty / itemsPerUnit)
+              : 0;
+        const resolvedItemQty =
+          unitQtyIn > 0 || itemQtyIn > 0
+            ? itemQtyIn
+            : itemsPerUnit > 1
+              ? paidQty % itemsPerUnit
+              : paidQty;
+
+        const mode: CostInputMode = item.cost_input_mode ?? 'total';
+        const costInput = Math.max(
+          0,
+          Number(
+            item.cost_amount !== undefined
+              ? item.cost_amount
+              : item.total_cost !== undefined
+                ? item.total_cost
+                : 0,
+          ) || 0,
+        );
+
+        let grossCost = 0;
+        if (mode === 'per_unit') {
+          const paidUnitsEquivalent = itemsPerUnit > 0 ? paidQty / itemsPerUnit : paidQty;
+          grossCost = roundMoney4(costInput * paidUnitsEquivalent);
+        } else if (mode === 'per_item') {
+          grossCost = roundMoney4(costInput * paidQty);
+        } else {
+          grossCost = roundMoney4(costInput);
+        }
+
+        const extraFee = roundMoney4(Math.max(0, Number(item.extra_fee ?? 0) || 0));
+        const supplierDiscount = roundMoney4(
+          Math.max(0, Number(item.supplier_discount ?? 0) || 0),
+        );
+        const totalCost = roundMoney4(Math.max(0, grossCost + extraFee - supplierDiscount));
+        const costPerItem = totalQtyIn > 0 ? roundCost6(totalCost / totalQtyIn) : 0;
+        const costPerUnit = roundMoney4(costPerItem * itemsPerUnit);
+
+        target.stock = Math.max(0, Number(target.stock) || 0) + totalQtyIn;
         newBatches.push(
           batchRepo.create({
             product_max_option_id: target.id,
-            qty_in: item.qty,
-            qty_remaining: item.qty,
-            stock_in_date: item.stock_in_date,
-            expired_date: item.expired_date,
-            note: item.note,
+            qty_in: totalQtyIn,
+            qty_remaining: totalQtyIn,
+            unit_qty_in: resolvedUnitQty,
+            item_qty_in: resolvedItemQty,
+            free_qty: freeQty,
+            cost_input_mode: mode,
+            gross_cost: grossCost,
+            extra_fee: extraFee,
+            supplier_discount: supplierDiscount,
+            total_cost: totalCost,
+            cost_per_item: costPerItem,
+            cost_per_unit: costPerUnit,
+            supplier_name: item.supplier_name ?? null,
+            stock_in_date: item.stockInDate,
+            expired_date: item.expiredDate,
+            note: item.note ?? null,
           }),
         );
       }
@@ -255,22 +536,23 @@ export class ProductMaxOptionService {
         await runWork(
           manager.getRepository(ProductMaxOption),
           manager.getRepository(StockBatch),
+          manager.getRepository(Product),
         );
       });
     } else if (this.stockBatchRepository) {
-      await runWork(this.maxOptionRepository, this.stockBatchRepository);
+      await runWork(this.maxOptionRepository, this.stockBatchRepository, this.productRepository);
     } else {
       throw new BadRequestException('Stock batch repository is not configured.');
     }
 
     const updatedRows = await this.maxOptionRepository.find({
       where: { id: In(optionIds) },
-      relations: { product: true, batches: true },
+      relations: { product: { unit_type: true }, batches: true, price_tiers: true },
       order: { product_id: 'ASC', id: 'ASC' },
     });
 
     return {
-      updated_count: normalizedItems.length,
+      updated_count: rawItems.length,
       max_options: updatedRows.map((row) => this.toResponse(row)),
     };
   }
@@ -332,6 +614,7 @@ export class ProductMaxOptionService {
     const runWork = async (
       maxOptionRepo: Repository<ProductMaxOption>,
       batchRepo: Repository<StockBatch>,
+      productRepo: Repository<Product>,
     ): Promise<number> => {
       const batch = await batchRepo.findOne({ where: { id: batchId } });
       if (!batch) {
@@ -347,6 +630,12 @@ export class ProductMaxOptionService {
           `Product max option #${batch.product_max_option_id} not found.`,
         );
       }
+
+      const product = await productRepo.findOne({
+        where: { id: maxOption.product_id },
+        relations: { unit_type: true },
+      });
+      const { items_per_unit } = extractProductUnitMeta(product ?? maxOption.product);
 
       const nextStockInDate =
         dto.stock_in_date !== undefined
@@ -372,6 +661,54 @@ export class ProductMaxOptionService {
         }
       }
 
+      const costTouched =
+        dto.gross_cost !== undefined ||
+        dto.extra_fee !== undefined ||
+        dto.supplier_discount !== undefined ||
+        dto.total_cost !== undefined ||
+        dto.qty_remaining !== undefined;
+
+      if (dto.gross_cost !== undefined) {
+        batch.gross_cost = roundMoney4(dto.gross_cost);
+      }
+      if (dto.extra_fee !== undefined) {
+        batch.extra_fee = roundMoney4(dto.extra_fee);
+      }
+      if (dto.supplier_discount !== undefined) {
+        batch.supplier_discount = roundMoney4(dto.supplier_discount);
+      }
+      if (dto.total_cost !== undefined) {
+        batch.total_cost = roundMoney4(dto.total_cost);
+        if (dto.gross_cost === undefined) {
+          batch.gross_cost = roundMoney4(
+            Math.max(
+              0,
+              batch.total_cost -
+                (Number(batch.extra_fee) || 0) +
+                (Number(batch.supplier_discount) || 0),
+            ),
+          );
+        }
+      } else if (costTouched) {
+        const gross = Number(batch.gross_cost) || 0;
+        const fee = Number(batch.extra_fee) || 0;
+        const disc = Number(batch.supplier_discount) || 0;
+        if (gross > 0 || fee > 0 || disc > 0) {
+          batch.total_cost = roundMoney4(Math.max(0, gross + fee - disc));
+        }
+      }
+
+      if (costTouched) {
+        const denom = Math.max(1, Number(batch.qty_in) || 0);
+        const totalCost = Number(batch.total_cost) || 0;
+        batch.cost_per_item = roundCost6(totalCost / denom);
+        batch.cost_per_unit = roundMoney4(batch.cost_per_item * items_per_unit);
+      }
+
+      if (dto.supplier_name !== undefined) {
+        batch.supplier_name = dto.supplier_name;
+      }
+
       batch.stock_in_date = nextStockInDate;
       batch.expired_date = nextExpiredDate;
       if (dto.note !== undefined) {
@@ -386,10 +723,18 @@ export class ProductMaxOptionService {
     let maxOptionId: number;
     if (this.dataSource) {
       maxOptionId = await this.dataSource.transaction((manager) =>
-        runWork(manager.getRepository(ProductMaxOption), manager.getRepository(StockBatch)),
+        runWork(
+          manager.getRepository(ProductMaxOption),
+          manager.getRepository(StockBatch),
+          manager.getRepository(Product),
+        ),
       );
     } else if (this.stockBatchRepository) {
-      maxOptionId = await runWork(this.maxOptionRepository, this.stockBatchRepository);
+      maxOptionId = await runWork(
+        this.maxOptionRepository,
+        this.stockBatchRepository,
+        this.productRepository,
+      );
     } else {
       throw new BadRequestException('Stock batch repository is not configured.');
     }
@@ -399,6 +744,384 @@ export class ProductMaxOptionService {
       throw new NotFoundException(`Product max option #${maxOptionId} not found.`);
     }
     return refreshed;
+  }
+
+  async purgeExpiredTrash(now: Date = new Date()): Promise<number> {
+    if (!this.trashStockRepository) return 0;
+    const result = await this.trashStockRepository.delete({
+      expires_at: LessThanOrEqual(now),
+    });
+    return Number(result.affected ?? 0);
+  }
+
+  async findAllTrash(now: Date = new Date()): Promise<TrashStockResponse[]> {
+    if (!this.trashStockRepository) return [];
+    await this.purgeExpiredTrash(now);
+    const rows = await this.trashStockRepository.find({
+      order: { deleted_at: 'DESC', id: 'DESC' },
+    });
+    return rows.map((row) => this.toTrashResponse(row, now));
+  }
+
+  async removeStock(
+    dto: RemoveStockDto,
+    removedBy?: string | null,
+  ): Promise<{ trash_item: TrashStockResponse; max_option: ProductMaxOptionResponse }> {
+    if (!this.trashStockRepository && !this.dataSource) {
+      throw new BadRequestException('Trash stock repository is not configured.');
+    }
+
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + TRASH_STOCK_RETENTION_DAYS * MS_PER_DAY);
+
+    const runWork = async (
+      maxOptionRepo: Repository<ProductMaxOption>,
+      batchRepo: Repository<StockBatch>,
+      productRepo: Repository<Product>,
+      trashRepo: Repository<TrashStock>,
+    ): Promise<{ savedTrash: TrashStock; maxOptionId: number }> => {
+      const maxOption = await maxOptionRepo.findOne({
+        where: { id: dto.product_max_option_id },
+        ...(this.dataSource ? { lock: { mode: 'pessimistic_write' as const } } : {}),
+      });
+      if (!maxOption) {
+        throw new NotFoundException(
+          `Product max option #${dto.product_max_option_id} not found.`,
+        );
+      }
+
+      const product = await productRepo.findOne({
+        where: { id: maxOption.product_id },
+        relations: { unit_type: true },
+      });
+      const unitMeta = extractProductUnitMeta(product ?? maxOption.product);
+      const itemsPerUnit =
+        dto.items_per_unit && dto.items_per_unit >= 1
+          ? Math.floor(dto.items_per_unit)
+          : unitMeta.items_per_unit;
+
+      const unitQtyInput = Math.max(0, Math.floor(Number(dto.unit_qty ?? 0) || 0));
+      const itemQtyInput = Math.max(0, Math.floor(Number(dto.item_qty ?? 0) || 0));
+      const removeQty =
+        unitQtyInput > 0 || itemQtyInput > 0
+          ? unitQtyInput * itemsPerUnit + itemQtyInput
+          : Math.max(0, Math.floor(Number(dto.qty ?? 0) || 0));
+
+      if (removeQty < 1) {
+        throw new BadRequestException('Remove quantity must be at least 1.');
+      }
+
+      const unitQtyRemoved =
+        unitQtyInput > 0 || itemQtyInput > 0
+          ? unitQtyInput
+          : itemsPerUnit > 1
+            ? Math.floor(removeQty / itemsPerUnit)
+            : 0;
+      const itemQtyRemoved =
+        unitQtyInput > 0 || itemQtyInput > 0
+          ? itemQtyInput
+          : itemsPerUnit > 1
+            ? removeQty % itemsPerUnit
+            : removeQty;
+
+      let sourceType: TrashStockSourceType = 'batch';
+      let stockBatchId: number | null = null;
+      let costPerItem = 0;
+      let costPerUnit = 0;
+      let totalCost = 0;
+      let supplierName: string | null = null;
+      let stockInDate: string | null = null;
+      let expiredDate: string | null = null;
+
+      if (dto.stock_batch_id !== undefined && dto.stock_batch_id !== null) {
+        const batch = await batchRepo.findOne({
+          where: {
+            id: dto.stock_batch_id,
+            product_max_option_id: maxOption.id,
+          },
+        });
+        if (!batch) {
+          throw new NotFoundException(`Stock batch #${dto.stock_batch_id} not found.`);
+        }
+        const remaining = Math.max(0, Number(batch.qty_remaining) || 0);
+        if (removeQty > remaining) {
+          throw new BadRequestException(
+            `Cannot remove ${removeQty} item(s); batch only has ${remaining} remaining.`,
+          );
+        }
+
+        batch.qty_remaining = remaining - removeQty;
+        maxOption.stock = Math.max(0, (Number(maxOption.stock) || 0) - removeQty);
+
+        const batchQtyIn = Math.max(1, Number(batch.qty_in) || 1);
+        costPerItem =
+          Number(batch.cost_per_item) ||
+          roundCost6((Number(batch.total_cost) || 0) / batchQtyIn);
+        costPerUnit =
+          Number(batch.cost_per_unit) || roundMoney4(costPerItem * itemsPerUnit);
+        totalCost = roundMoney4(costPerItem * removeQty);
+        supplierName = batch.supplier_name ?? null;
+        stockInDate = normalizeDateOnly(batch.stock_in_date);
+        expiredDate = normalizeDateOnly(batch.expired_date);
+        stockBatchId = batch.id;
+        sourceType = 'batch';
+
+        await batchRepo.save(batch);
+        await maxOptionRepo.save(maxOption);
+      } else {
+        const allBatches = await batchRepo.find({
+          where: { product_max_option_id: maxOption.id },
+        });
+        const batchedTotal = allBatches.reduce(
+          (sum, b) => sum + Math.max(0, Number(b.qty_remaining) || 0),
+          0,
+        );
+        const currentStock = Math.max(0, Number(maxOption.stock) || 0);
+        const unbatchedQty = Math.max(0, currentStock - batchedTotal);
+        if (unbatchedQty === 0) {
+          throw new BadRequestException(
+            'No opening/unbatched stock available to remove for this combination.',
+          );
+        }
+        if (removeQty > unbatchedQty) {
+          throw new BadRequestException(
+            `Cannot remove ${removeQty} item(s); opening stock only has ${unbatchedQty} remaining.`,
+          );
+        }
+
+        sourceType = 'opening';
+        maxOption.stock = Math.max(0, currentStock - removeQty);
+        await maxOptionRepo.save(maxOption);
+      }
+
+      const trashEntity = trashRepo.create({
+        product_id: maxOption.product_id,
+        product_max_option_id: maxOption.id,
+        stock_batch_id: stockBatchId,
+        source_type: sourceType,
+        product_name: product?.name ?? `Product #${maxOption.product_id}`,
+        option_label: maxOption.label,
+        sku: maxOption.sku ?? null,
+        qty_removed: removeQty,
+        items_per_unit: itemsPerUnit,
+        unit_qty_removed: unitQtyRemoved,
+        item_qty_removed: itemQtyRemoved,
+        unit_name: unitMeta.unit_name,
+        item_unit_name: unitMeta.item_unit_name,
+        cost_per_item: roundCost6(costPerItem),
+        cost_per_unit: roundMoney4(costPerUnit),
+        total_cost: roundMoney4(totalCost),
+        supplier_name: supplierName,
+        stock_in_date: stockInDate,
+        expired_date: expiredDate,
+        reason: dto.reason ?? null,
+        removed_by: removedBy ?? null,
+        deleted_at: now,
+        expires_at: expiresAt,
+      });
+
+      const savedTrash = await trashRepo.save(trashEntity);
+      return { savedTrash, maxOptionId: maxOption.id };
+    };
+
+    let outcome: { savedTrash: TrashStock; maxOptionId: number };
+    if (this.dataSource) {
+      outcome = await this.dataSource.transaction((manager) =>
+        runWork(
+          manager.getRepository(ProductMaxOption),
+          manager.getRepository(StockBatch),
+          manager.getRepository(Product),
+          manager.getRepository(TrashStock),
+        ),
+      );
+    } else if (this.stockBatchRepository && this.trashStockRepository) {
+      outcome = await runWork(
+        this.maxOptionRepository,
+        this.stockBatchRepository,
+        this.productRepository,
+        this.trashStockRepository,
+      );
+    } else {
+      throw new BadRequestException('Stock repositories are not configured.');
+    }
+
+    const refreshed = await this.findById(outcome.maxOptionId);
+    if (!refreshed) {
+      throw new NotFoundException(`Product max option #${outcome.maxOptionId} not found.`);
+    }
+
+    return {
+      trash_item: this.toTrashResponse(outcome.savedTrash, now),
+      max_option: refreshed,
+    };
+  }
+
+  async restoreTrashItem(
+    trashId: number,
+  ): Promise<{ restored_qty: number; max_option: ProductMaxOptionResponse }> {
+    if (!this.trashStockRepository) {
+      throw new BadRequestException('Trash stock repository is not configured.');
+    }
+    await this.purgeExpiredTrash();
+
+    const runWork = async (
+      maxOptionRepo: Repository<ProductMaxOption>,
+      batchRepo: Repository<StockBatch>,
+      trashRepo: Repository<TrashStock>,
+    ): Promise<{ restoredQty: number; maxOptionId: number }> => {
+      const trashItem = await trashRepo.findOne({ where: { id: trashId } });
+      if (!trashItem) {
+        throw new NotFoundException(`Trash stock item #${trashId} not found or already expired.`);
+      }
+
+      const maxOption = await maxOptionRepo.findOne({
+        where: { id: trashItem.product_max_option_id },
+        ...(this.dataSource ? { lock: { mode: 'pessimistic_write' as const } } : {}),
+      });
+      if (!maxOption) {
+        throw new BadRequestException(
+          `Cannot restore stock because product combination "${trashItem.option_label}" no longer exists.`,
+        );
+      }
+
+      const restoreQty = Math.max(0, Number(trashItem.qty_removed) || 0);
+      maxOption.stock = Math.max(0, Number(maxOption.stock) || 0) + restoreQty;
+      await maxOptionRepo.save(maxOption);
+
+      if (trashItem.source_type === 'batch') {
+        const existingBatch =
+          trashItem.stock_batch_id !== null
+            ? await batchRepo.findOne({
+                where: {
+                  id: trashItem.stock_batch_id,
+                  product_max_option_id: maxOption.id,
+                },
+              })
+            : null;
+
+        if (existingBatch) {
+          existingBatch.qty_remaining =
+            Math.max(0, Number(existingBatch.qty_remaining) || 0) + restoreQty;
+          if (existingBatch.qty_remaining > (Number(existingBatch.qty_in) || 0)) {
+            existingBatch.qty_in = existingBatch.qty_remaining;
+          }
+          await batchRepo.save(existingBatch);
+        } else {
+          const recreatedBatch = batchRepo.create({
+            product_max_option_id: maxOption.id,
+            qty_in: restoreQty,
+            qty_remaining: restoreQty,
+            unit_qty_in: trashItem.unit_qty_removed,
+            item_qty_in: trashItem.item_qty_removed,
+            free_qty: 0,
+            cost_input_mode: 'total',
+            gross_cost: trashItem.total_cost,
+            extra_fee: 0,
+            supplier_discount: 0,
+            total_cost: trashItem.total_cost,
+            cost_per_item: trashItem.cost_per_item,
+            cost_per_unit: trashItem.cost_per_unit,
+            supplier_name: trashItem.supplier_name,
+            stock_in_date: trashItem.stock_in_date ?? getTodayDateString(),
+            expired_date: trashItem.expired_date,
+            note: trashItem.reason ? `Restored (${trashItem.reason})` : 'Restored from trash',
+          });
+          await batchRepo.save(recreatedBatch);
+        }
+      }
+
+      await trashRepo.remove(trashItem);
+      return { restoredQty: restoreQty, maxOptionId: maxOption.id };
+    };
+
+    let outcome: { restoredQty: number; maxOptionId: number };
+    if (this.dataSource) {
+      outcome = await this.dataSource.transaction((manager) =>
+        runWork(
+          manager.getRepository(ProductMaxOption),
+          manager.getRepository(StockBatch),
+          manager.getRepository(TrashStock),
+        ),
+      );
+    } else if (this.stockBatchRepository) {
+      outcome = await runWork(
+        this.maxOptionRepository,
+        this.stockBatchRepository,
+        this.trashStockRepository,
+      );
+    } else {
+      throw new BadRequestException('Stock repositories are not configured.');
+    }
+
+    const refreshed = await this.findById(outcome.maxOptionId);
+    if (!refreshed) {
+      throw new NotFoundException(`Product max option #${outcome.maxOptionId} not found.`);
+    }
+    return {
+      restored_qty: outcome.restoredQty,
+      max_option: refreshed,
+    };
+  }
+
+  async deleteTrashItem(trashId: number): Promise<{ success: true }> {
+    if (!this.trashStockRepository) {
+      throw new BadRequestException('Trash stock repository is not configured.');
+    }
+    const existing = await this.trashStockRepository.findOne({ where: { id: trashId } });
+    if (!existing) {
+      throw new NotFoundException(`Trash stock item #${trashId} not found.`);
+    }
+    await this.trashStockRepository.remove(existing);
+    return { success: true };
+  }
+
+  async emptyTrash(): Promise<{ deleted_count: number }> {
+    if (!this.trashStockRepository) {
+      return { deleted_count: 0 };
+    }
+    const result = await this.trashStockRepository.delete({});
+    return { deleted_count: Number(result.affected ?? 0) };
+  }
+
+  private toTrashResponse(row: TrashStock, now: Date = new Date()): TrashStockResponse {
+    const deletedAt =
+      row.deleted_at instanceof Date ? row.deleted_at : new Date(row.deleted_at ?? now);
+    const expiresAt =
+      row.expires_at instanceof Date
+        ? row.expires_at
+        : new Date(
+            row.expires_at ?? deletedAt.getTime() + TRASH_STOCK_RETENTION_DAYS * MS_PER_DAY,
+          );
+    const msLeft = expiresAt.getTime() - now.getTime();
+    const daysRemaining = msLeft <= 0 ? 0 : Math.ceil(msLeft / MS_PER_DAY);
+
+    return {
+      id: row.id,
+      product_id: row.product_id,
+      product_max_option_id: row.product_max_option_id,
+      stock_batch_id: row.stock_batch_id ?? null,
+      source_type: row.source_type,
+      product_name: row.product_name,
+      option_label: row.option_label,
+      sku: row.sku ?? null,
+      qty_removed: Math.max(0, Number(row.qty_removed) || 0),
+      items_per_unit: Math.max(1, Number(row.items_per_unit) || 1),
+      unit_qty_removed: Math.max(0, Number(row.unit_qty_removed) || 0),
+      item_qty_removed: Math.max(0, Number(row.item_qty_removed) || 0),
+      unit_name: row.unit_name ?? null,
+      item_unit_name: row.item_unit_name ?? null,
+      cost_per_item: roundCost6(Number(row.cost_per_item) || 0),
+      cost_per_unit: roundMoney4(Number(row.cost_per_unit) || 0),
+      total_cost: roundMoney4(Number(row.total_cost) || 0),
+      supplier_name: row.supplier_name ?? null,
+      stock_in_date: normalizeDateOnly(row.stock_in_date),
+      expired_date: normalizeDateOnly(row.expired_date),
+      reason: row.reason ?? null,
+      removed_by: row.removed_by ?? null,
+      deleted_at: deletedAt.toISOString(),
+      expires_at: expiresAt.toISOString(),
+      days_remaining: daysRemaining,
+    };
   }
 
   async generateForProduct(
@@ -456,7 +1179,7 @@ export class ProductMaxOptionService {
   async update(id: number, dto: UpdateProductMaxOptionDto): Promise<ProductMaxOptionResponse> {
     const existing = await this.maxOptionRepository.findOne({
       where: { id },
-      relations: { product: { variants: true } },
+      relations: { product: { variants: true, unit_type: true } },
     });
     if (!existing) {
       throw new NotFoundException(`Product max option #${id} not found.`);
@@ -513,6 +1236,11 @@ export class ProductMaxOptionService {
     }
 
     await this.maxOptionRepository.save(existing);
+
+    if (dto.price_tiers && dto.price_tiers.length > 0 && this.priceTierRepository) {
+      await this.upsertPriceTiers(id, dto.price_tiers);
+    }
+
     return (await this.findById(id)) ?? this.toResponse(existing, product);
   }
 
@@ -660,7 +1388,7 @@ export class ProductMaxOptionService {
   private async loadProductOrThrow(productId: number): Promise<Product> {
     const product = await this.productRepository.findOne({
       where: { id: productId },
-      relations: { variants: true },
+      relations: { variants: true, unit_type: true },
     });
     if (!product) {
       throw new NotFoundException(`Product #${productId} not found.`);
@@ -803,16 +1531,35 @@ export class ProductMaxOptionService {
     const product = productOverride ?? row.product;
     const today = getTodayDateString();
     const stock = Math.max(0, Number(row.stock) || 0);
+    const unitMeta = extractProductUnitMeta(product);
 
     const mappedBatches: StockBatchResponse[] = (row.batches ?? []).map((batch) => {
       const stockInDate = normalizeDateOnly(batch.stock_in_date) ?? today;
       const expiredDate = normalizeDateOnly(batch.expired_date);
       const { status, days_until_expiry } = classifyExpiry(expiredDate, today);
+      const qtyIn = Math.max(0, Number(batch.qty_in) || 0);
+      const totalCost = roundMoney4(Number(batch.total_cost) || 0);
+      const costPerItem =
+        Number(batch.cost_per_item) || (qtyIn > 0 ? roundCost6(totalCost / qtyIn) : 0);
+      const costPerUnit =
+        Number(batch.cost_per_unit) || roundMoney4(costPerItem * unitMeta.items_per_unit);
+
       return {
         id: batch.id,
         product_max_option_id: batch.product_max_option_id,
-        qty_in: Math.max(0, Number(batch.qty_in) || 0),
+        qty_in: qtyIn,
         qty_remaining: Math.max(0, Number(batch.qty_remaining) || 0),
+        unit_qty_in: Math.max(0, Number(batch.unit_qty_in) || 0),
+        item_qty_in: Math.max(0, Number(batch.item_qty_in) || 0),
+        free_qty: Math.max(0, Number(batch.free_qty) || 0),
+        cost_input_mode: (batch.cost_input_mode as CostInputMode) || 'total',
+        gross_cost: roundMoney4(Number(batch.gross_cost) || 0),
+        extra_fee: roundMoney4(Number(batch.extra_fee) || 0),
+        supplier_discount: roundMoney4(Number(batch.supplier_discount) || 0),
+        total_cost: totalCost,
+        cost_per_item: roundCost6(costPerItem),
+        cost_per_unit: roundMoney4(costPerUnit),
+        supplier_name: batch.supplier_name ?? null,
         stock_in_date: stockInDate,
         expired_date: expiredDate,
         note: batch.note ?? null,
@@ -839,6 +1586,35 @@ export class ProductMaxOptionService {
       .reduce((sum, b) => sum + b.qty_remaining, 0);
     const sellableStock = Math.max(0, stock - expiredStock);
 
+    // FIFO / FEFO valuation & cost metrics
+    const sellableActiveBatches = activeBatches.filter((b) => b.expiry_status !== 'expired');
+    const stockValue = roundMoney(
+      sellableActiveBatches.reduce(
+        (sum, b) => sum + b.qty_remaining * b.cost_per_item,
+        0,
+      ),
+    );
+    const sellableBatchUnits = sellableActiveBatches.reduce(
+      (sum, b) => sum + b.qty_remaining,
+      0,
+    );
+
+    const sortedByRecency = [...mappedBatches].sort(
+      (a, b) => b.stock_in_date.localeCompare(a.stock_in_date) || b.id - a.id,
+    );
+    const latestPricedBatch =
+      sortedByRecency.find((b) => b.cost_per_item > 0 || b.total_cost > 0) ??
+      sortedByRecency[0] ??
+      null;
+
+    const fifoCostPerItem =
+      sellableBatchUnits > 0
+        ? roundCost6(stockValue / sellableBatchUnits)
+        : (latestPricedBatch?.cost_per_item ?? 0);
+    const fifoCostPerUnit = roundMoney4(fifoCostPerItem * unitMeta.items_per_unit);
+    const latestCostPerItem = latestPricedBatch?.cost_per_item ?? 0;
+    const latestCostPerUnit = latestPricedBatch?.cost_per_unit ?? 0;
+
     const latestActiveIn = activeBatches.reduce<string | null>(
       (latest, b) => (!latest || b.stock_in_date > latest ? b.stock_in_date : latest),
       null,
@@ -861,6 +1637,12 @@ export class ProductMaxOptionService {
         ? classifyExpiry(expiredDate, today)
         : { status: 'none' as ExpiryStatus, days_until_expiry: null };
 
+    const resolvedPrices = resolveAllPriceTiers(
+      Number(row.total_price) || 0,
+      unitMeta.items_per_unit,
+      row.price_tiers ?? [],
+    );
+
     return {
       id: row.id,
       product_id: row.product_id,
@@ -868,6 +1650,9 @@ export class ProductMaxOptionService {
       product_image: product?.image ?? '',
       product_base_price: product ? Number(product.price) : 0,
       product_discount: product ? Number(product.discount) : 0,
+      items_per_unit: unitMeta.items_per_unit,
+      unit_name: unitMeta.unit_name,
+      item_unit_name: unitMeta.item_unit_name,
       sku: row.sku ?? null,
       label: row.label,
       combination_key: row.combination_key,
@@ -882,6 +1667,12 @@ export class ProductMaxOptionService {
       expiry_status: expiryStatus,
       days_until_expiry: daysUntilExpiry,
       batches: [...activeBatches, ...depletedBatches],
+      fifo_cost_per_item: fifoCostPerItem,
+      fifo_cost_per_unit: fifoCostPerUnit,
+      latest_cost_per_item: latestCostPerItem,
+      latest_cost_per_unit: latestCostPerUnit,
+      stock_value: stockValue,
+      resolved_prices: resolvedPrices,
       calculated_price: roundMoney(Number(row.calculated_price) || 0),
       total_price: roundMoney(Number(row.total_price) || 0),
       is_custom_price: Boolean(row.is_custom_price),

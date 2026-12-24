@@ -7,6 +7,7 @@ import {
   PrimaryGeneratedColumn,
   type Relation,
 } from 'typeorm';
+import { nonNullNumericTransformer } from '../common/numeric.util.js';
 import { Category } from '../category/category.entity.js';
 import { UnitType } from '../unit/unit-type.entity.js';
 import { ProductMaxOption } from './product-max-option.entity.js';
@@ -26,7 +27,13 @@ export class Product {
   @Column({ type: 'text' })
   image!: string;
 
-  @Column({ type: 'double precision', default: 0 })
+  @Column({
+    type: 'numeric',
+    precision: 12,
+    scale: 4,
+    default: 0,
+    transformer: nonNullNumericTransformer,
+  })
   price!: number;
 
   @Column({ type: 'int', default: 0 })

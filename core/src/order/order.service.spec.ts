@@ -1,6 +1,8 @@
 import { BadRequestException, NotFoundException } from '@nestjs/common';
 import type { DataSource, Repository } from 'typeorm';
+import { Customer } from '../customer/customer.entity.js';
 import { ProductMaxOption } from '../product/product-max-option.entity.js';
+import { ProductPriceTier } from '../product/product-price-tier.entity.js';
 import { Product } from '../product/product.entity.js';
 import { StockBatch } from '../product/stock-batch.entity.js';
 import { getTodayDateString } from '../product/stock-expiry.util.js';
@@ -72,6 +74,8 @@ describe('OrderService', () => {
     ];
 
     const batchStore: StockBatch[] = [];
+    const tierStore: ProductPriceTier[] = [];
+    const customerStore: Customer[] = [];
 
     const orderStore: Order[] = [];
     let orderSeq = 1;
@@ -88,11 +92,18 @@ describe('OrderService', () => {
         if (entityClass === StockBatch) {
           return batchStore.map((row) => Object.assign({}, row));
         }
+        if (entityClass === ProductPriceTier) {
+          return tierStore.map((row) => Object.assign({}, row));
+        }
         return [];
       }),
       findOne: vi.fn(async (entityClass: unknown, options?: { where?: { id?: number } }) => {
         if (entityClass === Order) {
           const found = orderStore.find((o) => o.id === options?.where?.id);
+          return found ? Object.assign({}, found) : null;
+        }
+        if (entityClass === Customer) {
+          const found = customerStore.find((c) => c.id === options?.where?.id);
           return found ? Object.assign({}, found) : null;
         }
         return null;
@@ -160,12 +171,33 @@ describe('OrderService', () => {
       ),
     };
 
+    const maxOptionRepo = {
+      find: vi.fn(async () =>
+        maxOptionStore.map((row) =>
+          Object.assign({}, row, {
+            product: productStore.find((p) => p.id === row.product_id),
+            batches: batchStore.filter((b) => b.product_max_option_id === row.id),
+            price_tiers: tierStore.filter((t) => t.product_max_option_id === row.id),
+          }),
+        ),
+      ),
+    };
+
     const service = new OrderService(
       orderRepo as unknown as Repository<Order>,
       dataSource as unknown as DataSource,
+      maxOptionRepo as unknown as Repository<ProductMaxOption>,
     );
 
-    return { service, maxOptionStore, orderStore, batchStore };
+    return {
+      service,
+      productStore,
+      maxOptionStore,
+      orderStore,
+      batchStore,
+      tierStore,
+      customerStore,
+    };
   };
 
   it('validates items and payment_method in createOrderSchema', () => {
@@ -360,5 +392,119 @@ describe('OrderService', () => {
     expect(maxOptionStore[0]!.stock).toBe(22);
     expect(batchStore.find((b) => b.id === 102)!.qty_remaining).toBe(4);
     expect(batchStore.find((b) => b.id === 103)!.qty_remaining).toBe(8);
+  });
+
+  it('prices orders by customer tier (walk-in, normal, special), computes FIFO cost & profit, and builds profit report', async () => {
+    const {
+      service,
+      productStore,
+      maxOptionStore,
+      batchStore,
+      tierStore,
+      customerStore,
+    } = createDeps();
+
+    // Product A: 1 box = 24 cans
+    productStore[0]!.unit_type = {
+      id: 1,
+      unit_name_id: 1,
+      name: 'box',
+      item_unit_id: 2,
+      item_name: 'can',
+      item: 24,
+      active: true,
+    };
+    // 20 boxes stocked in for $200 ($10/box, $0.416667/can)
+    maxOptionStore[0]!.stock = 480;
+    batchStore.push({
+      id: 201,
+      product_max_option_id: 10,
+      qty_in: 480,
+      qty_remaining: 480,
+      total_cost: 200,
+      cost_per_item: 200 / 480,
+      cost_per_unit: 10,
+      stock_in_date: '2026-12-20',
+      expired_date: null,
+      note: null,
+      created_at: new Date(),
+    });
+
+    // Walk-in: $13/box ($260 for 20 boxes!), $0.60/can; Normal: $9.80/box; Special: $9.50/box
+    tierStore.push(
+      { id: 1, product_max_option_id: 10, customer_tier: 'walk_in', box_price: 13, item_price: 0.6 },
+      { id: 2, product_max_option_id: 10, customer_tier: 'normal', box_price: 9.8, item_price: null },
+      { id: 3, product_max_option_id: 10, customer_tier: 'special', box_price: 9.5, item_price: null },
+    );
+
+    customerStore.push({
+      id: 50,
+      name: 'Special Mart',
+      phone: '012999888',
+      tier: 'special',
+      note: null,
+      is_active: true,
+      created_at: new Date(),
+      updated_at: new Date(),
+    });
+
+    // 1. Walk-in buys 10 boxes ($130, cost $100 -> profit $30)
+    const walkInOrder = await service.create({
+      customer_name: 'Walk-in Customer',
+      customer_tier: 'walk_in',
+      payment_method: 'Cash',
+      discount: 0,
+      allow_below_cost: true,
+      note: null,
+      items: [{ product_max_option_id: 10, unit_qty: 10, item_qty: 0 }],
+    });
+    expect(walkInOrder).toMatchObject({
+      customer_tier: 'walk_in',
+      total: 130,
+      total_cost: 100,
+      profit: 30,
+      has_below_cost: false,
+    });
+
+    // 2. Special saved customer buys 1 box + 2 cans: 1 * $9.50 + 2 * $0.60 (inherited) = $10.70
+    // Block below-cost test: 1 box at $9.50 costs $10.00, 1 box + 2 cans = $10.70 vs cost $10.83 -> loss!
+    await expect(
+      service.create({
+        customer_id: 50,
+        customer_name: 'Special Mart',
+        payment_method: 'Cash',
+        discount: 0,
+        allow_below_cost: false,
+        note: null,
+        items: [{ product_max_option_id: 10, unit_qty: 1, item_qty: 2 }],
+      }),
+    ).rejects.toThrow(BadRequestException);
+
+    // Allowing override records the below-cost flag accurately
+    const specialOrder = await service.create({
+      customer_id: 50,
+      customer_name: 'Special Mart',
+      payment_method: 'Cash',
+      discount: 0,
+      allow_below_cost: true,
+      note: null,
+      items: [{ product_max_option_id: 10, unit_qty: 1, item_qty: 2 }],
+    });
+    expect(specialOrder).toMatchObject({
+      customer_id: 50,
+      customer_tier: 'special',
+      total: 10.7,
+      total_cost: 10.83,
+      profit: -0.13,
+      has_below_cost: true,
+    });
+
+    const report = await service.getProfitReport('30');
+    expect(report.summary.orders_count).toBe(2);
+    expect(report.summary.net_revenue).toBe(140.7);
+    expect(report.summary.total_cost).toBe(110.83);
+    expect(report.summary.gross_profit).toBe(29.87);
+    expect(report.summary.below_cost_orders_count).toBe(1);
+    expect(report.low_margin_alerts.length).toBeGreaterThanOrEqual(2); // normal ($9.80) and special ($9.50) < $10 cost
   });
 });

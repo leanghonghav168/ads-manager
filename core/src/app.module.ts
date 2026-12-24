@@ -6,6 +6,7 @@ import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 import { AuthModule } from './auth/auth.module.js';
 import { CategoryModule } from './category/category.module.js';
+import { CustomerModule } from './customer/customer.module.js';
 import { getDatabaseOptions } from './database/database.config.js';
 import { OptionModule } from './option/option.module.js';
 import { OrderModule } from './order/order.module.js';
@@ -38,6 +39,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     }),
     UserModule,
     AuthModule,
+    CustomerModule,
     CategoryModule,
     OptionModule,
     ProductModule,

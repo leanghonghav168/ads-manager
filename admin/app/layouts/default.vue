@@ -336,6 +336,7 @@ const navItems = computed<NavItem[]>(() => [
     icon: Image,
     children: [
       { id: 'in_stock', label: t('nav.stockIn'), to: '/dashboard/stock/in_stock' },
+      { id: 'trash_stock', label: t('nav.stockTrash'), to: '/dashboard/stock/trash' },
       { id: 'transfer_stock', label: t('nav.transferStock'), to: null },
     ],
   },
@@ -356,6 +357,8 @@ const navItems = computed<NavItem[]>(() => [
     children: [
       { id: 'pos_sell', label: t('nav.posSell'), to: '/dashboard/sell' },
       { id: 'order_history', label: t('nav.orderHistory'), to: '/dashboard/sell/history' },
+      { id: 'profit_report', label: t('nav.profitReport'), to: '/dashboard/sell/profit' },
+      { id: 'customers', label: t('nav.customers'), to: '/dashboard/customer' },
     ],
   },
   {
@@ -405,12 +408,15 @@ const routeTitleKeyMap: Record<string, string> = {
   '/dashboard/product/unit_name': 'nav.unitName',
   '/dashboard/product/unit_type': 'nav.unitType',
   '/dashboard/stock/in_stock': 'nav.stockIn',
+  '/dashboard/stock/trash': 'nav.stockTrash',
   '/dashboard/stock/transfter_stock': 'nav.transferStock',
   '/dashboard/post/telegram': 'nav.telegramPost',
   '/dashboard/post/facebook': 'nav.facebookPost',
   '/dashboard/post/facebook_live': 'nav.facebookLive',
   '/dashboard/sell': 'nav.posSell',
   '/dashboard/sell/history': 'nav.orderHistory',
+  '/dashboard/sell/profit': 'nav.profitReport',
+  '/dashboard/customer': 'nav.customers',
   '/dashboard/user': 'nav.userList',
   '/dashboard/settings/telegram': 'nav.telegramBot',
   '/dashboard/settings/facebook': 'nav.facebookPage',

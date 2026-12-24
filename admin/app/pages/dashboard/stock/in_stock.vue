@@ -9,7 +9,21 @@
         </p>
       </div>
 
-      <div class="flex items-center gap-2.5 self-start sm:self-auto">
+      <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+        <NuxtLink
+          to="/dashboard/stock/trash"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-sm font-semibold text-rose-700 shadow-xs transition hover:bg-rose-100"
+        >
+          <Trash2 class="h-4 w-4" />
+          <span>{{ $t('stockTrash.openTrashBtn') }}</span>
+          <span
+            v-if="trashItems.length > 0"
+            class="inline-flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[11px] font-bold text-white tabular-nums"
+          >
+            {{ trashItems.length }}
+          </span>
+        </NuxtLink>
+
         <button
           type="button"
           class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-60"
@@ -23,7 +37,7 @@
     </div>
 
     <!-- Summary KPI Cards -->
-    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
       <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('stockIn.kpiTotalProducts') }}</p>
         <p class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">{{ products.length }}</p>
@@ -38,6 +52,10 @@
         <p v-if="summaryExpiredStock > 0" class="mt-1 text-[11px] font-medium text-rose-600 tabular-nums">
           {{ $t('stockIn.kpiExpiredBlocked', { count: summaryExpiredStock }) }}
         </p>
+      </div>
+      <div class="rounded-xl border border-indigo-200 bg-indigo-50/40 p-4 shadow-xs">
+        <p class="text-xs font-medium uppercase tracking-wider text-indigo-700">{{ $t('stockIn.kpiStockCostValue') }}</p>
+        <p class="mt-2 text-2xl font-bold text-indigo-700 tabular-nums">{{ formatCurrency(summaryTotalStockValue) }}</p>
       </div>
       <div class="rounded-xl border border-slate-200 bg-white p-4 shadow-xs">
         <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ $t('stockIn.kpiOutOfStockCombos') }}</p>
@@ -315,7 +333,8 @@
                           <th class="px-3 py-2.5">{{ $t('stockIn.colOptionCombination') }}</th>
                           <th class="px-3 py-2.5">{{ $t('stockIn.colBatch') }}</th>
                           <th class="px-3 py-2.5">{{ $t('stockIn.colSku') }}</th>
-                          <th class="px-3 py-2.5">{{ $t('stockIn.colPrice') }}</th>
+                          <th class="px-3 py-2.5">{{ $t('stockIn.colCostIn') }}</th>
+                          <th class="px-3 py-2.5">{{ $t('stockIn.colPriceOut') }}</th>
                           <th class="px-3 py-2.5">{{ $t('stockIn.colStock') }}</th>
                           <th class="px-3 py-2.5">{{ $t('stockIn.colStockInDate') }}</th>
                           <th class="px-3 py-2.5">{{ $t('stockIn.colExpiredDate') }}</th>
@@ -387,8 +406,41 @@
                             <span v-else class="text-slate-400">—</span>
                           </td>
 
-                          <td class="px-3 py-2.5 font-semibold text-slate-900 tabular-nums whitespace-nowrap">
-                            {{ formatCurrency(row.maxOpt.total_price) }}
+                          <td class="px-3 py-2.5 tabular-nums whitespace-nowrap">
+                            <template v-if="row.batch && (row.batch.total_cost > 0 || row.batch.cost_per_item > 0)">
+                              <p class="font-semibold text-slate-800">
+                                {{
+                                  (findUnitTypeById(item.unittype_id)?.item ?? 1) > 1
+                                    ? `${formatCurrency(row.batch.cost_per_unit)} / ${findUnitTypeById(item.unittype_id)?.name}`
+                                    : formatCurrency4(row.batch.cost_per_item)
+                                }}
+                              </p>
+                              <p class="text-[10px] text-slate-500">
+                                {{ formatCurrency4(row.batch.cost_per_item) }} / {{ findUnitTypeById(item.unittype_id)?.item_name || $t('expiry.pieceFallback') }}
+                                · {{ $t('stockIn.totalCostShort', { cost: formatCurrency(row.batch.total_cost) }) }}
+                              </p>
+                            </template>
+                            <span v-else class="text-slate-400">—</span>
+                          </td>
+
+                          <td class="px-3 py-2.5 tabular-nums whitespace-nowrap">
+                            <div class="flex flex-col gap-0.5">
+                              <span class="font-semibold text-slate-900">
+                                <template v-if="row.maxOpt.items_per_unit > 1">
+                                  {{ formatCurrency(row.maxOpt.resolved_prices?.walk_in?.box_price ?? row.maxOpt.total_price) }}
+                                  / {{ row.maxOpt.unit_name || $t('expiry.boxFallback') }}
+                                </template>
+                                <template v-else>
+                                  {{ formatCurrency(row.maxOpt.resolved_prices?.walk_in?.item_price ?? row.maxOpt.total_price) }}
+                                </template>
+                              </span>
+                              <span
+                                v-if="row.maxOpt.items_per_unit > 1"
+                                class="text-[10px] text-slate-500"
+                              >
+                                {{ formatCurrency(row.maxOpt.resolved_prices?.walk_in?.item_price ?? 0) }} / {{ row.maxOpt.item_unit_name || $t('expiry.pieceFallback') }}
+                              </span>
+                            </div>
                           </td>
 
                           <td class="px-3 py-2.5 whitespace-nowrap">
@@ -477,11 +529,30 @@
                               </button>
                               <button
                                 type="button"
+                                class="inline-flex items-center gap-1 rounded-md border border-amber-200 bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800 transition hover:bg-amber-100"
+                                :title="$t('priceTiers.setPricesBtn')"
+                                @click="openPriceTiersModal(row.maxOpt)"
+                              >
+                                <Tag class="h-3 w-3" />
+                                <span>{{ $t('priceTiers.pricesShort') }}</span>
+                              </button>
+                              <button
+                                type="button"
                                 class="inline-flex items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2 py-1 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100"
                                 @click="openStockInModal(item, row.maxOpt.id)"
                               >
                                 <Plus class="h-3 w-3" />
                                 <span>{{ $t('common.add') }}</span>
+                              </button>
+                              <button
+                                v-if="row.qtyRemaining > 0"
+                                type="button"
+                                class="inline-flex items-center gap-1 rounded-md border border-rose-200 bg-rose-50 px-2 py-1 text-[11px] font-semibold text-rose-700 transition hover:bg-rose-100"
+                                :title="$t('stockTrash.removeStockBtn')"
+                                @click="openRemoveStockModal(item, row)"
+                              >
+                                <Trash2 class="h-3 w-3" />
+                                <span>{{ $t('stockTrash.removeShort') }}</span>
                               </button>
                             </div>
                           </td>
@@ -539,7 +610,7 @@
       class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-xs"
       @click.self="closeStockInModal"
     >
-      <div class="max-h-[90vh] w-full max-w-5xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
+      <div class="max-h-[92vh] w-full max-w-6xl overflow-y-auto rounded-2xl border border-slate-200 bg-white shadow-2xl">
         <!-- Modal Header -->
         <div class="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white px-6 py-4">
           <div class="flex items-center gap-3">
@@ -627,9 +698,9 @@
 
           <!-- Combination Stock Input List -->
           <template v-else>
-            <!-- Stock-In Unit Selector (Box / Piece) -->
-            <div class="grid grid-cols-1 gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 sm:grid-cols-2 sm:items-end">
-              <div>
+            <!-- Stock-In Unit & Cost Input Mode Selector -->
+            <div class="grid grid-cols-1 gap-3 rounded-xl border border-indigo-100 bg-indigo-50/50 p-4 lg:grid-cols-12 lg:items-end">
+              <div class="lg:col-span-4">
                 <label
                   for="stock-in-unit-select"
                   class="mb-1.5 block text-xs font-semibold text-slate-700"
@@ -652,16 +723,53 @@
                 </select>
               </div>
 
-              <div class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-indigo-200/70 bg-white px-3 py-2 text-xs">
-                <span class="text-slate-500">{{ $t('stockIn.conversionLabel') }}</span>
-                <span class="font-semibold text-indigo-700 tabular-nums">
-                  <template v-if="selectedItemsPerUnit > 1">
-                    1 {{ selectedContainerLabel }} = {{ selectedItemsPerUnit }} {{ selectedItemLabel }}
-                  </template>
-                  <template v-else>
-                    {{ $t('stockIn.oneItemEqual', { label: selectedItemLabel }) }}
-                  </template>
+              <div class="lg:col-span-4">
+                <span class="mb-1.5 block text-xs font-semibold text-slate-700">
+                  {{ $t('stockIn.costInputModeLabel') }}
                 </span>
+                <div class="grid grid-cols-3 rounded-lg border border-indigo-200 bg-white p-0.5 text-xs font-semibold">
+                  <button
+                    type="button"
+                    class="rounded-md px-2 py-1.5 transition"
+                    :class="costInputMode === 'total' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'"
+                    @click="costInputMode = 'total'"
+                  >
+                    {{ $t('stockIn.modeTotalCost') }}
+                  </button>
+                  <button
+                    type="button"
+                    :disabled="selectedItemsPerUnit <= 1"
+                    class="rounded-md px-2 py-1.5 transition disabled:opacity-40"
+                    :class="costInputMode === 'per_unit' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'"
+                    @click="costInputMode = 'per_unit'"
+                  >
+                    {{ $t('stockIn.modePerUnit', { unit: selectedContainerLabel }) }}
+                  </button>
+                  <button
+                    type="button"
+                    class="rounded-md px-2 py-1.5 transition"
+                    :class="costInputMode === 'per_item' ? 'bg-indigo-600 text-white' : 'text-slate-600 hover:bg-slate-50'"
+                    @click="costInputMode = 'per_item'"
+                  >
+                    {{ $t('stockIn.modePerItem', { item: selectedItemLabel }) }}
+                  </button>
+                </div>
+              </div>
+
+              <div class="lg:col-span-4">
+                <label
+                  for="stock-in-supplier"
+                  class="mb-1.5 block text-xs font-semibold text-slate-700"
+                >
+                  {{ $t('stockIn.supplierOptLabel') }}
+                </label>
+                <input
+                  id="stock-in-supplier"
+                  v-model.trim="modalSupplierName"
+                  type="text"
+                  :placeholder="$t('stockIn.supplierPlaceholder')"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+                >
               </div>
             </div>
 
@@ -669,8 +777,15 @@
             <div class="flex flex-col gap-3 rounded-xl border border-slate-200 bg-slate-50 px-4 py-3 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
               <div class="text-xs text-slate-600">
                 {{ $t('stockIn.quickApplyHint', { unit: selectedItemsPerUnit > 1 ? `${selectedContainerLabel} & ${selectedItemLabel}` : selectedItemLabel }) }}
+                <span class="ml-1 font-semibold text-indigo-700">
+                  ({{
+                    selectedItemsPerUnit > 1
+                      ? `1 ${selectedContainerLabel} = ${selectedItemsPerUnit} ${selectedItemLabel}`
+                      : $t('stockIn.oneItemEqual', { label: selectedItemLabel })
+                  }})
+                </span>
               </div>
-              <div class="flex flex-wrap items-end gap-2.5">
+              <div class="flex flex-wrap items-end gap-2">
                 <label v-if="selectedItemsPerUnit > 1" class="flex flex-col gap-1 text-[11px] text-slate-600">
                   <span class="font-medium capitalize">{{ selectedContainerLabel }}</span>
                   <input
@@ -680,7 +795,7 @@
                     step="1"
                     placeholder="0"
                     :aria-label="selectedContainerLabel"
-                    class="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+                    class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
                   >
                 </label>
 
@@ -693,7 +808,55 @@
                     step="1"
                     placeholder="0"
                     :aria-label="selectedItemLabel"
-                    class="w-20 rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+                    class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+                  >
+                </label>
+
+                <label class="flex flex-col gap-1 text-[11px] text-slate-600">
+                  <span class="font-medium">{{ $t('stockIn.freeQtyShort') }}</span>
+                  <input
+                    v-model.number="applyAllFreeQty"
+                    type="number"
+                    min="0"
+                    step="1"
+                    placeholder="0"
+                    class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+                  >
+                </label>
+
+                <label class="flex flex-col gap-1 text-[11px] text-slate-600">
+                  <span class="font-medium">{{ activeCostColumnHeader }}</span>
+                  <input
+                    v-model.number="applyAllCostAmount"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0"
+                    class="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+                  >
+                </label>
+
+                <label class="flex flex-col gap-1 text-[11px] text-slate-600">
+                  <span class="font-medium">{{ $t('stockIn.extraFeeShort') }}</span>
+                  <input
+                    v-model.number="applyAllExtraFee"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0"
+                    class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+                  >
+                </label>
+
+                <label class="flex flex-col gap-1 text-[11px] text-slate-600">
+                  <span class="font-medium">{{ $t('stockIn.discountShort') }}</span>
+                  <input
+                    v-model.number="applyAllDiscount"
+                    type="number"
+                    min="0"
+                    step="0.01"
+                    placeholder="0"
+                    class="w-20 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
                   >
                 </label>
 
@@ -703,7 +866,7 @@
                     v-model="applyAllStockInDate"
                     type="date"
                     :aria-label="$t('stockIn.colStockInDate')"
-                    class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+                    class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
                   >
                 </label>
 
@@ -714,7 +877,7 @@
                     type="date"
                     :min="applyAllStockInDate || undefined"
                     :aria-label="$t('stockIn.colExpiredDate')"
-                    class="rounded-lg border border-slate-300 bg-white px-2.5 py-1.5 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+                    class="rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
                   >
                 </label>
 
@@ -732,15 +895,18 @@
               <table class="w-full border-collapse text-left text-xs">
                 <thead class="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th class="px-4 py-2.5">{{ $t('stockIn.colOptionCombination') }}</th>
-                    <th class="px-4 py-2.5">{{ $t('stockIn.colCurrent') }}</th>
-                    <th class="px-4 py-2.5">
+                    <th class="px-3 py-2.5">{{ $t('stockIn.colOptionCombination') }}</th>
+                    <th class="px-3 py-2.5">{{ $t('stockIn.colCurrent') }}</th>
+                    <th class="px-3 py-2.5">
                       {{ $t('stockIn.colAddQty', { unit: selectedItemsPerUnit > 1 ? `${selectedContainerLabel} / ${selectedItemLabel}` : selectedItemLabel }) }}
                     </th>
-                    <th class="px-4 py-2.5">{{ $t('stockIn.colStockInDate') }}</th>
-                    <th class="px-4 py-2.5">{{ $t('stockIn.colExpiredDate') }}</th>
-                    <th class="px-4 py-2.5">{{ $t('stockIn.colCountItems') }}</th>
-                    <th class="px-4 py-2.5 text-right">{{ $t('stockIn.colNewStock') }}</th>
+                    <th class="px-3 py-2.5">{{ $t('stockIn.freeQtyShort') }}</th>
+                    <th class="px-3 py-2.5">{{ activeCostColumnHeader }}</th>
+                    <th class="px-3 py-2.5">{{ $t('stockIn.feeAndDiscCol') }}</th>
+                    <th class="px-3 py-2.5">{{ $t('stockIn.costSummaryCol') }}</th>
+                    <th class="px-3 py-2.5">{{ $t('stockIn.colStockInDate') }}</th>
+                    <th class="px-3 py-2.5">{{ $t('stockIn.colExpiredDate') }}</th>
+                    <th class="px-3 py-2.5 text-right">{{ $t('stockIn.colNewStock') }}</th>
                   </tr>
                 </thead>
                 <tbody class="divide-y divide-slate-100 bg-white">
@@ -753,7 +919,7 @@
                         : 'hover:bg-slate-50/60'
                     "
                   >
-                    <td class="px-4 py-3">
+                    <td class="px-3 py-3">
                       <div v-if="maxOpt.selected_options.length > 0" class="flex flex-wrap gap-1">
                         <span
                           v-for="(sel, idx) in maxOpt.selected_options"
@@ -774,11 +940,11 @@
                         SKU: {{ maxOpt.sku }}
                       </p>
                       <p class="mt-0.5 text-[11px] text-slate-500 tabular-nums">
-                        {{ formatCurrency(maxOpt.total_price) }}
+                        {{ $t('stockIn.sellOutShort', { price: formatCurrency(maxOpt.resolved_prices?.walk_in?.box_price ?? maxOpt.total_price) }) }}
                       </p>
                     </td>
 
-                    <td class="px-4 py-3 whitespace-nowrap">
+                    <td class="px-3 py-3 whitespace-nowrap">
                       <div class="flex flex-col items-start gap-0.5">
                         <span
                           class="inline-flex rounded-full px-2 py-0.5 font-semibold tabular-nums"
@@ -799,9 +965,9 @@
                       </div>
                     </td>
 
-                    <td class="px-4 py-3">
-                      <div class="flex items-center gap-2">
-                        <div v-if="selectedItemsPerUnit > 1" class="w-20">
+                    <td class="px-3 py-3">
+                      <div class="flex items-center gap-1.5">
+                        <div v-if="selectedItemsPerUnit > 1" class="w-16">
                           <label class="mb-0.5 block text-[10px] font-medium capitalize text-slate-500">
                             {{ selectedContainerLabel }}
                           </label>
@@ -815,7 +981,7 @@
                           >
                         </div>
 
-                        <div class="w-20">
+                        <div class="w-16">
                           <label class="mb-0.5 block text-[10px] font-medium capitalize text-slate-500">
                             {{ selectedItemLabel }}
                           </label>
@@ -831,7 +997,69 @@
                       </div>
                     </td>
 
-                    <td class="px-4 py-3 whitespace-nowrap">
+                    <td class="px-3 py-3">
+                      <input
+                        v-model.number="freeQtyById[maxOpt.id]"
+                        type="number"
+                        min="0"
+                        step="1"
+                        :aria-label="$t('stockIn.freeQtyShort')"
+                        class="w-16 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900 tabular-nums focus:border-emerald-600 focus:outline-none"
+                      >
+                    </td>
+
+                    <td class="px-3 py-3">
+                      <input
+                        v-model.number="costAmountById[maxOpt.id]"
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        :aria-label="activeCostColumnHeader"
+                        class="w-24 rounded-lg border border-slate-300 bg-white px-2 py-1.5 text-xs font-semibold text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+                      >
+                    </td>
+
+                    <td class="px-3 py-3">
+                      <div class="flex items-center gap-1.5">
+                        <div class="w-18">
+                          <label class="mb-0.5 block text-[10px] text-slate-500">+{{ $t('stockIn.feeMicro') }}</label>
+                          <input
+                            v-model.number="extraFeeById[maxOpt.id]"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+                          >
+                        </div>
+                        <div class="w-18">
+                          <label class="mb-0.5 block text-[10px] text-slate-500">-{{ $t('stockIn.discMicro') }}</label>
+                          <input
+                            v-model.number="discountById[maxOpt.id]"
+                            type="number"
+                            min="0"
+                            step="0.01"
+                            class="w-full rounded-lg border border-slate-300 bg-white px-2 py-1 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+                          >
+                        </div>
+                      </div>
+                    </td>
+
+                    <td class="px-3 py-3 whitespace-nowrap tabular-nums">
+                      <template v-if="rowAddItems(maxOpt.id) > 0">
+                        <p class="font-bold text-indigo-700">
+                          {{ formatCurrency(rowCostBreakdown(maxOpt.id).totalCost) }}
+                        </p>
+                        <p v-if="selectedItemsPerUnit > 1" class="text-[10px] text-slate-600">
+                          {{ formatCurrency(rowCostBreakdown(maxOpt.id).costPerUnit) }} / {{ selectedContainerLabel }}
+                        </p>
+                        <p class="text-[10px] text-slate-500">
+                          {{ formatCurrency4(rowCostBreakdown(maxOpt.id).costPerItem) }} / {{ selectedItemLabel }}
+                        </p>
+                      </template>
+                      <span v-else class="text-slate-400">—</span>
+                    </td>
+
+                    <td class="px-3 py-3 whitespace-nowrap">
                       <input
                         v-model="stockInDateById[maxOpt.id]"
                         type="date"
@@ -840,7 +1068,7 @@
                       >
                     </td>
 
-                    <td class="px-4 py-3 whitespace-nowrap">
+                    <td class="px-3 py-3 whitespace-nowrap">
                       <div class="flex flex-col gap-1">
                         <input
                           v-model="expiredDateById[maxOpt.id]"
@@ -870,20 +1098,7 @@
                       </div>
                     </td>
 
-                    <td class="px-4 py-3 whitespace-nowrap">
-                      <span
-                        class="inline-flex rounded-full px-2 py-0.5 font-semibold tabular-nums"
-                        :class="
-                          rowAddItems(maxOpt.id) > 0
-                            ? 'bg-indigo-50 text-indigo-700'
-                            : 'bg-slate-100 text-slate-400'
-                        "
-                      >
-                        {{ $t('stockIn.plusItems', { count: rowAddItems(maxOpt.id) }) }}
-                      </span>
-                    </td>
-
-                    <td class="px-4 py-3 text-right whitespace-nowrap">
+                    <td class="px-3 py-3 text-right whitespace-nowrap">
                       <div class="flex flex-col items-end gap-0.5">
                         <span
                           class="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 font-semibold tabular-nums"
@@ -895,11 +1110,8 @@
                         >
                           {{ maxOpt.stock + rowAddItems(maxOpt.id) }}
                         </span>
-                        <span
-                          v-if="selectedItemsPerUnit > 1 && selectedStockUnit"
-                          class="text-[10px] text-slate-500 tabular-nums"
-                        >
-                          {{ formatStockByUnit(maxOpt.stock + rowAddItems(maxOpt.id), selectedStockUnit) }}
+                        <span class="text-[10px] text-indigo-600 tabular-nums">
+                          +{{ rowAddItems(maxOpt.id) }} {{ selectedItemLabel }}
                         </span>
                       </div>
                     </td>
@@ -909,7 +1121,7 @@
             </div>
 
             <!-- Modal Summary -->
-            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-emerald-100 bg-emerald-50/60 px-4 py-3 text-xs">
+            <div class="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-100 bg-emerald-50/60 px-4 py-3 text-xs">
               <div class="flex flex-wrap items-center gap-3 text-slate-600">
                 <span v-if="selectedItemsPerUnit > 1">
                   {{ selectedContainerLabel }}:
@@ -919,9 +1131,17 @@
                   {{ selectedItemLabel }}:
                   <span class="font-bold text-slate-900 tabular-nums">+{{ totalAddingLooseItems }}</span>
                 </span>
+                <span v-if="totalAddingFree > 0">
+                  {{ $t('stockIn.freeQtyShort') }}:
+                  <span class="font-bold text-indigo-700 tabular-nums">+{{ totalAddingFree }}</span>
+                </span>
                 <span>
                   {{ $t('stockIn.countItemsSummary') }}
                   <span class="font-bold text-emerald-700 tabular-nums">{{ $t('stockIn.plusItems', { count: totalAddingQty }) }}</span>
+                </span>
+                <span>
+                  {{ $t('stockIn.grandTotalCostLabel') }}
+                  <span class="font-bold text-indigo-700 tabular-nums">{{ formatCurrency(totalAddingCost) }}</span>
                 </span>
               </div>
               <span class="text-slate-600">
@@ -1107,19 +1327,78 @@
             </div>
           </div>
 
-          <!-- Note -->
-          <div>
-            <label for="edit-batch-note" class="mb-1 block text-xs font-semibold text-slate-700">
-              {{ $t('stockIn.noteLabel') }} <span class="font-normal text-slate-400">({{ $t('common.optional') }})</span>
-            </label>
-            <input
-              id="edit-batch-note"
-              v-model.trim="editBatchForm.note"
-              type="text"
-              maxlength="255"
-              :placeholder="$t('stockIn.notePlaceholder')"
-              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
-            >
+          <!-- Batch Cost Fields -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label for="edit-batch-total-cost" class="mb-1 block text-xs font-semibold text-slate-700">
+                {{ $t('stockIn.modeTotalCost') }} ($)
+              </label>
+              <input
+                id="edit-batch-total-cost"
+                v-model.number="editBatchForm.total_cost"
+                type="number"
+                min="0"
+                step="0.01"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+              >
+            </div>
+            <div>
+              <label for="edit-batch-fee" class="mb-1 block text-xs font-semibold text-slate-700">
+                {{ $t('stockIn.extraFeeShort') }} ($)
+              </label>
+              <input
+                id="edit-batch-fee"
+                v-model.number="editBatchForm.extra_fee"
+                type="number"
+                min="0"
+                step="0.01"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+              >
+            </div>
+            <div>
+              <label for="edit-batch-disc" class="mb-1 block text-xs font-semibold text-slate-700">
+                {{ $t('stockIn.discountShort') }} ($)
+              </label>
+              <input
+                id="edit-batch-disc"
+                v-model.number="editBatchForm.supplier_discount"
+                type="number"
+                min="0"
+                step="0.01"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 tabular-nums focus:border-indigo-600 focus:outline-none"
+              >
+            </div>
+          </div>
+
+          <!-- Supplier & Note -->
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label for="edit-batch-supplier" class="mb-1 block text-xs font-semibold text-slate-700">
+                {{ $t('stockIn.supplierOptLabel') }}
+              </label>
+              <input
+                id="edit-batch-supplier"
+                v-model.trim="editBatchForm.supplier_name"
+                type="text"
+                maxlength="180"
+                :placeholder="$t('stockIn.supplierPlaceholder')"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none"
+              >
+            </div>
+
+            <div>
+              <label for="edit-batch-note" class="mb-1 block text-xs font-semibold text-slate-700">
+                {{ $t('stockIn.noteLabel') }} <span class="font-normal text-slate-400">({{ $t('common.optional') }})</span>
+              </label>
+              <input
+                id="edit-batch-note"
+                v-model.trim="editBatchForm.note"
+                type="text"
+                maxlength="255"
+                :placeholder="$t('stockIn.notePlaceholder')"
+                class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+              >
+            </div>
           </div>
 
           <div class="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
@@ -1142,6 +1421,151 @@
         </form>
       </div>
     </div>
+
+    <!-- Price Tiers Modal -->
+    <PriceTiersModal
+      :open="Boolean(priceTierTarget)"
+      :max-option="priceTierTarget"
+      @close="priceTierTarget = null"
+      @saved="handlePriceTiersSaved"
+    />
+
+    <!-- Remove Stock to Trash Modal -->
+    <div
+      v-if="isRemoveModalOpen && removeTargetRow && removeTargetProduct"
+      class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[1px]"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="remove-stock-title"
+    >
+      <div class="w-full max-w-md rounded-2xl border border-slate-200 bg-white shadow-xl">
+        <div class="flex items-start justify-between border-b border-slate-200 px-6 py-4">
+          <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+              <Trash2 class="h-5 w-5" />
+            </div>
+            <div>
+              <h2 id="remove-stock-title" class="text-base font-bold text-slate-900">
+                {{ $t('stockTrash.removeModalTitle') }}
+              </h2>
+              <p class="mt-0.5 text-xs text-slate-500">
+                {{ removeTargetProduct.name }} · {{ removeTargetRow.maxOpt.label }} · {{ removeTargetRow.batchLabel }}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            class="rounded-lg p-1.5 text-slate-400 transition hover:bg-slate-100 hover:text-slate-600"
+            @click="closeRemoveStockModal"
+          >
+            <X class="h-5 w-5" />
+          </button>
+        </div>
+
+        <form class="space-y-4 p-6" @submit.prevent="submitRemoveStock">
+          <div class="rounded-xl border border-amber-200 bg-amber-50/70 px-3.5 py-2.5 text-xs text-amber-800">
+            {{ $t('stockTrash.retentionNotice', { days: 30 }) }}
+          </div>
+
+          <div
+            v-if="removeStockError"
+            class="rounded-xl border border-red-200 bg-red-50 px-3.5 py-2.5 text-xs text-red-700"
+          >
+            {{ removeStockError }}
+          </div>
+
+          <div class="rounded-xl border border-slate-200 bg-slate-50 p-3.5 space-y-3">
+            <div class="flex items-center justify-between">
+              <div>
+                <p class="text-xs font-semibold text-slate-800">{{ $t('stockTrash.qtyToRemoveLabel') }}</p>
+                <p class="text-[11px] text-slate-500">
+                  {{ $t('stockTrash.availableLabel', { count: removeTargetRow.qtyRemaining }) }}
+                </p>
+              </div>
+              <button
+                type="button"
+                class="rounded-md border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 hover:bg-slate-100"
+                @click="fillMaxRemoveQty"
+              >
+                {{ $t('stockTrash.removeAllBtn') }}
+              </button>
+            </div>
+
+            <div class="flex items-center gap-2.5">
+              <div v-if="removeTargetItemsPerUnit > 1" class="flex-1">
+                <label class="mb-1 block text-[11px] font-medium capitalize text-slate-600">
+                  {{ findUnitTypeById(removeTargetProduct.unittype_id)?.name }}
+                </label>
+                <input
+                  v-model.number="removeForm.units"
+                  type="number"
+                  min="0"
+                  step="1"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/15"
+                >
+              </div>
+
+              <div class="flex-1">
+                <label class="mb-1 block text-[11px] font-medium capitalize text-slate-600">
+                  {{ findUnitTypeById(removeTargetProduct.unittype_id)?.item_name || $t('expiry.pieceFallback') }}
+                </label>
+                <input
+                  v-model.number="removeForm.items"
+                  type="number"
+                  min="0"
+                  step="1"
+                  class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm font-semibold text-slate-900 tabular-nums focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/15"
+                >
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between border-t border-slate-200 pt-2 text-xs">
+              <span class="text-slate-600">{{ $t('stockTrash.removingTotalLabel') }}</span>
+              <span
+                class="font-bold tabular-nums"
+                :class="removeExceedsAvailable || removeTotalItems <= 0 ? 'text-rose-600' : 'text-slate-900'"
+              >
+                {{ removeTotalItems }} {{ $t('expiry.itemFallback') }}
+              </span>
+            </div>
+          </div>
+
+          <div>
+            <label for="remove-stock-reason" class="mb-1 block text-xs font-semibold text-slate-700">
+              {{ $t('stockTrash.reasonLabel') }}
+              <span class="font-normal text-slate-400">({{ $t('common.optional') }})</span>
+            </label>
+            <input
+              id="remove-stock-reason"
+              v-model.trim="removeForm.reason"
+              type="text"
+              maxlength="255"
+              :placeholder="$t('stockTrash.reasonPlaceholder')"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs text-slate-900 focus:border-rose-500 focus:outline-none focus:ring-2 focus:ring-rose-500/15"
+            >
+          </div>
+
+          <div class="flex items-center justify-end gap-3 border-t border-slate-200 pt-4">
+            <button
+              type="button"
+              class="rounded-lg border border-slate-200 bg-white px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50"
+              @click="closeRemoveStockModal"
+            >
+              {{ $t('common.cancel') }}
+            </button>
+            <button
+              type="submit"
+              :disabled="isRemovingStock || removeTotalItems <= 0 || removeExceedsAvailable"
+              class="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              <Trash2 class="h-4 w-4" />
+              <span>{{ isRemovingStock ? $t('stockTrash.removing') : $t('stockTrash.confirmRemoveBtn') }}</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -1154,18 +1578,21 @@ import {
   Plus,
   RefreshCw,
   Search,
+  Tag,
+  Trash2,
   X,
 } from '@lucide/vue'
 import {
   formatDateShort,
   getExpiryBadgeInfo,
   getLocalTodayDateString,
+  type CostInputMode,
   type ExpiryStatus,
   type ProductMaxOptionDTO,
   type StockBatchDTO,
 } from '~/composables/useProductMaxOptions'
 import type { ProductDTO } from '~/composables/useProducts'
-import { formatStockByUnit, splitBaseUnits, toBaseUnits } from '~/composables/useUnitTypes'
+import { splitBaseUnits, toBaseUnits } from '~/composables/useUnitTypes'
 
 definePageMeta({
   layout: 'default',
@@ -1183,10 +1610,13 @@ const { products, isLoading: productsLoading, fetchProducts } = useProducts()
 const {
   maxOptions,
   isLoading: maxOptionsLoading,
+  trashItems,
   fetchMaxOptions,
+  fetchTrashStock,
   stockIn,
   writeOffBatch,
   updateStockBatch,
+  removeStock,
   generateMaxOptions,
 } = useProductMaxOptions()
 const { categories, fetchCategories } = useCategories()
@@ -1216,6 +1646,7 @@ async function loadAllData() {
     await Promise.all([
       fetchProducts(),
       fetchMaxOptions(),
+      fetchTrashStock(),
       fetchCategories(),
       fetchUnitTypes(),
     ])
@@ -1375,6 +1806,9 @@ function flattenedStockRows(productId: number): FlattenedStockRow[] {
 const summarySellableStock = computed(() =>
   maxOptions.value.reduce((sum, item) => sum + (Number(item.sellable_stock ?? item.stock) || 0), 0),
 )
+const summaryTotalStockValue = computed(() =>
+  maxOptions.value.reduce((sum, item) => sum + (Number(item.stock_value) || 0), 0),
+)
 const summaryExpiredStock = computed(() =>
   maxOptions.value.reduce((sum, item) => sum + (Number(item.expired_stock) || 0), 0),
 )
@@ -1466,6 +1900,15 @@ function formatCurrency(value: number): string {
   }).format(value)
 }
 
+function formatCurrency4(value: number): string {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 4,
+  }).format(value)
+}
+
 async function handleGenerateForProduct(productId: number) {
   generatingProductId.value = productId
   pageError.value = ''
@@ -1526,12 +1969,22 @@ const focusedMaxOptionId = ref<number | null>(null)
 const isSaving = ref(false)
 const modalError = ref('')
 const selectedStockUnitKey = ref<string>('piece')
+const costInputMode = ref<CostInputMode>('total')
+const modalSupplierName = ref('')
 const applyAllUnits = ref<number>(0)
 const applyAllItems = ref<number>(0)
+const applyAllFreeQty = ref<number>(0)
+const applyAllCostAmount = ref<number>(0)
+const applyAllExtraFee = ref<number>(0)
+const applyAllDiscount = ref<number>(0)
 const applyAllStockInDate = ref<string>(getLocalTodayDateString())
 const applyAllExpiredDate = ref<string>('')
 const stockUnitsById = reactive<Record<number, number>>({})
 const stockItemsById = reactive<Record<number, number>>({})
+const freeQtyById = reactive<Record<number, number>>({})
+const costAmountById = reactive<Record<number, number>>({})
+const extraFeeById = reactive<Record<number, number>>({})
+const discountById = reactive<Record<number, number>>({})
 const stockInDateById = reactive<Record<number, string>>({})
 const expiredDateById = reactive<Record<number, string>>({})
 
@@ -1567,16 +2020,64 @@ const selectedItemLabel = computed(
   () => selectedStockUnit.value?.item_name || t('expiry.pieceFallback'),
 )
 
+const activeCostColumnHeader = computed(() => {
+  if (costInputMode.value === 'per_unit') {
+    return t('stockIn.colCostPerUnit', { unit: selectedContainerLabel.value })
+  }
+  if (costInputMode.value === 'per_item') {
+    return t('stockIn.colCostPerItem', { item: selectedItemLabel.value })
+  }
+  return `${t('stockIn.modeTotalCost')} ($)`
+})
+
 function nonNegativeInt(value: unknown): number {
   const raw = Number(value)
   if (!Number.isFinite(raw) || raw <= 0) return 0
   return Math.floor(raw)
 }
 
-function rowAddItems(maxOptionId: number): number {
+function nonNegativeFloat(value: unknown): number {
+  const raw = Number(value)
+  if (!Number.isFinite(raw) || raw <= 0) return 0
+  return raw
+}
+
+function rowPaidItems(maxOptionId: number): number {
   const units = selectedItemsPerUnit.value > 1 ? nonNegativeInt(stockUnitsById[maxOptionId]) : 0
   const items = nonNegativeInt(stockItemsById[maxOptionId])
   return toBaseUnits(units, items, selectedItemsPerUnit.value)
+}
+
+function rowAddItems(maxOptionId: number): number {
+  return rowPaidItems(maxOptionId) + nonNegativeInt(freeQtyById[maxOptionId])
+}
+
+function rowCostBreakdown(maxOptionId: number): {
+  grossCost: number
+  totalCost: number
+  costPerItem: number
+  costPerUnit: number
+} {
+  const paidQty = rowPaidItems(maxOptionId)
+  const totalQty = rowAddItems(maxOptionId)
+  const inputVal = nonNegativeFloat(costAmountById[maxOptionId])
+  const fee = nonNegativeFloat(extraFeeById[maxOptionId])
+  const disc = nonNegativeFloat(discountById[maxOptionId])
+
+  let grossCost = 0
+  if (costInputMode.value === 'per_unit') {
+    const unitsEq = selectedItemsPerUnit.value > 0 ? paidQty / selectedItemsPerUnit.value : paidQty
+    grossCost = inputVal * unitsEq
+  } else if (costInputMode.value === 'per_item') {
+    grossCost = inputVal * paidQty
+  } else {
+    grossCost = inputVal
+  }
+
+  const totalCost = Math.max(0, grossCost + fee - disc)
+  const costPerItem = totalQty > 0 ? totalCost / totalQty : 0
+  const costPerUnit = costPerItem * selectedItemsPerUnit.value
+  return { grossCost, totalCost, costPerItem, costPerUnit }
 }
 
 const totalAddingContainers = computed(() =>
@@ -1587,22 +2088,35 @@ const totalAddingLooseItems = computed(() =>
   activeMaxOptions.value.reduce((sum, opt) => sum + nonNegativeInt(stockItemsById[opt.id]), 0),
 )
 
+const totalAddingFree = computed(() =>
+  activeMaxOptions.value.reduce((sum, opt) => sum + nonNegativeInt(freeQtyById[opt.id]), 0),
+)
+
 const totalAddingQty = computed(() =>
   activeMaxOptions.value.reduce((sum, opt) => sum + rowAddItems(opt.id), 0),
 )
 
+const totalAddingCost = computed(() =>
+  activeMaxOptions.value.reduce(
+    (sum, opt) => sum + (rowAddItems(opt.id) > 0 ? rowCostBreakdown(opt.id).totalCost : 0),
+    0,
+  ),
+)
+
 function clearStockInputs() {
-  for (const key of Object.keys(stockUnitsById)) {
-    delete stockUnitsById[Number(key)]
-  }
-  for (const key of Object.keys(stockItemsById)) {
-    delete stockItemsById[Number(key)]
-  }
-  for (const key of Object.keys(stockInDateById)) {
-    delete stockInDateById[Number(key)]
-  }
-  for (const key of Object.keys(expiredDateById)) {
-    delete expiredDateById[Number(key)]
+  for (const map of [
+    stockUnitsById,
+    stockItemsById,
+    freeQtyById,
+    costAmountById,
+    extraFeeById,
+    discountById,
+    stockInDateById,
+    expiredDateById,
+  ]) {
+    for (const key of Object.keys(map)) {
+      delete (map as Record<number, unknown>)[Number(key)]
+    }
   }
 }
 
@@ -1653,8 +2167,14 @@ async function openStockInModal(product: ProductDTO, focusMaxOptionId?: number) 
   const today = getLocalTodayDateString()
   const matchedUnit = findUnitTypeById(product.unittype_id)
   selectedStockUnitKey.value = matchedUnit ? String(matchedUnit.id) : 'piece'
+  costInputMode.value = matchedUnit && matchedUnit.item > 1 ? 'per_unit' : 'total'
+  modalSupplierName.value = ''
   applyAllUnits.value = 0
   applyAllItems.value = 0
+  applyAllFreeQty.value = 0
+  applyAllCostAmount.value = 0
+  applyAllExtraFee.value = 0
+  applyAllDiscount.value = 0
   applyAllStockInDate.value = today
   applyAllExpiredDate.value = ''
   clearStockInputs()
@@ -1668,6 +2188,10 @@ async function openStockInModal(product: ProductDTO, focusMaxOptionId?: number) 
   for (const opt of productMaxOptions(product.id)) {
     stockUnitsById[opt.id] = 0
     stockItemsById[opt.id] = 0
+    freeQtyById[opt.id] = 0
+    costAmountById[opt.id] = 0
+    extraFeeById[opt.id] = 0
+    discountById[opt.id] = 0
     stockInDateById[opt.id] = today
     expiredDateById[opt.id] = ''
   }
@@ -1682,11 +2206,19 @@ function closeStockInModal() {
 function applyQtyToAll() {
   const units = selectedItemsPerUnit.value > 1 ? nonNegativeInt(applyAllUnits.value) : 0
   const items = nonNegativeInt(applyAllItems.value)
+  const freeQty = nonNegativeInt(applyAllFreeQty.value)
+  const costVal = nonNegativeFloat(applyAllCostAmount.value)
+  const feeVal = nonNegativeFloat(applyAllExtraFee.value)
+  const discVal = nonNegativeFloat(applyAllDiscount.value)
   const inDate = applyAllStockInDate.value || getLocalTodayDateString()
   const expDate = applyAllExpiredDate.value || ''
   for (const opt of activeMaxOptions.value) {
     stockUnitsById[opt.id] = units
     stockItemsById[opt.id] = items
+    freeQtyById[opt.id] = freeQty
+    costAmountById[opt.id] = costVal
+    extraFeeById[opt.id] = feeVal
+    discountById[opt.id] = discVal
     stockInDateById[opt.id] = inDate
     expiredDateById[opt.id] = expDate
   }
@@ -1698,7 +2230,13 @@ async function submitStockIn() {
   const updates = activeMaxOptions.value
     .map((opt) => ({
       opt,
+      unitQty: selectedItemsPerUnit.value > 1 ? nonNegativeInt(stockUnitsById[opt.id]) : 0,
+      itemQty: nonNegativeInt(stockItemsById[opt.id]),
+      freeQty: nonNegativeInt(freeQtyById[opt.id]),
       addQty: rowAddItems(opt.id),
+      costAmount: nonNegativeFloat(costAmountById[opt.id]),
+      extraFee: nonNegativeFloat(extraFeeById[opt.id]),
+      discount: nonNegativeFloat(discountById[opt.id]),
       stockInDate: stockInDateById[opt.id] || today,
       expiredDate: expiredDateById[opt.id] || null,
     }))
@@ -1725,7 +2263,15 @@ async function submitStockIn() {
     await stockIn({
       items: updates.map((entry) => ({
         product_max_option_id: entry.opt.id,
-        qty: entry.addQty,
+        unit_qty: entry.unitQty,
+        item_qty: entry.itemQty,
+        items_per_unit: selectedItemsPerUnit.value,
+        free_qty: entry.freeQty,
+        cost_input_mode: costInputMode.value,
+        cost_amount: entry.costAmount,
+        extra_fee: entry.extraFee,
+        supplier_discount: entry.discount,
+        supplier_name: modalSupplierName.value || null,
         stock_in_date: entry.stockInDate,
         expired_date: entry.expiredDate,
       })),
@@ -1756,6 +2302,10 @@ const editBatchError = ref('')
 const editBatchForm = reactive({
   units: 0,
   items: 0,
+  total_cost: 0,
+  extra_fee: 0,
+  supplier_discount: 0,
+  supplier_name: '',
   stock_in_date: '',
   expired_date: '',
   note: '',
@@ -1809,10 +2359,28 @@ function openEditBatchModal(
     editBatchForm.items = batch.qty_remaining
   }
 
+  editBatchForm.total_cost = Number(batch.total_cost) || 0
+  editBatchForm.extra_fee = Number(batch.extra_fee) || 0
+  editBatchForm.supplier_discount = Number(batch.supplier_discount) || 0
+  editBatchForm.supplier_name = batch.supplier_name ?? ''
   editBatchForm.stock_in_date = batch.stock_in_date
   editBatchForm.expired_date = batch.expired_date ?? ''
   editBatchForm.note = batch.note ?? ''
   isEditBatchModalOpen.value = true
+}
+
+const priceTierTarget = ref<ProductMaxOptionDTO | null>(null)
+function openPriceTiersModal(opt: ProductMaxOptionDTO) {
+  priceTierTarget.value = opt
+}
+
+async function handlePriceTiersSaved(updated: ProductMaxOptionDTO) {
+  priceTierTarget.value = null
+  await fetchProducts()
+  pageSuccess.value = t('priceTiers.savedMsg', {
+    name: updated.product_name,
+    label: updated.label || t('products.defaultLabel'),
+  })
 }
 
 function closeEditBatchModal() {
@@ -1838,6 +2406,10 @@ async function submitEditBatch() {
   try {
     await updateStockBatch(editingBatch.value.id, {
       qty_remaining: editBatchTotalItems.value,
+      total_cost: nonNegativeFloat(editBatchForm.total_cost),
+      extra_fee: nonNegativeFloat(editBatchForm.extra_fee),
+      supplier_discount: nonNegativeFloat(editBatchForm.supplier_discount),
+      supplier_name: editBatchForm.supplier_name.trim() ? editBatchForm.supplier_name.trim() : null,
       stock_in_date: editBatchForm.stock_in_date,
       expired_date: editBatchForm.expired_date || null,
       note: editBatchForm.note.trim() ? editBatchForm.note.trim() : null,
@@ -1850,6 +2422,103 @@ async function submitEditBatch() {
     editBatchError.value = extractApiError(err, t('stockIn.batchUpdateFailed'))
   } finally {
     isSavingBatch.value = false
+  }
+}
+
+// Remove Stock to Trash modal state & handlers
+const isRemoveModalOpen = ref(false)
+const isRemovingStock = ref(false)
+const removeStockError = ref('')
+const removeTargetProduct = ref<ProductDTO | null>(null)
+const removeTargetRow = ref<FlattenedStockRow | null>(null)
+const removeForm = reactive({
+  units: 0,
+  items: 0,
+  reason: '',
+})
+
+const removeTargetItemsPerUnit = computed(() => {
+  if (!removeTargetProduct.value) return 1
+  const perUnit = Number(findUnitTypeById(removeTargetProduct.value.unittype_id)?.item ?? 1)
+  return perUnit > 1 ? Math.floor(perUnit) : 1
+})
+
+const removeTotalItems = computed(() => {
+  const perUnit = removeTargetItemsPerUnit.value
+  const units = Math.max(0, Math.floor(Number(removeForm.units) || 0))
+  const items = Math.max(0, Math.floor(Number(removeForm.items) || 0))
+  return toBaseUnits(units, items, perUnit)
+})
+
+const removeExceedsAvailable = computed(() => {
+  if (!removeTargetRow.value) return false
+  return removeTotalItems.value > removeTargetRow.value.qtyRemaining
+})
+
+function fillMaxRemoveQty() {
+  if (!removeTargetRow.value) return
+  const perUnit = removeTargetItemsPerUnit.value
+  if (perUnit > 1) {
+    const split = splitBaseUnits(removeTargetRow.value.qtyRemaining, perUnit)
+    removeForm.units = split.units
+    removeForm.items = split.items
+  } else {
+    removeForm.units = 0
+    removeForm.items = removeTargetRow.value.qtyRemaining
+  }
+}
+
+function openRemoveStockModal(product: ProductDTO, row: FlattenedStockRow) {
+  removeTargetProduct.value = product
+  removeTargetRow.value = row
+  removeStockError.value = ''
+  removeForm.reason = ''
+  fillMaxRemoveQty()
+  isRemoveModalOpen.value = true
+}
+
+function closeRemoveStockModal() {
+  isRemoveModalOpen.value = false
+  removeTargetProduct.value = null
+  removeTargetRow.value = null
+}
+
+async function submitRemoveStock() {
+  if (!removeTargetRow.value || !removeTargetProduct.value) return
+  if (removeTotalItems.value <= 0) {
+    removeStockError.value = t('stockTrash.errEnterQty')
+    return
+  }
+  if (removeExceedsAvailable.value) {
+    removeStockError.value = t('stockTrash.errExceedsAvailable', {
+      max: removeTargetRow.value.qtyRemaining,
+    })
+    return
+  }
+
+  removeStockError.value = ''
+  isRemovingStock.value = true
+  try {
+    const perUnit = removeTargetItemsPerUnit.value
+    const result = await removeStock({
+      product_max_option_id: removeTargetRow.value.maxOpt.id,
+      stock_batch_id: removeTargetRow.value.batch ? removeTargetRow.value.batch.id : null,
+      unit_qty: perUnit > 1 ? Math.max(0, Math.floor(Number(removeForm.units) || 0)) : 0,
+      item_qty: Math.max(0, Math.floor(Number(removeForm.items) || 0)),
+      items_per_unit: perUnit,
+      reason: removeForm.reason.trim() ? removeForm.reason.trim() : null,
+    })
+    await fetchProducts()
+    const name = removeTargetProduct.value.name
+    closeRemoveStockModal()
+    pageSuccess.value = t('stockTrash.removeSuccess', {
+      count: result.trash_item.qty_removed,
+      name,
+    })
+  } catch (err: unknown) {
+    removeStockError.value = extractApiError(err, t('stockTrash.removeFailed'))
+  } finally {
+    isRemovingStock.value = false
   }
 }
 </script>
