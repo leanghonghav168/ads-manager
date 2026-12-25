@@ -1,4 +1,4 @@
-import { BadRequestException, NotFoundException } from '@nestjs/common';
+import { BadRequestException, ForbiddenException, NotFoundException } from '@nestjs/common';
 import type { DataSource, Repository } from 'typeorm';
 import { Customer } from '../customer/customer.entity.js';
 import { ProductMaxOption } from '../product/product-max-option.entity.js';
@@ -506,5 +506,93 @@ describe('OrderService', () => {
     expect(report.summary.gross_profit).toBe(29.87);
     expect(report.summary.below_cost_orders_count).toBe(1);
     expect(report.low_margin_alerts.length).toBeGreaterThanOrEqual(2); // normal ($9.80) and special ($9.50) < $10 cost
+    expect(report.by_customer.length).toBe(2);
+    expect(report.by_customer[0]).toMatchObject({
+      customer_name: 'Walk-in Customer',
+      revenue: 130,
+      cost: 100,
+      profit: 30,
+    });
+  });
+
+  it('enforces role authorization on manual price overrides and negative stock sales', async () => {
+    const { service, maxOptionStore } = createDeps();
+    maxOptionStore[0]!.stock = 2;
+
+    // Client role cannot override selling price
+    await expect(
+      service.create(
+        {
+          customer_name: 'Walk-in Customer',
+          payment_method: 'Cash',
+          discount: 0,
+          allow_below_cost: true,
+          allow_negative_stock: false,
+          note: null,
+          items: [
+            {
+              product_max_option_id: 10,
+              unit_qty: 0,
+              item_qty: 0,
+              qty: 1,
+              manual_unit_price: 15,
+              override_reason: 'Unauthorized attempt',
+            },
+          ],
+        },
+        9,
+        'client',
+      ),
+    ).rejects.toThrow(ForbiddenException);
+
+    // Client role cannot authorize negative stock
+    await expect(
+      service.create(
+        {
+          customer_name: 'Walk-in Customer',
+          payment_method: 'Cash',
+          discount: 0,
+          allow_below_cost: true,
+          allow_negative_stock: true,
+          note: null,
+          items: [{ product_max_option_id: 10, unit_qty: 0, item_qty: 0, qty: 5 }],
+        },
+        9,
+        'client',
+      ),
+    ).rejects.toThrow(ForbiddenException);
+
+    // Admin role can override price AND authorize negative stock
+    const authorized = await service.create(
+      {
+        customer_name: 'Walk-in Customer',
+        payment_method: 'Cash',
+        discount: 0,
+        allow_below_cost: true,
+        allow_negative_stock: true,
+        note: null,
+        items: [
+          {
+            product_max_option_id: 10,
+            unit_qty: 0,
+            item_qty: 0,
+            qty: 5,
+            manual_unit_price: 18,
+            override_reason: 'VIP deal',
+          },
+        ],
+      },
+      1,
+      'admin',
+    );
+    expect(authorized.total).toBe(90);
+    expect(authorized.items[0]).toMatchObject({
+      price_source: 'manual_override',
+      list_unit_price: 20,
+      unit_price: 18,
+      override_reason: 'VIP deal',
+      is_negative_stock_authorized: true,
+    });
+    expect(maxOptionStore[0]!.stock).toBe(-3);
   });
 });

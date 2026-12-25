@@ -33,5 +33,32 @@ export const updateUnitTypeSchema = z.object({
   active: z.boolean().optional(),
 });
 
+export const productUnitEntrySchema = z.object({
+  unit_id: z.coerce.number().int().positive('Unit is required.'),
+  conversion_to_base: z.coerce
+    .number()
+    .int()
+    .min(1, 'Conversion factor must be at least 1.'),
+  is_base_unit: z.boolean().default(false),
+  is_default_purchase: z.boolean().default(false),
+  is_default_sell: z.boolean().default(false),
+  barcode: z
+    .string()
+    .trim()
+    .max(120)
+    .transform((v) => (v === '' ? null : v))
+    .nullable()
+    .optional(),
+  is_active: z.boolean().default(true),
+});
+
+export const upsertProductUnitsSchema = z.object({
+  units: z
+    .array(productUnitEntrySchema)
+    .min(1, 'At least one unit conversion is required.'),
+});
+
 export type CreateUnitTypeDto = z.infer<typeof createUnitTypeSchema>;
 export type UpdateUnitTypeDto = z.infer<typeof updateUnitTypeSchema>;
+export type ProductUnitEntryDto = z.infer<typeof productUnitEntrySchema>;
+export type UpsertProductUnitsDto = z.infer<typeof upsertProductUnitsSchema>;

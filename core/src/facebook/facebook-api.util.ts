@@ -78,6 +78,15 @@ export async function callFacebookGraphApi<T>(
       );
     }
     if (
+      rawMsg.includes('pages_messaging') ||
+      rawMsg.includes('outside the allowed window') ||
+      payload.error?.error_subcode === 2018278
+    ) {
+      throw new BadRequestException(
+        `${rawMsg} — Fix: Facebook Page Messenger requires pages_messaging + pages_manage_metadata permissions on your Page Access Token, and Meta limits standard replies outside the 24-hour customer message window.`,
+      );
+    }
+    if (
       rawMsg.includes('pages_manage_engagement') ||
       rawMsg.includes('pages_read_user_content') ||
       (payload.error?.code === 200 && rawMsg.toLowerCase().includes('permissions error'))

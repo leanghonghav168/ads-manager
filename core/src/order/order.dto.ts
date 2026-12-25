@@ -6,9 +6,20 @@ export const PAYMENT_METHODS = ['Cash', 'Card', 'QR / Bank'] as const;
 const orderItemInputSchema = z
   .object({
     product_max_option_id: z.coerce.number().int().positive('Option combination is required.'),
+    unit_id: z.union([z.coerce.number().int().positive(), z.null()]).optional(),
     qty: z.coerce.number().int().min(0, 'Quantity cannot be negative.').optional(),
     unit_qty: z.coerce.number().int().min(0, 'Unit quantity cannot be negative.').default(0),
     item_qty: z.coerce.number().int().min(0, 'Item quantity cannot be negative.').default(0),
+    manual_unit_price: z
+      .union([z.coerce.number().min(0, 'Price cannot be negative.'), z.null()])
+      .optional(),
+    override_reason: z
+      .string()
+      .trim()
+      .max(255)
+      .transform((value) => (value === '' ? null : value))
+      .nullable()
+      .optional(),
   })
   .refine(
     (data) =>
@@ -27,9 +38,11 @@ export const createOrderSchema = z.object({
     .optional()
     .transform((value) => (!value ? 'Walk-in Customer' : value)),
   customer_tier: z.enum(CUSTOMER_TIERS).optional(),
+  price_list_id: z.union([z.coerce.number().int().positive(), z.null()]).optional(),
   payment_method: z.enum(PAYMENT_METHODS).default('Cash'),
   discount: z.coerce.number().min(0, 'Discount cannot be negative.').default(0),
   allow_below_cost: z.boolean().default(true),
+  allow_negative_stock: z.boolean().default(false),
   note: z
     .string()
     .trim()

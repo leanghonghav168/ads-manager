@@ -15,6 +15,8 @@ export const createCustomerSchema = z.object({
     .nullable()
     .optional(),
   tier: z.enum(CUSTOMER_TIERS).default('normal'),
+  price_list_id: z.union([z.coerce.number().int().positive(), z.null()]).optional(),
+  allow_negative_stock: z.boolean().default(false),
   note: z
     .string()
     .trim()

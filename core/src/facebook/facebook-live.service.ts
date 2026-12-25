@@ -5,12 +5,17 @@ import {
   Logger,
   type OnModuleDestroy,
   type OnModuleInit,
+  Optional,
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { createHmac, timingSafeEqual } from 'node:crypto';
 import type { Repository } from 'typeorm';
 import { decryptSecret } from '../common/utils/secret-crypto.util.js';
 import { callFacebookGraphApi } from './facebook-api.util.js';
+import {
+  FacebookChatService,
+  type FacebookWebhookMessagingEvent,
+} from './facebook-chat.service.js';
 import type { HideFacebookCommentDto, LiveFacebookCommentDto } from './facebook.dto.js';
 import { FacebookLiveGateway } from './facebook-live.gateway.js';
 import { FacebookPost } from './facebook-post.entity.js';
@@ -97,6 +102,7 @@ export interface FacebookWebhookPayload {
       field?: string;
       value?: WebhookFeedChangeValue;
     }>;
+    messaging?: FacebookWebhookMessagingEvent[];
   }>;
 }
 
@@ -131,6 +137,8 @@ export class FacebookLiveService implements OnModuleInit, OnModuleDestroy {
     private readonly facebookService: FacebookService,
     private readonly facebookPostService: FacebookPostService,
     private readonly gateway: FacebookLiveGateway,
+    @Optional()
+    private readonly chatService?: FacebookChatService,
   ) {}
 
   onModuleInit(): void {
@@ -201,6 +209,15 @@ export class FacebookLiveService implements OnModuleInit, OnModuleDestroy {
         } else if (val.item === 'reaction' || val.item === 'like') {
           processed += 1;
           await this.processIncomingWebhookReaction(val.post_id);
+        }
+      }
+
+      if (this.chatService && Array.isArray(entry.messaging)) {
+        for (const msgEvent of entry.messaging) {
+          if (msgEvent.message) {
+            processed += 1;
+            await this.chatService.handleWebhookMessagingEvent(pageId, msgEvent);
+          }
         }
       }
     }

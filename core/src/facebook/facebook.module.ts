@@ -2,6 +2,8 @@ import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { OrderItem } from '../order/order-item.entity.js';
 import { Product } from '../product/product.entity.js';
+import { FacebookChatController } from './facebook-chat.controller.js';
+import { FacebookChatService } from './facebook-chat.service.js';
 import { FacebookLiveController } from './facebook-live.controller.js';
 import { FacebookLiveGateway } from './facebook-live.gateway.js';
 import { FacebookLiveService } from './facebook-live.service.js';
@@ -18,10 +20,17 @@ import { FacebookService } from './facebook.service.js';
   controllers: [
     FacebookController,
     FacebookLiveController,
+    FacebookChatController,
     FacebookPostController,
     FacebookWebhookController,
   ],
-  providers: [FacebookService, FacebookPostService, FacebookLiveGateway, FacebookLiveService],
-  exports: [FacebookService, FacebookPostService, FacebookLiveService],
+  providers: [
+    FacebookService,
+    FacebookPostService,
+    FacebookLiveGateway,
+    FacebookLiveService,
+    FacebookChatService,
+  ],
+  exports: [FacebookService, FacebookPostService, FacebookLiveService, FacebookChatService],
 })
 export class FacebookModule {}

@@ -5,6 +5,9 @@ export interface CustomerDTO {
   name: string
   phone: string | null
   tier: CustomerTier
+  price_list_id: number | null
+  price_list_name: string | null
+  allow_negative_stock: boolean
   note: string | null
   is_active: boolean
   orders_count: number
@@ -17,6 +20,8 @@ export interface CustomerPayload {
   name: string
   phone?: string | null
   tier: CustomerTier
+  price_list_id?: number | null
+  allow_negative_stock?: boolean
   note?: string | null
   is_active?: boolean
 }

@@ -51,13 +51,20 @@ export class OrderController {
     @Body({ schema: createOrderSchema }) body: CreateOrderDto,
     @Req() request: AuthenticatedRequest,
   ): Promise<{ order: OrderResponse }> {
-    const order = await this.orderService.create(body, request.user?.sub ?? null);
+    const order = await this.orderService.create(
+      body,
+      request.user?.sub ?? null,
+      request.user?.role ?? 'admin',
+    );
     return { order };
   }
 
   @Patch(':id/cancel')
-  async cancel(@Param('id', ParseIntPipe) id: number): Promise<{ order: OrderResponse }> {
-    const order = await this.orderService.cancel(id);
+  async cancel(
+    @Param('id', ParseIntPipe) id: number,
+    @Req() request: AuthenticatedRequest,
+  ): Promise<{ order: OrderResponse }> {
+    const order = await this.orderService.cancel(id, request.user?.sub ?? null);
     return { order };
   }
 }

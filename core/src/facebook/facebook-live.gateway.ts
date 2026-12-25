@@ -19,6 +19,11 @@ export interface LiveWatcherHandlers {
   onUnwatchLive: (settingId: number | undefined, liveVideoId: string) => void;
 }
 
+export interface ChatWatcherHandlers {
+  onWatchChat: (settingId: number | undefined, conversationId?: string) => void;
+  onUnwatchChat: (settingId: number | undefined, conversationId?: string) => void;
+}
+
 @Injectable()
 @WebSocketGateway({
   namespace: '/facebook',
@@ -34,12 +39,17 @@ export class FacebookLiveGateway implements OnGatewayConnection, OnGatewayDiscon
   server?: Server;
 
   private handlers?: LiveWatcherHandlers;
+  private chatHandlers?: ChatWatcherHandlers;
   private readonly clientRooms = new Map<string, Set<string>>();
 
   constructor(private readonly jwtService: JwtService) {}
 
   registerHandlers(handlers: LiveWatcherHandlers): void {
     this.handlers = handlers;
+  }
+
+  registerChatHandlers(handlers: ChatWatcherHandlers): void {
+    this.chatHandlers = handlers;
   }
 
   async handleConnection(client: Socket): Promise<void> {
@@ -125,6 +135,46 @@ export class FacebookLiveGateway implements OnGatewayConnection, OnGatewayDiscon
     return { ok: true, room };
   }
 
+  @SubscribeMessage('watch_chat')
+  async handleWatchChat(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() payload: { settingId?: number; conversationId?: string },
+  ): Promise<{ ok: boolean; room: string }> {
+    const settingId =
+      payload?.settingId && Number.isInteger(Number(payload.settingId))
+        ? Number(payload.settingId)
+        : undefined;
+    const conversationId = payload?.conversationId ? String(payload.conversationId).trim() : '';
+
+    const room = conversationId
+      ? `chat:${settingId ?? 'default'}:${conversationId}`
+      : `chat:${settingId ?? 'default'}`;
+    await client.join(room);
+    this.trackRoom(client.id, room);
+    this.chatHandlers?.onWatchChat(settingId, conversationId || undefined);
+    return { ok: true, room };
+  }
+
+  @SubscribeMessage('unwatch_chat')
+  async handleUnwatchChat(
+    @ConnectedSocket() client: Socket,
+    @MessageBody() payload: { settingId?: number; conversationId?: string },
+  ): Promise<{ ok: boolean }> {
+    const settingId =
+      payload?.settingId && Number.isInteger(Number(payload.settingId))
+        ? Number(payload.settingId)
+        : undefined;
+    const conversationId = payload?.conversationId ? String(payload.conversationId).trim() : '';
+
+    const room = conversationId
+      ? `chat:${settingId ?? 'default'}:${conversationId}`
+      : `chat:${settingId ?? 'default'}`;
+    await client.leave(room);
+    this.untrackRoom(client.id, room);
+    this.notifyRoomReleased(room);
+    return { ok: true };
+  }
+
   @SubscribeMessage('unwatch_live')
   async handleUnwatchLive(
     @ConnectedSocket() client: Socket,
@@ -190,6 +240,26 @@ export class FacebookLiveGateway implements OnGatewayConnection, OnGatewayDiscon
     this.server?.to(`live:default:${liveVideoId}`).emit('fb:live:status', payload);
   }
 
+  emitChatMessage(
+    settingId: number | undefined,
+    conversationId: string | undefined,
+    payload: unknown,
+  ): void {
+    const baseRoom = `chat:${settingId ?? 'default'}`;
+    this.server?.to(baseRoom).emit('fb:chat:message', payload);
+    this.server?.to('chat:default').emit('fb:chat:message', payload);
+    if (conversationId) {
+      this.server?.to(`chat:${settingId ?? 'default'}:${conversationId}`).emit('fb:chat:message', payload);
+      this.server?.to(`chat:default:${conversationId}`).emit('fb:chat:message', payload);
+    }
+  }
+
+  emitChatConversations(settingId: number | undefined, payload: unknown): void {
+    const baseRoom = `chat:${settingId ?? 'default'}`;
+    this.server?.to(baseRoom).emit('fb:chat:conversations', payload);
+    this.server?.to('chat:default').emit('fb:chat:conversations', payload);
+  }
+
   getRoomSubscriberCount(room: string): number {
     let count = 0;
     for (const rooms of this.clientRooms.values()) {
@@ -232,6 +302,21 @@ export class FacebookLiveGateway implements OnGatewayConnection, OnGatewayDiscon
         const liveVideoId = rest.slice(colonIdx + 1);
         const settingId = rawSetting === 'default' ? undefined : Number(rawSetting);
         this.handlers?.onUnwatchLive(settingId, liveVideoId);
+      }
+      return;
+    }
+
+    if (room.startsWith('chat:')) {
+      const rest = room.slice('chat:'.length);
+      const colonIdx = rest.indexOf(':');
+      if (colonIdx === -1) {
+        const settingId = rest === 'default' ? undefined : Number(rest);
+        this.chatHandlers?.onUnwatchChat(settingId, undefined);
+      } else {
+        const rawSetting = rest.slice(0, colonIdx);
+        const conversationId = rest.slice(colonIdx + 1);
+        const settingId = rawSetting === 'default' ? undefined : Number(rawSetting);
+        this.chatHandlers?.onUnwatchChat(settingId, conversationId || undefined);
       }
     }
   }

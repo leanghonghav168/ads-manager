@@ -32,6 +32,8 @@ import {
 import {
   type ProductMaxOptionResponse,
   ProductMaxOptionService,
+  type PurchaseItemResponse,
+  type StockMovementResponse,
   type TrashStockResponse,
 } from './product-max-option.service.js';
 import { TRASH_STOCK_RETENTION_DAYS } from './trash-stock.entity.js';
@@ -78,14 +80,15 @@ export class ProductMaxOptionController {
     max_option: ProductMaxOptionResponse;
   }> {
     const removedBy = req.user?.username ?? null;
-    return this.maxOptionService.removeStock(body, removedBy);
+    return this.maxOptionService.removeStock(body, removedBy, req.user?.sub ?? null);
   }
 
   @Post('trash/:trashId/restore')
   async restoreTrashItem(
     @Param('trashId', ParseIntPipe) trashId: number,
+    @Req() req: AuthenticatedRequest,
   ): Promise<{ restored_qty: number; max_option: ProductMaxOptionResponse }> {
-    return this.maxOptionService.restoreTrashItem(trashId);
+    return this.maxOptionService.restoreTrashItem(trashId, req.user?.sub ?? null);
   }
 
   @Delete('trash/:trashId')
@@ -133,18 +136,54 @@ export class ProductMaxOptionController {
   @Post('stock-in')
   async stockIn(
     @Body({ schema: stockInSchema }) body: StockInDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<{
     updated_count: number;
     max_options: ProductMaxOptionResponse[];
   }> {
-    return this.maxOptionService.stockIn(body);
+    return this.maxOptionService.stockIn(body, req.user?.sub ?? null);
+  }
+
+  @Get('movements')
+  async findStockMovements(
+    @Query('product_max_option_id') optionIdParam?: string,
+    @Query('limit') limitParam?: string,
+  ): Promise<{ movements: StockMovementResponse[] }> {
+    const optionId =
+      optionIdParam && optionIdParam !== ''
+        ? Number.parseInt(optionIdParam, 10)
+        : undefined;
+    const limit = limitParam ? Number.parseInt(limitParam, 10) : 200;
+    const movements = await this.maxOptionService.findStockMovements(
+      optionId && Number.isInteger(optionId) && optionId > 0 ? optionId : undefined,
+      Number.isFinite(limit) ? limit : 200,
+    );
+    return { movements };
+  }
+
+  @Get('purchases')
+  async findPurchaseHistory(
+    @Query('product_max_option_id') optionIdParam?: string,
+    @Query('limit') limitParam?: string,
+  ): Promise<{ purchases: PurchaseItemResponse[] }> {
+    const optionId =
+      optionIdParam && optionIdParam !== ''
+        ? Number.parseInt(optionIdParam, 10)
+        : undefined;
+    const limit = limitParam ? Number.parseInt(limitParam, 10) : 200;
+    const purchases = await this.maxOptionService.findPurchaseHistory(
+      optionId && Number.isInteger(optionId) && optionId > 0 ? optionId : undefined,
+      Number.isFinite(limit) ? limit : 200,
+    );
+    return { purchases };
   }
 
   @Post('batches/:batchId/write-off')
   async writeOffBatch(
     @Param('batchId', ParseIntPipe) batchId: number,
+    @Req() req: AuthenticatedRequest,
   ): Promise<{ max_option: ProductMaxOptionResponse }> {
-    const max_option = await this.maxOptionService.writeOffBatch(batchId);
+    const max_option = await this.maxOptionService.writeOffBatch(batchId, req.user?.sub ?? null);
     return { max_option };
   }
 
@@ -152,8 +191,13 @@ export class ProductMaxOptionController {
   async updateBatch(
     @Param('batchId', ParseIntPipe) batchId: number,
     @Body({ schema: updateStockBatchSchema }) body: UpdateStockBatchDto,
+    @Req() req: AuthenticatedRequest,
   ): Promise<{ max_option: ProductMaxOptionResponse }> {
-    const max_option = await this.maxOptionService.updateBatch(batchId, body);
+    const max_option = await this.maxOptionService.updateBatch(
+      batchId,
+      body,
+      req.user?.sub ?? null,
+    );
     return { max_option };
   }
 

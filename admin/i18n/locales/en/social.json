@@ -456,5 +456,26 @@
     "msgCommentPosted": "Comment posted to Live broadcast.",
     "errPostComment": "Failed to post live comment.",
     "errSocketConnection": "WebSocket connection failed."
+  },
+  "fbChat": {
+    "pageTitle": "Facebook Chat — Ads Management",
+    "heading": "Facebook Page Chat",
+    "subheading": "Manage and reply to Messenger customer conversations in real time via WebSocket.",
+    "searchPlaceholder": "Search customer name or message...",
+    "filterUnread": "Unread only",
+    "loadingConversations": "Loading conversations...",
+    "emptyConversationsTitle": "No conversations found",
+    "emptyConversationsDesc": "Customer Messenger chats will appear here once they message your Facebook Page.",
+    "noSnippet": "No message preview",
+    "selectConvTitle": "Select a conversation",
+    "selectConvDesc": "Choose a customer thread on the left to view messages and reply in real time.",
+    "openPosBtn": "Create Order",
+    "loadingMessages": "Loading messages...",
+    "downloadAttachment": "View attachment",
+    "insertProductPlaceholder": "Insert product quote...",
+    "replyPlaceholder": "Write a Messenger reply...",
+    "errLoadConversations": "Failed to load Facebook Page conversations.",
+    "errLoadMessages": "Failed to load conversation messages.",
+    "errSend": "Failed to send Messenger reply."
   }
 }

@@ -1,4 +1,5 @@
 import type { CustomerTier } from './useCustomers'
+import type { PriceSource } from './usePricing'
 
 export type OrderPaymentMethod = 'Cash' | 'Card' | 'QR / Bank'
 
@@ -15,6 +16,13 @@ export interface OrderItemDTO {
   box_price: number
   item_price: number
   price_tier: CustomerTier
+  price_list_id: number | null
+  unit_id: number | null
+  price_source: PriceSource
+  list_unit_price: number
+  override_reason: string | null
+  price_authorized_by_id: number | null
+  is_negative_stock_authorized: boolean
   unit_name: string | null
   item_unit_name: string | null
   items_per_unit: number
@@ -35,6 +43,8 @@ export interface OrderDTO {
   customer_id: number | null
   customer_name: string
   customer_tier: CustomerTier
+  price_list_id: number | null
+  authorized_by_id: number | null
   payment_method: string
   status: string
   subtotal: number
@@ -53,15 +63,20 @@ export interface CreateOrderPayload {
   customer_id?: number | null
   customer_name?: string
   customer_tier?: CustomerTier
+  price_list_id?: number | null
   payment_method: OrderPaymentMethod
   discount: number
   allow_below_cost?: boolean
+  allow_negative_stock?: boolean
   note?: string | null
   items: Array<{
     product_max_option_id: number
+    unit_id?: number | null
     unit_qty?: number
     item_qty?: number
     qty?: number
+    manual_unit_price?: number | null
+    override_reason?: string | null
   }>
 }
 
@@ -105,6 +120,17 @@ export interface ProfitReportDTO {
   by_tier: Array<{
     tier: CustomerTier
     orders_count: number
+    revenue: number
+    cost: number
+    profit: number
+    margin_percent: number
+  }>
+  by_customer: Array<{
+    customer_id: number | null
+    customer_name: string
+    customer_tier: CustomerTier
+    orders_count: number
+    units_sold: number
     revenue: number
     cost: number
     profit: number

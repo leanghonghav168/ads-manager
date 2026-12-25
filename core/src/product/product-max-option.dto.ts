@@ -106,6 +106,7 @@ export const stockInItemSchema = z
       .number()
       .int()
       .positive('Product max option is required.'),
+    unit_id: z.union([z.coerce.number().int().positive(), z.null()]).optional(),
     qty: z.coerce.number().int().min(0, 'Stock-in quantity cannot be negative.').optional(),
     unit_qty: z.coerce.number().int().min(0, 'Unit quantity cannot be negative.').default(0),
     item_qty: z.coerce.number().int().min(0, 'Item quantity cannot be negative.').default(0),

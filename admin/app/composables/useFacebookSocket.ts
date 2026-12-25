@@ -53,6 +53,52 @@ export interface FacebookLiveStatusEvent {
   message?: string
 }
 
+export interface FacebookChatAttachment {
+  id: string
+  mime_type: string | null
+  name: string | null
+  image_url: string | null
+  video_url: string | null
+  file_url: string | null
+}
+
+export interface FacebookChatMessageItem {
+  id: string
+  conversation_id: string | null
+  message: string
+  sender_id: string | null
+  sender_name: string
+  recipient_id: string | null
+  is_from_page: boolean
+  created_time: string
+  sticker_url: string | null
+  attachments: FacebookChatAttachment[]
+}
+
+export interface FacebookChatConversationItem {
+  id: string
+  updated_time: string
+  unread_count: number
+  snippet: string
+  customer_id: string | null
+  customer_name: string
+  participants: Array<{ id: string; name: string; email?: string | null }>
+}
+
+export interface FacebookChatMessageEvent {
+  setting_id?: number
+  page_id?: string | null
+  conversation_id?: string | null
+  customer_id?: string | null
+  message: FacebookChatMessageItem
+}
+
+export interface FacebookChatConversationsEvent {
+  setting_id: number
+  page_id: string
+  conversations: FacebookChatConversationItem[]
+}
+
 let clientSocket: Socket | null = null
 let activeToken: string | null = null
 
@@ -141,6 +187,17 @@ export function useFacebookSocket() {
   function unwatchLive(liveVideoId: string, settingId?: number) {
     if (import.meta.server || !clientSocket) return
     clientSocket.emit('unwatch_live', { liveVideoId, settingId })
+  }
+
+  function watchChat(settingId?: number, conversationId?: string) {
+    const socket = connectSocket()
+    if (!socket) return
+    socket.emit('watch_chat', { settingId, conversationId })
+  }
+
+  function unwatchChat(settingId?: number, conversationId?: string) {
+    if (import.meta.server || !clientSocket) return
+    clientSocket.emit('unwatch_chat', { settingId, conversationId })
   }
 
   function onSocketEvent<T = unknown>(
@@ -247,6 +304,58 @@ export function useFacebookSocket() {
     )
   }
 
+  async function fetchChatConversations(settingId?: number): Promise<{
+    setting_id: number
+    page_id: string
+    page_name: string | null
+    conversations: FacebookChatConversationItem[]
+    facebook_error: string | null
+  }> {
+    const query = settingId ? `?setting_id=${settingId}` : ''
+    return $fetch(`${apiBaseUrl}/posts/facebook/chat/conversations${query}`, {
+      headers: authHeaders(),
+    })
+  }
+
+  async function fetchChatMessages(
+    conversationId: string,
+    settingId?: number,
+  ): Promise<{
+    conversation_id: string
+    setting_id: number
+    page_id: string
+    customer_id: string | null
+    customer_name: string
+    messages: FacebookChatMessageItem[]
+    facebook_error: string | null
+  }> {
+    const query = settingId ? `?setting_id=${settingId}` : ''
+    return $fetch(
+      `${apiBaseUrl}/posts/facebook/chat/conversations/${encodeURIComponent(conversationId)}/messages${query}`,
+      { headers: authHeaders() },
+    )
+  }
+
+  async function sendChatMessage(
+    conversationId: string,
+    recipientId: string,
+    message: string,
+    facebookSettingId?: number,
+  ): Promise<{ message: FacebookChatMessageItem }> {
+    return $fetch(
+      `${apiBaseUrl}/posts/facebook/chat/conversations/${encodeURIComponent(conversationId)}/send`,
+      {
+        method: 'POST',
+        headers: authHeaders(),
+        body: {
+          recipient_id: recipientId,
+          message,
+          ...(facebookSettingId ? { facebook_setting_id: facebookSettingId } : {}),
+        },
+      },
+    )
+  }
+
   return {
     isConnected,
     socketError,
@@ -256,6 +365,8 @@ export function useFacebookSocket() {
     unwatchPost,
     watchLive,
     unwatchLive,
+    watchChat,
+    unwatchChat,
     onSocketEvent,
     fetchWebhookConfig,
     fetchLiveVideos,
@@ -263,5 +374,8 @@ export function useFacebookSocket() {
     commentOnLiveVideo,
     replyToLiveComment,
     hideLiveComment,
+    fetchChatConversations,
+    fetchChatMessages,
+    sendChatMessage,
   }
 }

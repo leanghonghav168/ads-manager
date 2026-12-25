@@ -247,6 +247,14 @@
                   <div class="inline-flex items-center justify-end gap-1.5">
                     <button
                       type="button"
+                      class="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                      :title="$t('productUnits.manageUnitsBtn')"
+                      @click="unitModalProduct = item"
+                    >
+                      {{ $t('productUnits.unitsBtn') }}
+                    </button>
+                    <button
+                      type="button"
                       class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
                       :title="$t('products.editProduct')"
                       :aria-label="$t('products.editProduct')"
@@ -805,6 +813,14 @@
       :max-option="priceTierTarget"
       @close="priceTierTarget = null"
       @saved="handlePriceTiersSaved"
+    />
+
+    <!-- Product Unit Conversions Modal -->
+    <ProductUnitsModal
+      :open="Boolean(unitModalProduct)"
+      :product="unitModalProduct"
+      @close="unitModalProduct = null"
+      @saved="handleProductUnitsSaved"
     />
   </div>
 </template>
@@ -1372,5 +1388,11 @@ async function saveProduct() {
   } finally {
     isSaving.value = false
   }
+}
+
+const unitModalProduct = ref<ProductDTO | null>(null)
+async function handleProductUnitsSaved() {
+  unitModalProduct.value = null
+  await fetchProducts()
 }
 </script>

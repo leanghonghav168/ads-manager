@@ -166,6 +166,12 @@ export const hideFacebookCommentSchema = z.object({
   is_hidden: z.boolean().default(true),
 });
 
+export const sendFacebookChatMessageSchema = z.object({
+  facebook_setting_id: z.coerce.number().int().positive().optional(),
+  recipient_id: z.string().trim().min(1, 'Recipient PSID is required.').max(120),
+  message: z.string().trim().min(1, 'Message text is required.').max(2000),
+});
+
 export type CreateFacebookSettingDto = z.infer<typeof createFacebookSettingSchema>;
 export type UpdateFacebookSettingDto = z.infer<typeof updateFacebookSettingSchema>;
 export type TestFacebookConnectionDto = z.infer<typeof testFacebookConnectionSchema>;
@@ -177,3 +183,4 @@ export type CreateFacebookPostDto = z.infer<typeof createFacebookPostSchema>;
 export type ReplyFacebookCommentDto = z.infer<typeof replyFacebookCommentSchema>;
 export type LiveFacebookCommentDto = z.infer<typeof liveFacebookCommentSchema>;
 export type HideFacebookCommentDto = z.infer<typeof hideFacebookCommentSchema>;
+export type SendFacebookChatMessageDto = z.infer<typeof sendFacebookChatMessageSchema>;

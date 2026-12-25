@@ -456,5 +456,26 @@
     "msgCommentPosted": "បានបង្ហោះមតិយោបល់ទៅកាន់ការផ្សាយផ្ទាល់រួចរាល់។",
     "errPostComment": "បរាជ័យក្នុងការបង្ហោះមតិយោបល់លើការផ្សាយផ្ទាល់។",
     "errSocketConnection": "ការតភ្ជាប់ WebSocket បរាជ័យ។"
+  },
+  "fbChat": {
+    "pageTitle": "ឆាត Facebook — ប្រព័ន្ធគ្រប់គ្រង",
+    "heading": "ឆាតទំព័រ Facebook",
+    "subheading": "គ្រប់គ្រង និងឆ្លើយតបសារអតិថិជនតាម Messenger ក្នុងពេលជាក់ស្តែងតាមរយៈ WebSocket។",
+    "searchPlaceholder": "ស្វែងរកឈ្មោះអតិថិជន ឬសារ...",
+    "filterUnread": "តែសារមិនទាន់អាន",
+    "loadingConversations": "កំពុងផ្ទុកការសន្ទនា...",
+    "emptyConversationsTitle": "រកមិនឃើញការសន្ទនាទេ",
+    "emptyConversationsDesc": "សារ Messenger របស់អតិថិជននឹងបង្ហាញនៅទីនេះនៅពេលពួកគេផ្ញើសារមកទំព័រ Facebook របស់អ្នក។",
+    "noSnippet": "គ្មានខ្លឹមសារសារសង្ខេប",
+    "selectConvTitle": "ជ្រើសរើសការសន្ទនាមួយ",
+    "selectConvDesc": "ជ្រើសរើសប្រអប់សារអតិថិជននៅខាងឆ្វេងដើម្បីមើល និងឆ្លើយតបក្នុងពេលជាក់ស្តែង។",
+    "openPosBtn": "បង្កើតការបញ្ជាទិញ",
+    "loadingMessages": "កំពុងផ្ទុកសារ...",
+    "downloadAttachment": "មើលឯកសារភ្ជាប់",
+    "insertProductPlaceholder": "បញ្ចូលតម្លៃផលិតផល...",
+    "replyPlaceholder": "សរសេរការឆ្លើយតបតាម Messenger...",
+    "errLoadConversations": "បរាជ័យក្នុងការផ្ទុកការសន្ទនាទំព័រ Facebook។",
+    "errLoadMessages": "បរាជ័យក្នុងការផ្ទុកសារសន្ទនា។",
+    "errSend": "បរាជ័យក្នុងការផ្ញើការឆ្លើយតបតាម Messenger។"
   }
 }

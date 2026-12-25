@@ -145,12 +145,20 @@
               </td>
 
               <td class="px-4 py-3.5 whitespace-nowrap">
-                <span
-                  class="inline-flex rounded-full px-2.5 py-0.5 text-xs font-semibold"
-                  :class="tierBadgeClass(cust.tier)"
-                >
-                  {{ tierLabel(cust.tier) }}
-                </span>
+                <div class="flex flex-col gap-0.5">
+                  <span
+                    class="inline-flex w-fit rounded-full px-2.5 py-0.5 text-xs font-semibold"
+                    :class="tierBadgeClass(cust.tier)"
+                  >
+                    {{ cust.price_list_name || tierLabel(cust.tier) }}
+                  </span>
+                  <span
+                    v-if="cust.allow_negative_stock"
+                    class="text-[10px] font-medium text-amber-700"
+                  >
+                    {{ $t('customers.negStockAllowed') }}
+                  </span>
+                </div>
               </td>
 
               <td class="px-4 py-3.5 tabular-nums">
@@ -187,6 +195,13 @@
 
               <td class="px-5 py-3.5 text-right whitespace-nowrap">
                 <div class="inline-flex items-center justify-end gap-1.5">
+                  <NuxtLink
+                    :to="`/dashboard/sell/price_lists?customer_id=${cust.id}`"
+                    class="rounded-lg border border-emerald-200 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                    :title="$t('priceLists.tabCustomerPrices')"
+                  >
+                    {{ $t('customers.customPricesBtn') }}
+                  </NuxtLink>
                   <button
                     type="button"
                     class="rounded-lg border border-slate-200 p-1.5 text-slate-600 transition hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-600"
@@ -291,6 +306,17 @@
                 {{ $t('customers.colTier') }}
               </label>
               <select
+                v-if="priceLists.length > 0"
+                id="cust-tier"
+                v-model="form.price_list_id"
+                class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
+              >
+                <option v-for="pl in priceLists" :key="pl.id" :value="pl.id">
+                  {{ pl.name }} ({{ pl.code }})
+                </option>
+              </select>
+              <select
+                v-else
                 id="cust-tier"
                 v-model="form.tier"
                 class="mt-1 w-full rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm text-slate-900 focus:border-indigo-600 focus:outline-none focus:ring-2 focus:ring-indigo-600/15"
@@ -300,6 +326,18 @@
                 <option value="walk_in">{{ $t('customers.tierWalkIn') }}</option>
               </select>
             </div>
+          </div>
+
+          <div class="flex items-center justify-between rounded-xl border border-amber-200 bg-amber-50/50 px-4 py-2.5">
+            <div>
+              <p class="text-xs font-semibold text-amber-900">{{ $t('customers.allowNegStockLabel') }}</p>
+              <p class="text-[11px] text-amber-700">{{ $t('customers.allowNegStockHint') }}</p>
+            </div>
+            <input
+              v-model="form.allow_negative_stock"
+              type="checkbox"
+              class="h-4 w-4 rounded border-amber-300 text-amber-600 focus:ring-amber-600"
+            >
           </div>
 
           <div>
@@ -385,6 +423,7 @@ const {
   toggleCustomerActive,
   deleteCustomer,
 } = useCustomers()
+const { priceLists, fetchPriceLists } = usePricing()
 
 const pageError = ref('')
 const pageSuccess = ref('')
@@ -451,7 +490,7 @@ function extractApiError(err: unknown, fallback: string): string {
 async function loadCustomers() {
   pageError.value = ''
   try {
-    await fetchCustomers()
+    await Promise.all([fetchCustomers(), fetchPriceLists()])
   } catch (err: unknown) {
     pageError.value = extractApiError(err, t('customers.loadFailed'))
   }
@@ -476,6 +515,8 @@ const form = reactive({
   name: '',
   phone: '',
   tier: 'normal' as CustomerTier,
+  price_list_id: null as number | null,
+  allow_negative_stock: false,
   note: '',
   is_active: true,
 })
@@ -486,6 +527,11 @@ function openCreateModal() {
   form.name = ''
   form.phone = ''
   form.tier = 'normal'
+  form.price_list_id =
+    priceLists.value.find((pl) => pl.code === 'WHOLESALE')?.id ??
+    priceLists.value[0]?.id ??
+    null
+  form.allow_negative_stock = false
   form.note = ''
   form.is_active = true
   isModalOpen.value = true
@@ -497,6 +543,8 @@ function openEditModal(cust: CustomerDTO) {
   form.name = cust.name
   form.phone = cust.phone ?? ''
   form.tier = cust.tier
+  form.price_list_id = cust.price_list_id ?? null
+  form.allow_negative_stock = Boolean(cust.allow_negative_stock)
   form.note = cust.note ?? ''
   form.is_active = cust.is_active
   isModalOpen.value = true
@@ -517,6 +565,8 @@ async function saveCustomer() {
         name: form.name,
         phone: form.phone || null,
         tier: form.tier,
+        price_list_id: form.price_list_id,
+        allow_negative_stock: form.allow_negative_stock,
         note: form.note || null,
         is_active: form.is_active,
       })
@@ -526,6 +576,8 @@ async function saveCustomer() {
         name: form.name,
         phone: form.phone || null,
         tier: form.tier,
+        price_list_id: form.price_list_id,
+        allow_negative_stock: form.allow_negative_stock,
         note: form.note || null,
         is_active: form.is_active,
       })

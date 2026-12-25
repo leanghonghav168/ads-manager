@@ -10,6 +10,7 @@ import { CustomerModule } from './customer/customer.module.js';
 import { getDatabaseOptions } from './database/database.config.js';
 import { OptionModule } from './option/option.module.js';
 import { OrderModule } from './order/order.module.js';
+import { PricingModule } from './pricing/pricing.module.js';
 import { ProductModule } from './product/product.module.js';
 import { TelegramModule } from './telegram/telegram.module.js';
 import { FacebookModule } from './facebook/facebook.module.js';
@@ -40,6 +41,7 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     UserModule,
     AuthModule,
     CustomerModule,
+    PricingModule,
     CategoryModule,
     OptionModule,
     ProductModule,

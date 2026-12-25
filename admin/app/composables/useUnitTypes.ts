@@ -8,6 +8,20 @@ export interface UnitType {
   active: boolean
 }
 
+export interface ProductUnitDTO {
+  id: number | null
+  product_id: number
+  unit_id: number | null
+  unit_name: string
+  conversion_to_base: number
+  is_base_unit: boolean
+  is_default_purchase: boolean
+  is_default_sell: boolean
+  barcode: string | null
+  is_active: boolean
+  is_legacy_derived: boolean
+}
+
 export interface UnitTypePayload {
   unit_name_id?: number | null
   name?: string
@@ -187,6 +201,37 @@ export function useUnitTypes() {
     }
   }
 
+  async function fetchProductUnits(productId: number): Promise<ProductUnitDTO[]> {
+    const res = await $fetch<{ units: ProductUnitDTO[] }>(
+      `${apiBaseUrl}/product-units/${productId}`,
+      { headers: authHeaders() },
+    )
+    return res.units
+  }
+
+  async function upsertProductUnits(
+    productId: number,
+    units: Array<{
+      unit_id: number
+      conversion_to_base: number
+      is_base_unit: boolean
+      is_default_purchase: boolean
+      is_default_sell: boolean
+      barcode?: string | null
+      is_active: boolean
+    }>,
+  ): Promise<ProductUnitDTO[]> {
+    const res = await $fetch<{ units: ProductUnitDTO[] }>(
+      `${apiBaseUrl}/product-units/${productId}`,
+      {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: { units },
+      },
+    )
+    return res.units
+  }
+
   return {
     unitTypes,
     activeUnitTypes,
@@ -200,5 +245,7 @@ export function useUnitTypes() {
     countUnitNameUsage,
     syncUnitNameLabels,
     detachUnitName,
+    fetchProductUnits,
+    upsertProductUnits,
   }
 }

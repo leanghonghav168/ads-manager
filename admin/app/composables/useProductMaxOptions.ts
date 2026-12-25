@@ -3,6 +3,59 @@ import type { CustomerTier } from './useCustomers'
 export type ExpiryStatus = 'expired' | 'expiring_soon' | 'fresh' | 'none'
 export type CostInputMode = 'total' | 'per_unit' | 'per_item'
 export type TrashStockSourceType = 'batch' | 'opening'
+export type StockMovementType =
+  | 'purchase_in'
+  | 'sale_out'
+  | 'sale_cancel_in'
+  | 'trash_out'
+  | 'trash_restore_in'
+  | 'write_off'
+  | 'adjustment'
+
+export interface StockMovementDTO {
+  id: number
+  product_id: number | null
+  product_name: string
+  product_max_option_id: number | null
+  option_label: string
+  cost_layer_id: number | null
+  movement_type: StockMovementType
+  qty_change_base: number
+  balance_after_base: number
+  unit_cost_base: number
+  total_cost: number
+  reference_type: string | null
+  reference_id: number | null
+  reason: string | null
+  created_by_id: number | null
+  created_at: string
+}
+
+export interface PurchaseItemDTO {
+  id: number
+  product_id: number
+  product_name: string
+  product_max_option_id: number
+  option_label: string
+  unit_id: number | null
+  unit_name: string | null
+  items_per_unit: number
+  qty_input: number
+  qty_base: number
+  free_qty_base: number
+  cost_input_mode: CostInputMode
+  unit_purchase_price: number
+  gross_cost: number
+  extra_fee: number
+  supplier_discount: number
+  total_cost: number
+  cost_per_base_unit: number
+  supplier_name: string | null
+  purchase_date: string
+  expired_date: string | null
+  note: string | null
+  created_at: string
+}
 
 export interface TrashStockDTO {
   id: number
@@ -133,6 +186,7 @@ export interface ProductMaxOptionDTO {
 
 export interface StockInItemPayload {
   product_max_option_id: number
+  unit_id?: number | null
   qty?: number
   unit_qty?: number
   item_qty?: number
@@ -451,6 +505,32 @@ export function useProductMaxOptions() {
     return res.deleted_count
   }
 
+  async function fetchStockMovements(
+    productMaxOptionId?: number,
+    limit = 200,
+  ): Promise<StockMovementDTO[]> {
+    const params = new URLSearchParams({ limit: String(limit) })
+    if (productMaxOptionId) params.set('product_max_option_id', String(productMaxOptionId))
+    const res = await $fetch<{ movements: StockMovementDTO[] }>(
+      `${apiBaseUrl}/product-max-options/movements?${params.toString()}`,
+      { headers: authHeaders() },
+    )
+    return res.movements
+  }
+
+  async function fetchPurchaseHistory(
+    productMaxOptionId?: number,
+    limit = 200,
+  ): Promise<PurchaseItemDTO[]> {
+    const params = new URLSearchParams({ limit: String(limit) })
+    if (productMaxOptionId) params.set('product_max_option_id', String(productMaxOptionId))
+    const res = await $fetch<{ purchases: PurchaseItemDTO[] }>(
+      `${apiBaseUrl}/product-max-options/purchases?${params.toString()}`,
+      { headers: authHeaders() },
+    )
+    return res.purchases
+  }
+
   return {
     maxOptions,
     isLoading,
@@ -471,6 +551,8 @@ export function useProductMaxOptions() {
     restoreTrashStock,
     deleteTrashItem,
     emptyTrash,
+    fetchStockMovements,
+    fetchPurchaseHistory,
   }
 }
 

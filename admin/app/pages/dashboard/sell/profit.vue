@@ -234,6 +234,58 @@
           </table>
         </div>
       </section>
+
+      <!-- Profit by Customer -->
+      <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+        <div class="border-b border-slate-200 px-5 py-4">
+          <h2 class="text-base font-bold text-slate-900">{{ $t('profitReport.byCustomerTitle') }}</h2>
+          <p class="text-xs text-slate-500">{{ $t('profitReport.byCustomerSubtitle') }}</p>
+        </div>
+        <div class="overflow-x-auto">
+          <table class="w-full min-w-[760px] border-collapse text-left text-sm">
+            <thead>
+              <tr class="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                <th class="px-5 py-3">{{ $t('customers.colName') }}</th>
+                <th class="px-4 py-3">{{ $t('customers.colTier') }}</th>
+                <th class="px-4 py-3 text-right">{{ $t('orderHistory.kpiTotalOrders') }}</th>
+                <th class="px-4 py-3 text-right">{{ $t('profitReport.colSoldItems') }}</th>
+                <th class="px-4 py-3 text-right">{{ $t('profitReport.colRevenue') }}</th>
+                <th class="px-4 py-3 text-right">{{ $t('profitReport.colCost') }}</th>
+                <th class="px-4 py-3 text-right">{{ $t('profitReport.colProfit') }}</th>
+                <th class="px-5 py-3 text-right">{{ $t('profitReport.colMargin') }}</th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-100">
+              <tr v-if="!report.by_customer || report.by_customer.length === 0">
+                <td colspan="8" class="px-5 py-10 text-center text-sm text-slate-500">
+                  {{ $t('profitReport.noSalesInRange') }}
+                </td>
+              </tr>
+              <tr
+                v-for="cust in report.by_customer"
+                :key="`${cust.customer_id ?? 'anon'}-${cust.customer_name}`"
+                class="hover:bg-slate-50/70"
+              >
+                <td class="px-5 py-3 font-semibold text-slate-900">{{ cust.customer_name }}</td>
+                <td class="px-4 py-3 text-xs text-slate-600">{{ tierLabel(cust.customer_tier) }}</td>
+                <td class="px-4 py-3 text-right tabular-nums text-slate-700">{{ cust.orders_count }}</td>
+                <td class="px-4 py-3 text-right tabular-nums text-slate-700">{{ cust.units_sold }}</td>
+                <td class="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">{{ formatCurrency(cust.revenue) }}</td>
+                <td class="px-4 py-3 text-right tabular-nums text-slate-600">{{ formatCurrency(cust.cost) }}</td>
+                <td
+                  class="px-4 py-3 text-right font-bold tabular-nums"
+                  :class="cust.profit >= 0 ? 'text-emerald-600' : 'text-rose-600'"
+                >
+                  {{ formatCurrency(cust.profit) }}
+                </td>
+                <td class="px-5 py-3 text-right tabular-nums text-xs font-semibold text-slate-700">
+                  {{ cust.margin_percent.toFixed(1) }}%
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </template>
   </div>
 </template>
