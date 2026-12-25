@@ -150,6 +150,7 @@ export class TelegramService {
     const nextToken = dto.bot_token?.trim();
     if (nextToken) {
       existing.bot_token_encrypted = encryptSecret(nextToken);
+      existing.last_update_id = 0;
       credentialsChanged = true;
     }
 

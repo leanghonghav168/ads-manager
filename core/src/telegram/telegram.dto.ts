@@ -122,8 +122,38 @@ export const createTelegramPostSchema = z
     }
   });
 
+export const sendTelegramChatMessageSchema = z.object({
+  telegram_setting_id: z.coerce.number().int().positive().optional(),
+  personal_account_id: z.coerce.number().int().positive().optional(),
+  message: z.string().trim().min(1, 'Message cannot be empty.').max(4096),
+});
+
+export const sendPersonalTelegramCodeSchema = z.object({
+  api_id: z.coerce.number().int().positive('Telegram API ID (from my.telegram.org) is required.'),
+  api_hash: z
+    .string()
+    .trim()
+    .min(16, 'Telegram API Hash (from my.telegram.org) is required.')
+    .max(128),
+  phone_number: z
+    .string()
+    .trim()
+    .min(6, 'Phone number with country code (e.g. +85512345678) is required.')
+    .max(40),
+  label: z.string().trim().max(120).optional(),
+});
+
+export const verifyPersonalTelegramCodeSchema = z.object({
+  auth_id: z.string().trim().min(1, 'Login session ID is required.'),
+  phone_code: z.string().trim().max(20).optional(),
+  password: z.string().max(200).optional(),
+});
+
 export type CreateTelegramSettingDto = z.infer<typeof createTelegramSettingSchema>;
 export type UpdateTelegramSettingDto = z.infer<typeof updateTelegramSettingSchema>;
 export type TestTelegramConnectionDto = z.infer<typeof testTelegramConnectionSchema>;
 export type SendTelegramTestMessageDto = z.infer<typeof sendTelegramTestMessageSchema>;
 export type CreateTelegramPostDto = z.infer<typeof createTelegramPostSchema>;
+export type SendTelegramChatMessageDto = z.infer<typeof sendTelegramChatMessageSchema>;
+export type SendPersonalTelegramCodeDto = z.infer<typeof sendPersonalTelegramCodeSchema>;
+export type VerifyPersonalTelegramCodeDto = z.infer<typeof verifyPersonalTelegramCodeSchema>;

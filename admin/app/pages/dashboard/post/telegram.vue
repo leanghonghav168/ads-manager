@@ -13,6 +13,14 @@
 
       <div class="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
         <NuxtLink
+          to="/dashboard/post/telegram_chat"
+          class="inline-flex items-center gap-1.5 rounded-lg border border-sky-200 bg-sky-50 px-3 py-2 text-sm font-semibold text-sky-700 shadow-xs transition hover:bg-sky-100"
+        >
+          <MessageCircle class="h-4 w-4" />
+          <span>{{ $t('nav.telegramChat') }}</span>
+        </NuxtLink>
+
+        <NuxtLink
           to="/dashboard/settings/telegram"
           class="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
         >
@@ -722,6 +730,29 @@
                 }}
               </p>
 
+              <!-- Free Non-Premium Chat Link Presets -->
+              <div
+                v-if="selectedImages.length <= 1 && (selectedChannelBotUrl || connectedPersonalChatUrl)"
+                class="mt-2 flex flex-wrap items-center gap-1.5"
+              >
+                <button
+                  v-if="connectedPersonalChatUrl"
+                  type="button"
+                  class="rounded-full border border-emerald-200 bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                  @click="applyChatButtonPreset(connectedPersonalChatUrl)"
+                >
+                  {{ $t('tgPost.presetPersonalChatBtn', { handle: connectedPersonalHandle }) }}
+                </button>
+                <button
+                  v-if="selectedChannelBotUrl"
+                  type="button"
+                  class="rounded-full border border-sky-200 bg-sky-50 px-2.5 py-0.5 text-[11px] font-semibold text-sky-700 transition hover:bg-sky-100"
+                  @click="applyChatButtonPreset(selectedChannelBotUrl)"
+                >
+                  {{ $t('tgPost.presetBotChatBtn') }}
+                </button>
+              </div>
+
               <div class="mt-2.5 grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <input
                   v-model.trim="form.button_text"
@@ -934,6 +965,7 @@ import {
   Eye,
   ImageOff,
   ImagePlus,
+  MessageCircle,
   Play,
   Plus,
   RefreshCw,
@@ -982,6 +1014,8 @@ const {
   deleteTelegramPost,
 } = useTelegramPosts()
 
+const { personalAccounts, fetchPersonalAccounts } = useTelegramChat()
+
 const isPageLoading = computed(
   () => isLoadingSettings.value || isLoadingProducts.value || isLoadingPosts.value,
 )
@@ -1002,6 +1036,29 @@ const productSearch = ref('')
 const selectedChannel = computed(
   () => activeChannels.value.find((ch) => ch.id === selectedSettingId.value) ?? null,
 )
+
+const selectedChannelBotUrl = computed(() => {
+  const raw = selectedChannel.value?.bot_username
+  if (!raw) return ''
+  return `https://t.me/${raw.replace(/^@/, '')}`
+})
+
+const connectedPersonalHandle = computed(() => {
+  const acc = personalAccounts.value.find((a) => a.username)
+  return acc?.username ?? ''
+})
+
+const connectedPersonalChatUrl = computed(() => {
+  if (!connectedPersonalHandle.value) return ''
+  return `https://t.me/${connectedPersonalHandle.value.replace(/^@/, '')}`
+})
+
+function applyChatButtonPreset(url: string) {
+  if (!form.button_text.trim()) {
+    form.button_text = t('tgPost.defaultOrderBtnLabel')
+  }
+  form.button_url = url
+}
 
 const filteredCatalogProducts = computed(() => {
   const q = productSearch.value.toLowerCase()
@@ -1519,6 +1576,7 @@ async function loadAll() {
   try {
     await Promise.all([
       fetchTelegramSettings(),
+      fetchPersonalAccounts().catch(() => {}),
       fetchProducts(),
       fetchUnitTypes(),
       fetchTelegramPosts(),

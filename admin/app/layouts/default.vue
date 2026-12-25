@@ -1,5 +1,5 @@
 <template>
-  <div class="min-h-screen bg-slate-50 text-slate-900 lg:flex">
+  <div class="min-h-screen bg-slate-50 text-slate-900">
     <!-- Mobile backdrop -->
     <div
       v-if="isSidebarOpen && !isSidebarHidden"
@@ -8,15 +8,15 @@
       @click="isSidebarOpen = false"
     />
 
-    <!-- Sidebar -->
+    <!-- Sidebar (Position Fixed) -->
     <aside
       v-if="!isSidebarHidden"
-      class="fixed inset-y-0 left-0 z-40 flex w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 ease-out lg:static lg:translate-x-0"
+      class="fixed inset-y-0 left-0 z-40 flex h-dvh w-64 flex-col border-r border-slate-200 bg-white transition-transform duration-200 ease-out lg:translate-x-0"
       :class="isSidebarOpen ? 'translate-x-0' : '-translate-x-full'"
       :aria-label="$t('nav.workspace')"
     >
       <!-- Brand -->
-      <div class="flex h-16 items-center justify-between border-b border-slate-200 px-5">
+      <div class="flex h-16 shrink-0 items-center justify-between border-b border-slate-200 px-5">
         <NuxtLink to="/dashboard" class="flex items-center gap-2.5">
           <img src="/favicon.svg" alt="Ads Manager logo" class="h-9 w-9 shrink-0" />
           <div class="leading-tight">
@@ -36,7 +36,7 @@
       </div>
 
       <!-- Navigation -->
-      <nav class="flex-1 space-y-1 overflow-y-auto px-3 py-4">
+      <nav class="min-h-0 flex-1 space-y-1 overflow-y-auto px-3 py-4">
         <p class="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-400">
           {{ $t('nav.workspace') }}
         </p>
@@ -150,7 +150,7 @@
       </nav>
 
       <!-- User Footer -->
-      <div class="border-t border-slate-200 p-3">
+      <div class="shrink-0 border-t border-slate-200 p-3">
         <div class="flex items-center gap-3 rounded-xl bg-slate-50 p-2.5">
           <img
             v-if="user?.image"
@@ -186,7 +186,10 @@
     </aside>
 
     <!-- Main column -->
-    <div class="flex min-w-0 flex-1 flex-col">
+    <div
+      class="flex min-h-screen min-w-0 flex-col"
+      :class="{ 'lg:pl-64': !isSidebarHidden }"
+    >
       <!-- Top Bar -->
       <header class="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6 lg:px-8">
         <div class="flex items-center gap-3 min-w-0">
@@ -347,6 +350,7 @@ const navItems = computed<NavItem[]>(() => [
     icon: Image,
     children: [
       { id: 'telegram_post', label: t('nav.telegramPost'), to: '/dashboard/post/telegram' },
+      { id: 'telegram_chat', label: t('nav.telegramChat'), to: '/dashboard/post/telegram_chat' },
       { id: 'facebook_post', label: t('nav.facebookPost'), to: '/dashboard/post/facebook' },
       { id: 'facebook_live', label: t('nav.facebookLive'), to: '/dashboard/post/facebook_live' },
       { id: 'facebook_chat', label: t('nav.facebookChat'), to: '/dashboard/post/facebook_chat' },
@@ -415,6 +419,7 @@ const routeTitleKeyMap: Record<string, string> = {
   '/dashboard/stock/trash': 'nav.stockTrash',
   '/dashboard/stock/transfter_stock': 'nav.transferStock',
   '/dashboard/post/telegram': 'nav.telegramPost',
+  '/dashboard/post/telegram_chat': 'nav.telegramChat',
   '/dashboard/post/facebook': 'nav.facebookPost',
   '/dashboard/post/facebook_live': 'nav.facebookLive',
   '/dashboard/post/facebook_chat': 'nav.facebookChat',

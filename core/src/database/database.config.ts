@@ -18,6 +18,9 @@ import { StockMovement } from '../product/stock-movement.entity.js';
 import { TrashStock } from '../product/trash-stock.entity.js';
 import { OrderItem } from '../order/order-item.entity.js';
 import { Order } from '../order/order.entity.js';
+import { TelegramChatConversation } from '../telegram/telegram-chat-conversation.entity.js';
+import { TelegramChatMessage } from '../telegram/telegram-chat-message.entity.js';
+import { TelegramPersonalAccount } from '../telegram/telegram-personal-account.entity.js';
 import { TelegramPost } from '../telegram/telegram-post.entity.js';
 import { TelegramSetting } from '../telegram/telegram-setting.entity.js';
 import { FacebookPost } from '../facebook/facebook-post.entity.js';
@@ -61,6 +64,9 @@ export function getDatabaseOptions(overrides: Partial<DataSourceOptions> = {}): 
       OrderItem,
       TelegramSetting,
       TelegramPost,
+      TelegramPersonalAccount,
+      TelegramChatConversation,
+      TelegramChatMessage,
       FacebookSetting,
       FacebookPost,
     ],

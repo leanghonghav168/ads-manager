@@ -50,6 +50,9 @@ export class TelegramSetting {
   @Column({ type: 'text', nullable: true })
   last_test_error!: string | null;
 
+  @Column({ type: 'int', default: 0 })
+  last_update_id!: number;
+
   @CreateDateColumn({ type: 'timestamptz' })
   created_at!: Date;
 
