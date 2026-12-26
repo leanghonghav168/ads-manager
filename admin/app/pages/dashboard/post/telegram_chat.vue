@@ -1309,16 +1309,32 @@ function autoPreloadInlineImages(list: TelegramChatMessageItem[]) {
   }
 }
 
+const watchedRoomState = ref<{
+  settingId?: number
+  personalAccountId?: number
+  conversationId?: number
+} | null>(null)
+
 function watchCurrentSource(conversationId?: number) {
   if (!hasAnySource.value) return
-  watchChat({
+  if (watchedRoomState.value) {
+    unwatchChat(watchedRoomState.value)
+  }
+  const next = {
     settingId: selectedSettingId.value,
     personalAccountId: selectedPersonalId.value,
     conversationId,
-  })
+  }
+  watchedRoomState.value = next
+  watchChat(next)
 }
 
 function unwatchCurrentSource(conversationId?: number) {
+  if (watchedRoomState.value) {
+    unwatchChat(watchedRoomState.value)
+    watchedRoomState.value = null
+    return
+  }
   unwatchChat({
     settingId: selectedSettingId.value,
     personalAccountId: selectedPersonalId.value,

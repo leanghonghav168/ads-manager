@@ -231,7 +231,7 @@ export class TelegramPersonalService implements OnModuleInit, OnModuleDestroy {
     try {
       const me = await client.getMe();
       const userObj = me instanceof Api.User ? me : null;
-      const telegramUserId = userObj?.id ? `${userObj.id}` : null;
+      const telegramUserId = userObj?.id ? userObj.id.toString() : null;
       const username = userObj?.username ? `@${userObj.username.replace(/^@/, '')}` : null;
       const displayName =
         [userObj?.firstName, userObj?.lastName]
@@ -380,7 +380,7 @@ export class TelegramPersonalService implements OnModuleInit, OnModuleDestroy {
       if (!account) return 'Personal Telegram account not found.';
 
       const client = await this.ensureConnectedClient(account);
-      const peerId = this.parsePeerEntity(conversation.chat_id);
+      const peerId = await this.resolvePeerTarget(client, conversation);
       const history = await client.getMessages(peerId, { limit: 40 });
 
       // Oldest first
@@ -421,7 +421,7 @@ export class TelegramPersonalService implements OnModuleInit, OnModuleDestroy {
     const trimmed = text.trim();
     let sent: Api.Message;
     try {
-      const peerId = this.parsePeerEntity(conversation.chat_id);
+      const peerId = await this.resolvePeerTarget(client, conversation);
       sent = await client.sendMessage(peerId, { message: trimmed });
     } catch (err: unknown) {
       throw new BadRequestException(this.extractMtprotoError(err));
@@ -494,7 +494,7 @@ export class TelegramPersonalService implements OnModuleInit, OnModuleDestroy {
     }
 
     const client = await this.ensureConnectedClient(account);
-    const peerId = this.parsePeerEntity(conversation.chat_id);
+    const peerId = await this.resolvePeerTarget(client, conversation);
     const fetched = await client.getMessages(peerId, { ids: msg.telegram_message_id });
     const rawMsg = Array.isArray(fetched) ? fetched[0] : fetched;
 
@@ -593,7 +593,7 @@ export class TelegramPersonalService implements OnModuleInit, OnModuleDestroy {
         return;
       }
 
-      const chatIdStr = `${sender.id}`;
+      const chatIdStr = sender.id.toString();
       const threadKey = `mtproto:${account.id}:${chatIdStr}`;
       const customerName = this.formatApiUserName(sender);
       const customerUsername = sender.username ? `@${sender.username.replace(/^@/, '')}` : null;
@@ -670,7 +670,7 @@ export class TelegramPersonalService implements OnModuleInit, OnModuleDestroy {
           continue;
         }
 
-        const chatIdStr = `${entity.id}`;
+        const chatIdStr = entity.id.toString();
         const threadKey = `mtproto:${account.id}:${chatIdStr}`;
         const customerName = this.formatApiUserName(entity) || dialog.title || dialog.name || chatIdStr;
         const customerUsername = entity.username ? `@${entity.username.replace(/^@/, '')}` : null;
@@ -873,6 +873,27 @@ export class TelegramPersonalService implements OnModuleInit, OnModuleDestroy {
     return 'application/octet-stream';
   }
 
+  private async resolvePeerTarget(
+    client: TelegramClient,
+    conversation: TelegramChatConversation,
+  ): Promise<string | number> {
+    const primary = this.parsePeerEntity(conversation.chat_id);
+    if (typeof primary === 'string' || typeof client.getInputEntity !== 'function') {
+      return primary;
+    }
+
+    try {
+      await client.getInputEntity(primary);
+      return primary;
+    } catch {
+      if (conversation.customer_username) {
+        return conversation.customer_username.replace(/^@/, '');
+      }
+      await client.getDialogs({ limit: 35 }).catch(() => {});
+      return primary;
+    }
+  }
+
   private parsePeerEntity(chatId: string): string | number {
     const trimmed = chatId.trim();
     if (/^-?\d+$/.test(trimmed)) {
@@ -892,7 +913,7 @@ export class TelegramPersonalService implements OnModuleInit, OnModuleDestroy {
     if (full) return full;
     if (user.username) return `@${user.username.replace(/^@/, '')}`;
     if (user.phone) return `+${user.phone}`;
-    return `${user.id}`;
+    return user.id.toString();
   }
 
   private normalizePhone(phone: string): string {

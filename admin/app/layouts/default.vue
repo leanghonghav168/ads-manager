@@ -349,6 +349,7 @@ const navItems = computed<NavItem[]>(() => [
     label: t('nav.postGroup'),
     icon: Image,
     children: [
+      { id: 'social_hub', label: t('nav.socialHub'), to: '/dashboard/post' },
       { id: 'telegram_post', label: t('nav.telegramPost'), to: '/dashboard/post/telegram' },
       { id: 'telegram_chat', label: t('nav.telegramChat'), to: '/dashboard/post/telegram_chat' },
       { id: 'facebook_post', label: t('nav.facebookPost'), to: '/dashboard/post/facebook' },
@@ -418,6 +419,7 @@ const routeTitleKeyMap: Record<string, string> = {
   '/dashboard/stock/movements': 'nav.stockMovements',
   '/dashboard/stock/trash': 'nav.stockTrash',
   '/dashboard/stock/transfter_stock': 'nav.transferStock',
+  '/dashboard/post': 'nav.socialHub',
   '/dashboard/post/telegram': 'nav.telegramPost',
   '/dashboard/post/telegram_chat': 'nav.telegramChat',
   '/dashboard/post/facebook': 'nav.facebookPost',
